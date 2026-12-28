@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import decks from './cards.js';
 import buildCity from './city.js';
 import hud from './hud.js';
+import { rp, duit } from './money.js';
 import { SHAPES, TINTS, look as myLook, picker, figure } from './chars.js';
 import { EVENTS, MISSIONS, REWARD, rentMul, applyEvent, side, chat } from './extras.js';
 import Peer from './net.js';
@@ -253,7 +254,7 @@ function textMat(lines, bg, band, size = 256) {
 const xz = i => { const k = (i % SIDE) * 2, e = SIDE; return [[e - k, e], [-e, e - k], [-e + k, -e], [e, -e + k]][Math.floor(i / SIDE)]; };
 TILES.forEach((t, i) => {
   const [x, z] = xz(i);
-  const top = textMat([PROV_ICON[t.name] || { card: ['🎲','🎭'][t.deck], tax: '🧾', start: '🚩', visit: '🚔', free: '🌳', gojail: '🚨' }[t.type], ...(t.name.length > 9 && t.name.includes(' ') ? [t.name.slice(0, t.name.lastIndexOf(' ')), t.name.split(' ').pop()] : [t.name]), t.price ? String(t.price) : ''], '#f6f1e3', t.type === 'city' ? COLORS[t.group] : t.type === 'card' ? ['#e63946','#8338ec'][t.deck] : null);
+  const top = textMat([PROV_ICON[t.name] || { card: ['🎲','🎭'][t.deck], tax: '🧾', start: '🚩', visit: '🚔', free: '🌳', gojail: '🚨' }[t.type], ...(t.name.length > 9 && t.name.includes(' ') ? [t.name.slice(0, t.name.lastIndexOf(' ')), t.name.split(' ').pop()] : [t.name]), t.price ? `Rp${t.price}rb` : ''], '#f6f1e3', t.type === 'city' ? COLORS[t.group] : t.type === 'card' ? ['#e63946','#8338ec'][t.deck] : null);
   const side = new THREE.MeshStandardMaterial({ color: '#d8ceb4' });
   mesh(box(1.92, .4, 1.92), side, x, .0, z).material = [side, side, top, side, side, side];
 });
@@ -334,7 +335,7 @@ function coins(a, b) {
   const from = anchor(a), to = anchor(b);
   return Promise.all([0,1,2,3,4].map(n => { const c = mesh(coinGeo, '#f2b134'); return tween(900 + n * 110, k => { c.position.lerpVectors(from, to, k); c.position.y += Math.sin(k * Math.PI) * 3; c.rotation.x = k * 12; }).then(() => scene.remove(c)); }));
 }
-function banner(t) { const b = $('banner'); b.textContent = t; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
+function banner(t) { const b = $('banner'); b.textContent = duit(t); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 function receive(state) {
   const s = structuredClone(state);
   chat(s.chat, send);
@@ -365,25 +366,40 @@ function info(s, tile) {
   const rows = [['Harga beli', t.price], ['Sewa dasar', base], ['Satu kelompok penuh', base * 2], ...[3, 6, 10].map((m, n) => [`${n + 1} bangunan`, rp(t.price * .12 * m)]), ['Biaya bangun', rp(t.price * .6)]];
   el.style.setProperty('--warna', COLORS[t.group]);
   el.innerHTML = `<div class="band"><small>Kartu tanah ${PROV_ICON[t.name]}</small><h2>${t.name}</h2></div><p>${o === undefined ? 'Belum ada pemilik' : `Milik ${s.players[o].name}, ${lv} bangunan`}</p>
-    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><small>Kelompok: ${TILES.filter(x => x.group === t.group).map(x => x.name).join(', ')}</small>`;
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${rp(v)}</dd>`).join('')}</dl><small>Kelompok: ${TILES.filter(x => x.group === t.group).map(x => x.name).join(', ')}</small>`;
   const add = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; el.append(b); };
   if (tile === undefined && me === s.turn && o === undefined) {
-    if (p.money >= t.price) add(`Beli (${t.price})`, e => { e.target.disabled = true; send({ type: 'buy' }); });
+    if (p.money >= t.price) add(`Beli (${rp(t.price)})`, e => { e.target.disabled = true; send({ type: 'buy' }); });
     add('Lewati', () => send({ type: 'end' }));
   }
   add('Tutup', () => { if (tile === undefined) closedInfo = key; el.hidden = true; });
 }
 const hudCtx = { TILES, COLORS, PC, send, me: () => me, ICON: i => PROV_ICON[TILES[i].name], cost: i => buildCost(i), full: (i, p) => fullSet(i, p), showTile: i => info(lastState, i), showHere: () => { closedInfo = ''; info(lastState); } };
+const NEWS_ICON = { mudik: '🚌', libur: '🏖️', krisis: '📉', subsidi: '🏗️', panen: '🌾', blt: '🤲', pajak: '🧾', banjir: '🌊' };
+let shownNews = 0;
+function peristiwa(s) {
+  const box = $('news'), n = s.news;
+  box.hidden = !n;
+  if (!n) return;
+  const once = ['panen','blt','pajak','banjir'].includes(n.id);
+  box.innerHTML = duit(`<b>${NEWS_ICON[n.id]} ${n.title}</b><span>${n.desc}</span><small>${once ? 'Sudah diterapkan' : `Berlaku sampai putaran ${s.newsRound + 3}`}</small>`);
+  if (shownNews === s.newsRound) return;
+  shownNews = s.newsRound;
+  const a = $('announce');
+  a.innerHTML = duit(`<i>${NEWS_ICON[n.id]}</i><small>PERISTIWA NASIONAL</small><h2>${n.title}</h2><p>${n.desc}</p>`);
+  a.classList.remove('show'); void a.offsetWidth; a.classList.add('show');
+}
 function ui(s, diff) {
   if (!isHost) S = s;
   const badge = p => ['ins:asuransi','law:pengacara','vote:serangan fajar','inside:orang dalam','ref:putar balik','jail:penjara','skip:sakit','away:terputus'].map(x => x.split(':')).filter(([k]) => p[k]).map(([, v]) => v).join(', ');
-  $('players').innerHTML = `<small>Ruang ${code}</small>` + s.players.map((p, i) => `<div class="p${i === s.turn && s.phase !== 'lobby' ? ' turn' : ''}"><span class="av" style="background:${PC[i]}">${SHAPES[p.shape][1]}</span><span>${p.name}${i === me ? ' (kamu)' : ''}<small>${badge(p)}</small></span><span><b>${p.out ? 'gugur' : p.money}</b>${diff[i] ? ` <em>${diff[i] > 0 ? '+' : ''}${diff[i]}</em>` : ''}</span></div>`).join('');
+  $('players').innerHTML = `<small>Ruang ${code}</small>` + s.players.map((p, i) => `<div class="p${i === s.turn && s.phase !== 'lobby' ? ' turn' : ''}"><span class="av" style="background:${PC[i]}">${SHAPES[p.shape][1]}</span><span>${p.name}${i === me ? ' (kamu)' : ''}<small>${badge(p)}</small></span><span><b>${p.out ? 'gugur' : rp(p.money)}</b>${diff[i] ? ` <em>${diff[i] > 0 ? '+' : ''}${rp(diff[i])}</em>` : ''}</span></div>`).join('');
   const el = $('actions'), card = $('card'); el.innerHTML = ''; card.innerHTML = '';
-  const add = (tag, text, parent = el) => { const d = document.createElement(tag); d.textContent = text; parent.append(d); return d; };
+  const add = (tag, text, parent = el) => { const d = document.createElement(tag); d.textContent = duit(text); parent.append(d); return d; };
   const btn = (label, a, parent) => { const b = add('button', label, parent); b.onclick = () => { b.disabled = true; send(a); }; };
   const q = s.ask; card.hidden = !q;
   info(s);
   hud(hudCtx, s);
+  peristiwa(s);
   side(hudCtx, s);
   $('status').textContent = s.phase === 'lobby' ? 'Menunggu pemain' : `Putaran ${Math.floor(s.tc / s.players.length) + 1} · Giliran ${s.players[s.turn].name}` + (s.news ? ` · ${s.news.title}` : '');
   if (!q) cardTitle = '';

@@ -1,6 +1,7 @@
 // Panel kendali bawah: uang, posisi, aset, dan tombol aksi.
+import { rp, duit } from './money.js';
 const $ = id => document.getElementById(id);
-const el = (tag, cls, text, parent) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent?.append(e); return e; };
+const el = (tag, cls, text, parent) => { const e = document.createElement(tag); e.className = cls; e.textContent = duit(text); parent?.append(e); return e; };
 let sheet = null, state;
 
 export default function hud(c, s) {
@@ -12,7 +13,7 @@ export default function hud(c, s) {
   const wealth = p.money + mine.reduce((t, i) => t + c.TILES[i].price + (s.level[i] || 0) * c.cost(i), 0);
   const myTurn = me === s.turn && !s.ask && s.phase !== 'over';
   const info = el('div', 'row', '', root);
-  const cash = el('div', 'cash', '', info); el('b', '', p.money, cash); el('small', '', `Kekayaan ${wealth}`, cash);
+  const cash = el('div', 'cash', '', info); el('b', '', rp(p.money), cash); el('small', '', `Kekayaan ${rp(wealth)}`, cash);
   const face = el('div', 'face', ['♟️','🚗','🐱','🐔','🤖','👒','⛵','🚀'][p.shape], info); face.style.background = c.PC[who];
   const pos = el('div', 'pos', '', info); el('small', '', p.name, pos); el('b', '', c.TILES[p.pos].name, pos);
   const bar = el('div', 'bar', '', root);
@@ -41,7 +42,7 @@ export default function hud(c, s) {
       const to = pick('Kepada', state.players.map((x, i) => [i, x.name]).filter(([i]) => i !== me && !state.players[i].out));
       const give = pick('Tanah yang kamu beri', land(me)), take = pick('Tanah yang kamu minta', land(+to.value));
       to.onchange = () => { take.innerHTML = ''; land(+to.value).forEach(([v, t]) => { el('option', '', t, take).value = v; }); };
-      const money = pick('Uang tambahan darimu', [0, 50, 100, 200, 300, 500].filter(m => m <= p.money).map(m => [m, m]));
+      const money = pick('Uang tambahan darimu', [0, 50, 100, 200, 300, 500].filter(m => m <= p.money).map(m => [m, rp(m)]));
       el('button', 'main', 'Kirim tawaran', box).onclick = () => { c.send({ type: 'trade', to: +to.value, give: +give.value, take: +take.value, money: +money.value || 0 }); close(); };
     }
     el('button', '', 'Batal', box).onclick = close;

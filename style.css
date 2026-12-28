@@ -61,13 +61,26 @@ h3{font-size:13px;color:var(--emas);margin-bottom:4px}
 .mini b,.mini small{display:block;font-size:12px}
 .secret{border-top-color:#b4432c}
 .row{grid-template-columns:auto 58px 1fr}
-#chatbtn{position:fixed;left:12px;top:162px;background:var(--panel)}
-#chat{left:12px;top:212px;width:min(300px,90vw);z-index:5}
-#chatlog{height:180px;overflow:auto;font-size:13px;overflow-wrap:anywhere}
-#chatform{display:flex;gap:6px;margin-top:6px}
-#chatform input{flex:1;min-width:0}
+#chat{position:fixed;left:12px;top:164px;width:min(320px,80vw);z-index:5;pointer-events:none}
+#chatlog{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-height:130px;font-size:14px;overflow-wrap:anywhere}
+#chatlog p{align-self:flex-start;background:#0009;border-radius:10px;padding:4px 10px;animation:masuk .3s}
+#chatlog b{color:var(--emas)}
+#chatform{pointer-events:auto;margin-top:6px}
+#chatform input{width:100%;background:#161b26aa}
 @media(min-width:1250px){#kartu,#tanah{bottom:8px;width:calc(50vw - 430px);max-width:260px;max-height:42vh}}
-@media(max-width:700px){#kartu,#tanah{bottom:250px;width:120px;max-height:24vh;padding:5px}#chatbtn{top:128px;left:6px;font-size:11px}#chat{top:178px;left:6px}.row{grid-template-columns:auto 36px 1fr}}
+@media(max-width:700px){#kartu,#tanah{bottom:250px;width:120px;max-height:24vh;padding:5px}#chat{top:118px;left:6px;width:52vw}#chatlog{font-size:12px;min-height:90px}.row{grid-template-columns:auto 36px 1fr}}
 .pick{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:4px}
 .pick button{padding:0;min-height:36px;min-width:0;font-size:19px}
 .pick button[aria-pressed=true]{outline:3px solid var(--emas);outline-offset:1px}
+#news{position:fixed;left:50%;top:54px;translate:-50% 0;width:min(420px,60vw);text-align:center;background:var(--panel);border:2px solid var(--emas);border-radius:12px;padding:6px 12px}
+#news b,#news span,#news small{display:block}
+#news b{color:var(--emas)}
+#news small{opacity:.7;font-size:11px}
+#announce{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;text-align:center;padding:24px;background:#0b0e16d9;z-index:8;opacity:0;visibility:hidden;pointer-events:none}
+#announce i{font-size:110px;font-style:normal}
+#announce h2{font-size:clamp(28px,7vw,56px);color:var(--emas)}
+#announce p{font-size:20px}
+#announce.show{animation:umumkan 5s}
+@keyframes umumkan{0%{opacity:0;visibility:visible;scale:1.15}10%,85%{opacity:1;visibility:visible;scale:1}100%{opacity:0;visibility:visible}}
+@media(max-width:700px){#news{top:76px;left:6px;translate:none;width:calc(100vw - 158px);font-size:11px}#news small{display:none}#chat{top:150px}}
+@media(prefers-reduced-motion:reduce){#announce.show{animation-duration:5s!important}}

@@ -1,4 +1,5 @@
 // Peristiwa Nasional, Misi Rahasia, panel kartu, dan chat.
+import { duit } from './money.js';
 export const island = n => /^Jawa|Jakarta|Yogya|Banten/.test(n) ? 'Jawa' : /Kalimantan/.test(n) ? 'Kalimantan' : /Sulawesi|Gorontalo/.test(n) ? 'Sulawesi' : /Papua/.test(n) ? 'Papua' : /Maluku/.test(n) ? 'Maluku' : /Bali|Nusa/.test(n) ? 'Nusa' : 'Sumatera';
 export const EVENTS = [
   { id: 'mudik', title: 'Musim Mudik', desc: 'Sewa provinsi di Jawa 2x.' },
@@ -29,7 +30,7 @@ export const MISSIONS = [
 ];
 export const REWARD = 400;
 
-const el = (tag, cls, text, parent) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
+const el = (tag, cls, text, parent) => { const e = document.createElement(tag); e.className = cls; e.textContent = duit(text); parent.append(e); return e; };
 const SAVED = [['ins', '🛡️ Asuransi', 'Batalkan 1 ganti rugi'], ['law', '👔 Pengacara', 'Perkuat gugatan'], ['vote', '🌅 Serangan fajar', '+1 suara'], ['inside', '🕴️ Orang dalam', 'Lolos tilang / penjara'], ['ref', '↩️ Putar balik', 'Pantulkan serangan'], ['discount', '🏗️ Pelicin', 'Diskon bangun 50%']];
 export function side(c, s) {
   const me = c.me(), p = s.players[me], left = document.getElementById('kartu'), right = document.getElementById('tanah');
@@ -44,16 +45,17 @@ export function side(c, s) {
   if (!mine.length) el('small', '', 'Belum punya tanah', right);
   mine.forEach(i => { const b = el('button', 'mini', '', right); b.style.borderTopColor = c.COLORS[c.TILES[i].group]; el('b', '', `${c.ICON(i)} ${c.TILES[i].name}`, b); el('small', '', '🏠'.repeat(s.level[i] || 0) || 'Tanah kosong', b); b.onclick = () => c.showTile(i); });
 }
-let seen = 0;
+let lastMsg = 0;
 export function chat(list = [], send) {
-  const box = document.getElementById('chat'), log = document.getElementById('chatlog'), toggle = document.getElementById('chatbtn');
-  toggle.hidden = false;
-  toggle.onclick = () => { box.hidden = !box.hidden; seen = +toggle.dataset.last || 0; toggle.textContent = '💬 Chat'; log.scrollTop = 1e6; };
-  const last = list.at(-1)?.n || 0;
-  if (+toggle.dataset.last === last) return;
-  toggle.dataset.last = last; log.innerHTML = '';
-  list.forEach(m => { const row = el('p', '', '', log); el('b', '', m.name + ': ', row); row.append(m.text); });
-  log.scrollTop = 1e6;
-  if (box.hidden && last > seen) toggle.textContent = '💬 Chat (baru)'; else seen = last;
-  document.getElementById('chatform').onsubmit = e => { e.preventDefault(); const i = e.target.firstElementChild; if (i.value.trim()) send({ type: 'chat', text: i.value }); i.value = ''; };
+  const box = document.getElementById('chat'), log = document.getElementById('chatlog'), form = document.getElementById('chatform');
+  box.hidden = false;
+  form.onsubmit = e => { e.preventDefault(); const i = form.firstElementChild; if (i.value.trim()) send({ type: 'chat', text: i.value }); i.value = ''; i.blur(); };
+  list.filter(m => m.n > lastMsg).slice(-5).forEach(m => {
+    lastMsg = m.n;
+    const row = document.createElement('p'), name = document.createElement('b');
+    name.textContent = m.name + ': '; row.append(name, m.text); log.append(row);
+    while (log.children.length > 5) log.firstChild.remove();
+    setTimeout(() => row.remove(), 10000);
+  });
 }
+addEventListener('keydown', e => { if (e.code === 'Enter' && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); document.querySelector('#chatform input')?.focus(); } });
