@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import decks from './cards.js';
 import buildCity from './city.js';
 import hud from './hud.js';
+import { EVENTS, MISSIONS, REWARD, rentMul, applyEvent, side, chat } from './extras.js';
 import Peer from './net.js';
 
 // ---------- Data papan ----------
@@ -26,8 +27,8 @@ let S = { players: [], owner: {}, level: {}, turn: 0, tc: 0, phase: 'lobby', log
 let pending = null, asked = false;
 const P = i => S.players[i];
 const fullSet = (i, p) => TILES.every((t, j) => t.group !== TILES[i].group || S.owner[j] === p);
-const rent = i => Math.round(TILES[i].price * .12 * [1,3,6,10][S.level[i] || 0] * (!S.level[i] && fullSet(i, S.owner[i]) ? 2 : 1) / (S.half[i] > S.tc ? 2 : 1));
-const buildCost = i => Math.round(TILES[i].price * .6 * (P(S.owner[i])?.discount ? .5 : 1));
+const rent = i => Math.round(TILES[i].price * .12 * [1,3,6,10][S.level[i] || 0] * (!S.level[i] && fullSet(i, S.owner[i]) ? 2 : 1) / (S.half[i] > S.tc ? 2 : 1) * rentMul(S.news, TILES[i].name));
+const buildCost = i => Math.round(TILES[i].price * .6 * (P(S.owner[i])?.discount ? .5 : 1) * (S.news?.id === 'subsidi' ? .5 : 1));
 const say = t => { S.log += ' ' + t; };
 const pay = (a, b, v) => { if (a >= 0) P(a).money -= v; if (b >= 0 && b !== undefined) P(b).money += v; };
 const comp = (a, b, v) => { if (v && P(a).ins) { P(a).ins = 0; say('Asuransi menanggung ganti rugi.'); pay(-1, b, v); } else pay(a, b, v); };
@@ -76,6 +77,7 @@ function nextTurn() {
     break;
   }
   S.phase = 'roll';
+  news();
 }
 function bankrupt(i) {
   P(i).out = true;
@@ -98,11 +100,7 @@ function roll() {
   if (t.type === 'tax') p.money -= 120;
   if (t.type === 'gojail') jail(i);
   const o = S.owner[p.pos];
-  if (o !== undefined && o !== i) {
-    const key = o + '-' + i, r = rent(p.pos) * (S.boost[key] ? 2 : 1), x = S.share[p.pos];
-    delete S.boost[key]; pay(i, o, r); say(`Bayar sewa ${r} ke ${P(o).name}.`);
-    if (x !== undefined) { pay(o, x, Math.round(r / 2)); delete S.share[p.pos]; }
-  }
+  if (o !== undefined && o !== i) return duel(i, o, p.pos);
   if (t.type === 'card' && foes(i).length) draw(t.deck);
   else settle();
 }
@@ -114,8 +112,37 @@ function offer(a, { to, give, take, money }) {
   S.ask = { deck: 1, label: 'Pertukaran', title: 'Tawaran tukar', desc: `${P(a).name} memberi ${name(give)} + ${money}, meminta ${name(take)}.` };
   ask(to, [['Tolak', () => say('Tawaran ditolak.')], ['Terima', () => { if (give >= 0) S.owner[give] = to; if (take >= 0) S.owner[take] = a; pay(a, to, money); say('Pertukaran berhasil.'); }]]);
 }
+function duel(i, o, pos) {
+  const key = o + '-' + i, r = rent(pos) * (S.boost[key] ? 2 : 1);
+  delete S.boost[key];
+  const payRent = v => { pay(i, o, v); say(`Sewa ${v} dibayar ke ${P(o).name}.`); const x = S.share[pos]; if (x !== undefined) { pay(o, x, Math.round(v / 2)); delete S.share[pos]; } };
+  if (P(o).away) { payRent(r); return settle(); }
+  const hands = ['✊ Batu', '✋ Kertas', '✌️ Gunting'];
+  const throwHand = (who, f) => ask(who, [0, 1, 2].sort(() => Math.random() - .5).map(h => [hands[h], () => f(h)]));
+  S.phase = 'card';
+  S.ask = { deck: 1, label: TILES[pos].name, title: 'Duel sewa', desc: `Sewa ${r}. Menang gratis, kalah bayar ${r * 2}, seri bayar biasa.` };
+  ask(i, [[`Bayar ${r}`, () => payRent(r)], ['Tantang duel', () => throwHand(i, a => throwHand(o, b => {
+    const res = (a - b + 3) % 3;
+    say(`${P(i).name} ${hands[a]} lawan ${P(o).name} ${hands[b]}.`);
+    if (res === 1) { P(i).wins = (P(i).wins || 0) + 1; say(`${P(i).name} menang duel, sewa gratis!`); }
+    else { if (res === 2) P(o).wins = (P(o).wins || 0) + 1; payRent(res === 2 ? r * 2 : r); }
+  }))]]);
+}
+function news() {
+  const round = Math.floor(S.tc / S.players.length);
+  if (!round || round % 3 || S.newsRound === round) return;
+  S.newsRound = round; S.news = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+  applyEvent(S, S.news); say(`Peristiwa Nasional: ${S.news.title}. ${S.news.desc}`);
+}
+function missions() {
+  if (S.phase === 'lobby' || S.phase === 'over') return;
+  S.players.forEach((p, i) => { if (p.mission && !p.mission.done && !p.out && MISSIONS[p.mission.id][1](S, i, TILES)) { p.mission.done = true; p.money += REWARD; say(`${p.name} menyelesaikan misi rahasia!`); } });
+}
+function addChat(name, text) { S.chat = [...(S.chat || []), { n: ++S.n, name, text: String(text).slice(0, 120) }].slice(-20); }
+const view = seat => ({ ...S, players: S.players.map(({ pid, mission, ...p }, i) => i === seat ? { ...p, mission } : p) });
 function act(who, a) {
-  if (a.type === 'start') { if (who === 0 && S.phase === 'lobby' && S.players.length > 1) S.phase = 'roll'; return; }
+  if (a.type === 'chat') return addChat(P(who)?.name || 'Penonton', a.text);
+  if (a.type === 'start') { if (who === 0 && S.phase === 'lobby' && S.players.length > 1) { S.phase = 'roll'; const ids = [...MISSIONS.keys()].sort(() => Math.random() - .5); S.players.forEach((p, i) => p.mission = { id: ids[i] }); } return; }
   if (a.type === 'pick') { if (who === S.ask?.who && a.n === S.ask.n) choose(a.o); return; }
   if (who !== S.turn || S.phase === 'lobby' || S.phase === 'over') return;
   const p = P(who), i = p.pos;
@@ -133,7 +160,7 @@ try { pid = localStorage.getItem('jk-pid') || pid; localStorage.setItem('jk-pid'
 let isHost = false, me = -1, conns = [], hostConn, code;
 const clean = s => String(s || 'Pemain').replace(/[<>&"]/g, '').slice(0, 12);
 const addPlayer = name => S.players.push({ name: clean(name), money: 1500, pos: 0, jail: 0 }) - 1;
-function broadcast() { conns.forEach(c => c.send({ S, me: c.seat })); receive(S); }
+function broadcast() { missions(); conns.forEach(c => c.send({ S: view(c.seat), me: c.seat })); receive(view(me)); }
 const send = a => isHost ? (act(me, a), broadcast()) : hostConn.send(a);
 
 $('host').onclick = () => {
@@ -150,7 +177,8 @@ $('host').onclick = () => {
         if (!a.watch && old >= 0) { c.seat = old; P(old).away = 0; }
         else if (!a.watch && S.phase === 'lobby' && S.players.length < 6) { c.seat = addPlayer(a.name); P(c.seat).pid = a.pid; }
         conns.push(c);
-      } else if (c.seat >= 0 && a.type !== 'start') act(c.seat, a);
+      } else if (a.type === 'chat') addChat(c.seat >= 0 ? P(c.seat).name : 'Penonton', a.text);
+      else if (c.seat >= 0 && a.type !== 'start') act(c.seat, a);
       broadcast();
     });
     c.on('close', () => {
@@ -292,7 +320,7 @@ renderer.setAnimationLoop(t => {
 $('cam').onclick = () => { cinematic = !cinematic; orbit.enabled = !cinematic; orbit.target.copy(look); $('cam').textContent = 'Kamera: ' + (cinematic ? 'sinematik' : 'bebas (geser)'); };
 
 // ---------- Antarmuka ----------
-let queue = Promise.resolve(), lastEv = 0, first = true, money = [], cardTitle = '', askN = 0, deadline = 0;
+let queue = Promise.resolve(), lastEv = 0, first = true, money = [], cardTitle = '', askN = 0, deadline = 0, lastLog = '';
 const anchor = i => i < 0 ? new THREE.Vector3(0, 1, 0) : tokens[i].position.clone().setY(1.4);
 const coinGeo = new THREE.CylinderGeometry(.22, .22, .08, 20);
 function coins(a, b) {
@@ -302,6 +330,7 @@ function coins(a, b) {
 function banner(t) { const b = $('banner'); b.textContent = t; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 function receive(state) {
   const s = structuredClone(state);
+  chat(s.chat, send);
   queue = queue.then(async () => {
     $('lobby').hidden = true; $('players').hidden = $('actions').hidden = $('cam').hidden = $('speed').hidden = false;
     if (s.ev && s.ev.n !== lastEv) {
@@ -314,8 +343,8 @@ function receive(state) {
     const lose = diff.flatMap((v, i) => v < 0 ? [i] : []), gain = diff.flatMap((v, i) => v > 0 ? [i] : []);
     if (lose.length || gain.length) await Promise.all(Array.from({ length: Math.max(lose.length, gain.length) }, (_, k) => coins(lose[k] ?? lose[0] ?? -1, gain[k] ?? gain[0] ?? -1)));
     const hit = ['menang!', 'bangkrut', 'membeli', 'penjara', 'skip'].find(w => s.log.includes(w));
-    if (hit && !first) banner(s.log.split('. ').find(x => x.includes(hit)) || s.log);
-    first = false; ui(s, diff);
+    if (hit && !first && s.log !== lastLog) banner(s.log.split('. ').find(x => x.includes(hit)) || s.log);
+    lastLog = s.log; first = false; ui(s, diff);
   }).catch(console.error);
 }
 setInterval(() => { const t = $('timer'); if (t) t.textContent = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + ' dtk'; }, 250);
@@ -348,7 +377,8 @@ function ui(s, diff) {
   const q = s.ask; card.hidden = !q;
   info(s);
   hud(hudCtx, s);
-  $('status').textContent = s.phase === 'lobby' ? 'Menunggu pemain' : `Putaran ${Math.floor(s.tc / s.players.length) + 1} · Giliran ${s.players[s.turn].name}`;
+  side(hudCtx, s);
+  $('status').textContent = s.phase === 'lobby' ? 'Menunggu pemain' : `Putaran ${Math.floor(s.tc / s.players.length) + 1} · Giliran ${s.players[s.turn].name}` + (s.news ? ` · ${s.news.title}` : '');
   if (!q) cardTitle = '';
   if (s.phase === 'lobby') { add('div', `Bagikan kode ${code}. ${s.players.length}/6 pemain.`); if (isHost && s.players.length > 1) btn('Mulai permainan', { type: 'start' }); return; }
   add('div', s.log);

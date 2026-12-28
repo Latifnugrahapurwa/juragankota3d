@@ -53,3 +53,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes pop{15%,80%{opacity:1;scale:1.08}}
 @media(max-width:700px){#title{font-size:14px;top:6px;left:6px;padding:4px 8px}#status{top:46px;font-size:12px;padding:4px 12px}#players{top:80px;right:6px;width:140px;font-size:11px}.p{grid-template-columns:22px 1fr auto;gap:4px}.av{width:22px;height:22px}#cam{display:none}#speed{top:80px;left:6px;font-size:11px}#hud{bottom:env(safe-area-inset-bottom);width:100vw;padding:8px;border-radius:14px 14px 0 0}.row{grid-template-columns:auto 36px 1fr;gap:8px}.cash b{font-size:20px}.face{width:36px;height:36px;font-size:16px}.assets{grid-column:1/-1;justify-content:flex-start}.bar{gap:4px}.bar button{padding:4px;font-size:11px}#actions{bottom:190px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+#kartu,#tanah{bottom:250px;width:170px;max-height:34vh;overflow:auto;padding:8px}
+#kartu{left:8px}
+#tanah{right:8px}
+h3{font-size:13px;color:var(--emas);margin-bottom:4px}
+.mini{display:block;width:100%;text-align:left;background:var(--krem);color:var(--tinta);border:0;border-top:6px solid var(--emas);border-radius:8px;padding:5px 8px;margin-top:5px;min-height:0}
+.mini b,.mini small{display:block;font-size:12px}
+.secret{border-top-color:#b4432c}
+.row{grid-template-columns:auto 58px 1fr}
+#chatbtn{position:fixed;left:12px;top:162px;background:var(--panel)}
+#chat{left:12px;top:212px;width:min(300px,90vw);z-index:5}
+#chatlog{height:180px;overflow:auto;font-size:13px;overflow-wrap:anywhere}
+#chatform{display:flex;gap:6px;margin-top:6px}
+#chatform input{flex:1;min-width:0}
+@media(min-width:1250px){#kartu,#tanah{bottom:8px;width:calc(50vw - 430px);max-width:260px;max-height:42vh}}
+@media(max-width:700px){#kartu,#tanah{bottom:250px;width:120px;max-height:24vh;padding:5px}#chatbtn{top:128px;left:6px;font-size:11px}#chat{top:178px;left:6px}.row{grid-template-columns:auto 36px 1fr}}

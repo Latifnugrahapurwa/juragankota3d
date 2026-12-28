@@ -15,9 +15,6 @@ export default function hud(c, s) {
   const cash = el('div', 'cash', '', info); el('b', '', p.money, cash); el('small', '', `Kekayaan ${wealth}`, cash);
   const face = el('div', 'face', p.name[0] || '?', info); face.style.background = c.PC[who];
   const pos = el('div', 'pos', '', info); el('small', '', p.name, pos); el('b', '', c.TILES[p.pos].name, pos);
-  const assets = el('div', 'assets', '', info);
-  mine.forEach(i => { const b = el('button', 'chip', c.ICON(i) + (s.level[i] ? s.level[i] : ''), assets); b.style.borderColor = c.COLORS[c.TILES[i].group]; b.title = c.TILES[i].name; b.onclick = () => c.showTile(i); });
-  if (!mine.length) el('small', '', 'Belum punya tanah', assets);
   const bar = el('div', 'bar', '', root);
   const btn = (label, on, fn, cls = '') => { const b = el('button', cls, label, bar); b.disabled = !on; b.onclick = fn; };
   const here = c.TILES[p.pos];
