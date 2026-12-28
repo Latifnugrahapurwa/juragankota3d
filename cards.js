@@ -1,6 +1,6 @@
 // 40 kartu. Format: [judul, deskripsi, i => [[label opsi, efek], ...]]. Opsi pertama = pilihan otomatis saat waktu habis.
 export default function decks(h) {
-  const { S, TILES, pay, comp, die, even, tier, skip, jail, foes, pickFoe, ask, say, move, until, owned, rich } = h;
+  const { S, TILES, N, pay, comp, die, even, tier, skip, jail, foes, pickFoe, ask, say, move, until, owned, rich } = h;
   const P = i => S.players[i];
   const ok = f => [['Lanjut', f]];
   const each = (i, f) => foes(i).forEach(f);
@@ -12,7 +12,7 @@ export default function decks(h) {
 
   const nasib = [
     ['Ugal-ugalan', 'Mobilmu menabrak pemain di depan.', i => ok(() => {
-      const ahead = b => (P(b).pos - P(i).pos + 32) % 32;
+      const ahead = b => (P(b).pos - P(i).pos + N) % N;
       const b = foes(i).filter(b => ahead(b) > 0 && ahead(b) <= 12).sort((x, y) => ahead(x) - ahead(y))[0];
       if (b === undefined) return pay(i, -1, 80);
       skip(b);
@@ -32,7 +32,7 @@ export default function decks(h) {
     ['Doorprize jalan sehat', 'Nomor undianmu dipanggil.', i => [['Lempar dadu', () => pay(-1, i, tier(die(), 50, 120, 250))]]],
     ['Banjir kiriman', 'Air meluap ke mana-mana.', () => ok(() => S.players.forEach((p, b) => p.out || pay(b, -1, 25 * owned(b).length)))],
     ['Dikejar anjing', 'Kamu lari sekencang-kencangnya.', i => [['Lari! (dadu)', () => move(i, die())]]],
-    ['Mudik', 'Waktunya pulang kampung.', i => ok(() => move(i, 32 - P(i).pos))],
+    ['Mudik', 'Waktunya pulang kampung.', i => ok(() => move(i, N - P(i).pos))],
     ['Salah gerebek', 'Kamu dikira buronan.', i => [['Ikut saja: skip 1', () => skip(i)], risk('Kabur', () => {}, () => jail(i))]],
     ['Sumbangan 17-an', 'Panitia datang membawa proposal.', i => [['Sumbang 50', () => pay(i, foes(i)[Math.floor(Math.random() * foes(i).length)], 50)], risk('Pura-pura tidur', () => {}, () => pay(i, -1, 120))]],
     ['Sunatan massal', 'Warga bergotong royong.', i => ok(() => each(i, b => pay(b, i, 30)))],
@@ -51,7 +51,7 @@ export default function decks(h) {
     })))],
     ['Sabotase', 'Kamu menyuruh orang merusak bangunan lawan.', () => [['Batal', () => {}], ['Bayar 100', () => pickFoe((a, b) => chooseTile(a, owned(b).filter(t => S.level[t]), t => { pay(a, -1, 100); if (die() > 3) S.level[t]--; else comp(a, b, 200); }))]]],
     ['Gosip berhantu', 'Kamu sebar cerita angker soal properti lawan.', () => ok(() => pickFoe((a, b) => chooseTile(a, owned(b), t => { const back = die() < 3, mine = owned(a)[0]; const x = back ? mine : t; if (x !== undefined) S.half[x] = until(1); })))],
-    ['Tukar jalur', 'Kamu memaksa bertukar posisi.', i => [['Lempar dadu', () => { const v = die(), swap = (a, b) => { [P(a).pos, P(b).pos] = [P(b).pos, P(a).pos]; }; if (v > 4) pickFoe(swap); else if (v > 2) swap(i, foes(i).sort((x, y) => (P(x).pos - P(i).pos + 32) % 32 - (P(y).pos - P(i).pos + 32) % 32)[0]); }]]],
+    ['Tukar jalur', 'Kamu memaksa bertukar posisi.', i => [['Lempar dadu', () => { const v = die(), swap = (a, b) => { [P(a).pos, P(b).pos] = [P(b).pos, P(a).pos]; }; if (v > 4) pickFoe(swap); else if (v > 2) swap(i, foes(i).sort((x, y) => (P(x).pos - P(i).pos + N) % N - (P(y).pos - P(i).pos + N) % N)[0]); }]]],
     ['Lapor pajak', 'Kamu melaporkan pemain terkaya.', i => [['Lempar dadu', () => { const v = die(), b = rich(i); if (v < 3) pay(i, -1, 50); else { pay(b, -1, v < 5 ? 80 : 150); if (v > 4) pay(-1, i, 50); } }]]],
     ['Calo tanah', 'Kamu mengincar lahan kosong lawan.', () => [['Lewati', () => {}], ['Tawar 2x harga', () => pickFoe((a, b) => chooseTile(a, empty(b).filter(t => P(a).money >= TILES[t].price * 2), t => { if (die() > 3) { pay(a, b, TILES[t].price * 2); S.owner[t] = a; } else pay(a, b, 100); }))]]],
     ['Pengacara kondang', 'Pengacara terkenal siap membelamu.', keep('law')],

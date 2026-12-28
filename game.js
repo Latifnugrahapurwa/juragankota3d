@@ -1,18 +1,21 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import decks from './cards.js';
+import Peer from './net.js';
 
 // ---------- Data papan ----------
-const COLORS = ['#8d5a3b','#5bc0de','#d6568c','#f28c28','#d7263d','#f2d13a','#2a9d5c','#3b4cc0'];
-const CITIES = ['Kupang','Ambon','Jayapura','Manado','Palu','Kendari','Pontianak','Banjarmasin','Samarinda','Padang','Pekanbaru','Palembang','Medan','Makassar','Semarang','Surakarta','Yogyakarta','Bandung','Denpasar','Jakarta'];
+// Harga = UMP 2026 (ribuan rupiah) dibagi 15, urut dari termurah
+const PROV = [['Jawa Barat',2318],['Jawa Tengah',2327],['DI Yogyakarta',2417],['Jawa Timur',2447],['Nusa Tenggara Timur',2456],['Nusa Tenggara Barat',2674],['Bengkulu',2827],['Lampung',3048],['Kalimantan Barat',3055],['Banten',3101],['Sulawesi Tengah',3180],['Sumatera Barat',3183],['Bali',3207],['Sumatera Utara',3229],['Sulawesi Tenggara',3306],['Sulawesi Barat',3316],['Maluku',3334],['Gorontalo',3405],['Jambi',3471],['Maluku Utara',3510],['Kalimantan Tengah',3686],['Kalimantan Selatan',3725],['Kalimantan Timur',3762],['Papua Barat Daya',3766],['Kalimantan Utara',3775],['Riau',3780],['Papua Barat',3841],['Kepulauan Riau',3880],['Sulawesi Selatan',3921],['Aceh',3933],['Sumatera Selatan',3943],['Sulawesi Utara',4003],['Bangka Belitung',4035],['Papua Tengah',4286],['Papua',4436],['Papua Selatan',4508],['Papua Pegunungan',4509],['DKI Jakarta',5730]];
+const N = 52, SIDE = 13;
+const COLORS = Array.from({ length: 13 }, (_, g) => `hsl(${Math.round(g * 360 / 13)},62%,55%)`);
 const TILES = [];
-let city = 0;
+let city = 0, cards = 0;
 for (let s = 0; s < 4; s++) {
   TILES.push({ name: ['Mulai','Penjara','Taman Kota','Ditangkap'][s], type: ['start','visit','free','gojail'][s] });
-  for (let k = 1; k < 8; k++) {
-    if (k === 6 && s % 2) TILES.push({ name: 'Pajak', type: 'tax' });
-    else if (k === 3 || k === 6) { const deck = TILES.filter(t => t.type === 'card').length % 2; TILES.push({ name: ['Nasib','Siasat'][deck], type: 'card', deck }); }
-    else { const price = 60 + city * 18; TILES.push({ name: CITIES[city], type: 'city', price, group: s * 2 + (k > 3 ? 1 : 0) }); city++; }
+  for (let k = 1; k < SIDE; k++) {
+    if (s % 2 ? k === 3 || k === 9 : k === 4) { const deck = cards++ % 2; TILES.push({ name: ['Nasib','Siasat'][deck], type: 'card', deck }); }
+    else if (k === (s % 2 ? 6 : 9)) TILES.push({ name: 'Pajak', type: 'tax' });
+    else { const [name, ump] = PROV[city]; TILES.push({ name, type: 'city', price: Math.round(ump / 15), group: Math.floor(city / 3) }); city++; }
   }
 }
 
@@ -30,8 +33,8 @@ const die = () => { const v = 1 + Math.floor(Math.random() * 6); say(`Dadu: ${v}
 const foes = i => S.players.map((p, j) => j).filter(j => j !== i && !P(j).out);
 const owned = i => Object.keys(S.owner).map(Number).filter(t => S.owner[t] === i);
 const skip = i => { if (!P(i).immune) P(i).skip = 1; };
-const jail = i => { if (P(i).inside) { P(i).inside = 0; say('Lolos berkat orang dalam.'); } else { P(i).pos = 8; P(i).jail = 3; } };
-const move = (i, n) => { const p = P(i); if (p.pos + n >= 32) { p.money += 200; S.debt = S.debt.filter(d => d.from !== i || (pay(i, d.to, d.amt), false)); } p.pos = (p.pos + n) % 32; };
+const jail = i => { if (P(i).inside) { P(i).inside = 0; say('Lolos berkat orang dalam.'); } else { P(i).pos = SIDE; P(i).jail = 3; } };
+const move = (i, n) => { const p = P(i); if (p.pos + n >= N) { p.money += 200; S.debt = S.debt.filter(d => d.from !== i || (pay(i, d.to, d.amt), false)); } p.pos = (p.pos + n) % N; };
 function ask(who, opts) {
   asked = true;
   const n = ++S.n;
@@ -40,7 +43,7 @@ function ask(who, opts) {
   setTimeout(() => { if (S.ask?.n === n) { choose(0); broadcast(); } }, 20000);
 }
 const pickFoe = f => { const a = S.turn; ask(a, foes(a).map(b => [P(b).name, () => { if (P(b).ref) { P(b).ref = 0; say('Serangan dipantulkan!'); f(b, a); } else f(a, b); }])); };
-const DECKS = decks({ S, TILES, pay, comp, die, say, skip, jail, foes, pickFoe, ask, move, owned,
+const DECKS = decks({ S, TILES, N, pay, comp, die, say, skip, jail, foes, pickFoe, ask, move, owned,
   even: () => die() % 2 === 0, tier: (v, ...x) => x[Math.ceil(v / 2) - 1], until: r => S.tc + r * S.players.length,
   rich: i => foes(i).sort((x, y) => P(y).money - P(x).money)[0] });
 const bags = [[], []];
@@ -85,7 +88,7 @@ function roll() {
   const from = p.pos, sum = S.slow > S.tc ? Math.ceil((d[0] + d[1]) / 2) : d[0] + d[1];
   S.ev = { n: ++S.n, d, p: i, steps: sum, from };
   S.log = '';
-  for (let k = 1; k <= sum; k++) { const x = (from + k) % 32, o = S.trap[x]; if (o !== undefined && o !== i) { pay(i, o, 60); delete S.trap[x]; say('Kena parkir liar 60.'); } }
+  for (let k = 1; k <= sum; k++) { const x = (from + k) % N, o = S.trap[x]; if (o !== undefined && o !== i) { pay(i, o, 60); delete S.trap[x]; say('Kena parkir liar 60.'); } }
   move(i, sum);
   const t = TILES[p.pos];
   say(`${p.name} tiba di ${t.name}.`);
@@ -170,16 +173,16 @@ renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#12324a');
-scene.fog = new THREE.Fog('#12324a', 40, 90);
+scene.fog = new THREE.Fog('#12324a', 70, 160);
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .1, 200);
-camera.position.set(0, 25, 27);
+camera.position.set(0, 36, 38);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enabled = false; orbit.maxPolarAngle = 1.4;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 scene.add(new THREE.HemisphereLight('#fff6dd', '#284b63', 1.6));
 const sun = new THREE.DirectionalLight('#ffd9a0', 2);
 sun.position.set(10, 20, 8); sun.castShadow = true;
-Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 });
 scene.add(sun);
 
 function mesh(geo, color, x = 0, y = 0, z = 0, parent = scene) {
@@ -187,8 +190,8 @@ function mesh(geo, color, x = 0, y = 0, z = 0, parent = scene) {
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
 }
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-mesh(box(19, .8, 19), '#7a4a28', 0, -.6, 0);
-mesh(box(14, .2, 14), '#1f7a70', 0, -.1, 0);
+mesh(box(29, .8, 29), '#7a4a28', 0, -.6, 0);
+mesh(box(24, .2, 24), '#1f7a70', 0, -.1, 0);
 function textMat(lines, bg, band, size = 256) {
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d');
@@ -199,10 +202,10 @@ function textMat(lines, bg, band, size = 256) {
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({ map });
 }
-const xz = i => { const k = (i % 8) * 2; return [[8 - k, 8], [-8, 8 - k], [-8 + k, -8], [8, -8 + k]][Math.floor(i / 8)]; };
+const xz = i => { const k = (i % SIDE) * 2, e = SIDE; return [[e - k, e], [-e, e - k], [-e + k, -e], [e, -e + k]][Math.floor(i / SIDE)]; };
 TILES.forEach((t, i) => {
   const [x, z] = xz(i);
-  const top = textMat([t.name, t.price ? String(t.price) : ''], '#f6f1e3', t.type === 'city' ? COLORS[t.group] : t.type === 'card' ? ['#e63946','#8338ec'][t.deck] : null);
+  const top = textMat([...(t.name.length > 9 && t.name.includes(' ') ? [t.name.slice(0, t.name.lastIndexOf(' ')), t.name.split(' ').pop()] : [t.name]), t.price ? String(t.price) : ''], '#f6f1e3', t.type === 'city' ? COLORS[t.group] : t.type === 'card' ? ['#e63946','#8338ec'][t.deck] : null);
   const side = new THREE.MeshStandardMaterial({ color: '#d8ceb4' });
   mesh(box(1.92, .4, 1.92), side, x, .0, z).material = [side, side, top, side, side, side];
 });
@@ -254,7 +257,7 @@ async function animate(ev) {
   await tween(600, () => {});
   const tk = tokens[ev.p];
   for (let n = 1; n <= ev.steps; n++) {
-    const a = spot((ev.from + n - 1) % 32, ev.p), b = spot((ev.from + n) % 32, ev.p);
+    const a = spot((ev.from + n - 1) % N, ev.p), b = spot((ev.from + n) % N, ev.p);
     focus = tk.position;
     await tween(280, k => { tk.position.lerpVectors(a, b, k); tk.position.y += Math.sin(k * Math.PI) * 1.2; });
   }
@@ -265,8 +268,8 @@ async function animate(ev) {
 const look = new THREE.Vector3(), want = new THREE.Vector3();
 renderer.setAnimationLoop(t => {
   if (!cinematic) return orbit.update(), renderer.render(scene, camera);
-  if (focus) want.set(focus.x * 1.5, focus.y + 7, focus.z * 1.5 + 5);
-  else { const a = reduced ? 0 : Math.sin(t / 9000) * .6; want.set(Math.sin(a) * 26, camera.aspect < 1 ? 42 : 21, Math.cos(a) * 23); }
+  if (focus) want.set(focus.x * 1.3, focus.y + 8, focus.z * 1.3 + 6);
+  else { const a = reduced ? 0 : Math.sin(t / 9000) * .6; want.set(Math.sin(a) * 38, camera.aspect < 1 ? 62 : 31, Math.cos(a) * 34); }
   camera.position.lerp(want, .04);
   look.lerp(focus || new THREE.Vector3(), .07);
   camera.lookAt(look);
