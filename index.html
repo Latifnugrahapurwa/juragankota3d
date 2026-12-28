@@ -4,40 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Juragan Kota 3D</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700&display=swap" rel="stylesheet">
-<style>
-:root{--laut:#12324a;--kertas:#f6f1e3;--kunyit:#f2b134;--tinta:#10222f}
-*{box-sizing:border-box;margin:0}
-body{overflow:hidden;background:var(--laut);font:15px 'Bricolage Grotesque',sans-serif;color:var(--tinta)}
-canvas{display:block}
-.panel{position:fixed;background:#f6f1e3ee;border-radius:14px;padding:12px;box-shadow:0 10px 30px #0006}
-#lobby{left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,92vw);display:grid;gap:10px}
-#players{left:10px;top:10px;min-width:170px}
-#actions{left:50%;bottom:10px;transform:translateX(-50%);width:min(480px,94vw);text-align:center}
-#cam{position:fixed;right:10px;top:10px}
-input,button{font:inherit;padding:10px 14px;border-radius:9px;border:1px solid #10222f44}
-button{background:var(--kunyit);border:0;font-weight:700;cursor:pointer;margin:3px}
-button:focus-visible,input:focus-visible{outline:3px solid #2a9d8f}
-.turn{font-weight:700;text-decoration:underline}
-.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
-[hidden]{display:none!important}
-#card{left:50%;top:50%;translate:-50% -50%;width:min(340px,90vw);max-height:70vh;overflow:auto;text-align:center;border-top:12px solid #e63946;z-index:2}
-#card.deck1{border-color:#8338ec}
-#card button{display:block;width:100%}
-.flip{animation:flip .7s}
-@keyframes flip{from{transform:perspective(900px) rotateY(90deg) translateY(60px)}}
-#banner{position:fixed;top:22%;width:100%;text-align:center;font-size:28px;font-weight:700;color:#f2b134;text-shadow:0 3px 8px #000;opacity:0;pointer-events:none}
-#banner.show{animation:pop 2.5s}
-@keyframes pop{15%,80%{opacity:1;scale:1.1}}
-#speed{position:fixed;right:10px;top:62px}
-#actions{max-height:34vh;overflow:auto}
-@media(max-width:700px){#players{font-size:12px;max-width:65vw}#cam,#speed{font-size:12px;padding:7px}#actions{bottom:env(safe-area-inset-bottom)}button{min-height:44px}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 </head>
 <body>
 <div id="lobby" class="panel">
+  <div class="hero" role="img" aria-label="Gunung, laut, dan kota saat senja"></div>
   <h1>Juragan Kota</h1>
   <input id="name" placeholder="Nama kamu" maxlength="12">
   <button id="host">Buat ruang</button>

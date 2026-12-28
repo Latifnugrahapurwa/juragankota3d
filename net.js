@@ -10,11 +10,12 @@ export default class Peer {
     this.conns = {};
     const base = 'jk3d/' + this.id;
     if (this.isHost) this.start(base + '/h', base + '/all', { t: 'bye' });
+    else setTimeout(() => this.emit('open'), 0);
   }
   start(mine, willTopic, willMsg, extra) {
     const c = this.mq = mqtt.connect(URL_BROKER, { keepalive: 30, connectTimeout: 10000, reconnectPeriod: this.isHost ? 2000 : 0, will: { topic: willTopic, payload: JSON.stringify(willMsg), qos: 1 } });
     let opened = false;
-    c.on('connect', () => c.subscribe(extra ? [mine, extra] : [mine], { qos: 1 }, () => { if (!opened) { opened = true; this.emit('open'); this.ready?.(); } }));
+    c.on('connect', () => c.subscribe(extra ? [mine, extra] : [mine], { qos: 1 }, () => { if (!opened) { opened = true; if (this.isHost) this.emit('open'); this.ready?.(); } }));
     c.on('message', (_, buf) => { try { this.receive(JSON.parse(buf.toString())); } catch (e) { console.error(e); } });
     c.on('error', () => this.emit('error', { type: 'jaringan' }));
     c.on('close', () => { if (!this.isHost) this.drop(); });

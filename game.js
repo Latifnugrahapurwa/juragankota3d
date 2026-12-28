@@ -166,14 +166,16 @@ $('join').onclick = () => join(false);
 $('watch').onclick = () => join(true);
 
 // ---------- Adegan 3D ----------
+const PROV_ICON = Object.fromEntries(PROV.map(([n], i) => [n, [...'🍵🛕👑🌋🦎🏍🌺🐘🧭🦏🦜🏔🌴🛶🐃⛵🐚🌽🛺🌰🔥💎🛢🐠🌿🚤🐦🌉🚢🕌🐟🥥⛏🌄🥁🦌🗻🏙'][i]]));
+const CARD_ICON = Object.fromEntries('Ugal-ugalan:🚗,Kambing lepas:🐐,Motor pinjaman:🛵,Salah transfer:💸,Kena tilang:🚓,Tumbang:🤒,Hajatan:🎪,Arisan RT:🫙,Ulang tahun:🎂,Karaoke malam:🎤,Bonus THR:🧧,Dompet nyasar:👛,Doorprize jalan sehat:🎁,Banjir kiriman:🌊,Dikejar anjing:🐕,Mudik:🚌,Salah gerebek:🚨,Sumbangan 17-an:🎏,Sunatan massal:🤝,Hujan deras:🌧️,Sengketa lahan:⚖️,Sabotase:🔨,Gosip berhantu:👻,Tukar jalur:🔀,Lapor pajak:🧾,Calo tanah:🗺️,Pengacara kondang:👔,Asuransi:🛡️,Patungan usaha:🏪,Minta tolong:🙏,Tukar guling:🔁,Serangan fajar:🌅,Orang dalam:🕴️,Parkir liar:🅿️,Pinjam nama:🪪,Demo warga:📢,Lelang dadakan:🏷️,Pelicin proyek:🏗️,Adu nyali:🎲,Putar balik:↩️'.split(',').map(x => x.split(':')));
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#12324a');
-scene.fog = new THREE.Fog('#12324a', 70, 160);
+scene.background = new THREE.Color('#1b1e4b');
+scene.fog = new THREE.Fog('#1b1e4b', 70, 160);
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .1, 200);
 camera.position.set(0, 36, 38);
 const orbit = new OrbitControls(camera, renderer.domElement);
@@ -198,14 +200,15 @@ function textMat(lines, bg, band, size = 256) {
   g.fillStyle = bg; g.fillRect(0, 0, size, size);
   if (band) { g.fillStyle = band; g.fillRect(0, 0, size, 60); }
   g.fillStyle = '#10222f'; g.textAlign = 'center'; g.font = `700 ${size / 7}px sans-serif`;
-  lines.forEach((l, i) => g.fillText(l, size / 2, size / 2 + i * size / 5, size - 16));
+  if (size > 128) { g.font = `${size / 3.4}px sans-serif`; g.fillText(lines[0], size / 2, size * .46); g.font = `700 ${size / 8}px sans-serif`; lines.slice(1).forEach((l, i) => g.fillText(l, size / 2, size * .63 + i * size / 7, size - 16)); }
+  else lines.forEach((l, i) => g.fillText(l, size / 2, size / 2 + i * size / 5, size - 16));
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshStandardMaterial({ map });
 }
 const xz = i => { const k = (i % SIDE) * 2, e = SIDE; return [[e - k, e], [-e, e - k], [-e + k, -e], [e, -e + k]][Math.floor(i / SIDE)]; };
 TILES.forEach((t, i) => {
   const [x, z] = xz(i);
-  const top = textMat([...(t.name.length > 9 && t.name.includes(' ') ? [t.name.slice(0, t.name.lastIndexOf(' ')), t.name.split(' ').pop()] : [t.name]), t.price ? String(t.price) : ''], '#f6f1e3', t.type === 'city' ? COLORS[t.group] : t.type === 'card' ? ['#e63946','#8338ec'][t.deck] : null);
+  const top = textMat([PROV_ICON[t.name] || { card: ['🎲','🎭'][t.deck], tax: '🧾', start: '🚩', visit: '🚔', free: '🌳', gojail: '🚨' }[t.type], ...(t.name.length > 9 && t.name.includes(' ') ? [t.name.slice(0, t.name.lastIndexOf(' ')), t.name.split(' ').pop()] : [t.name]), t.price ? String(t.price) : ''], '#f6f1e3', t.type === 'city' ? COLORS[t.group] : t.type === 'card' ? ['#e63946','#8338ec'][t.deck] : null);
   const side = new THREE.MeshStandardMaterial({ color: '#d8ceb4' });
   mesh(box(1.92, .4, 1.92), side, x, .0, z).material = [side, side, top, side, side, side];
 });
@@ -265,13 +268,14 @@ async function animate(ev) {
   dice.forEach(d => d.visible = false);
   focus = null;
 }
-const look = new THREE.Vector3(), want = new THREE.Vector3();
+const clock = new THREE.Clock(), look = new THREE.Vector3(), want = new THREE.Vector3();
 renderer.setAnimationLoop(t => {
   if (!cinematic) return orbit.update(), renderer.render(scene, camera);
   if (focus) want.set(focus.x * 1.3, focus.y + 8, focus.z * 1.3 + 6);
   else { const a = reduced ? 0 : Math.sin(t / 9000) * .6; want.set(Math.sin(a) * 38, camera.aspect < 1 ? 62 : 31, Math.cos(a) * 34); }
-  camera.position.lerp(want, .04);
-  look.lerp(focus || new THREE.Vector3(), .07);
+  const dt = Math.min(.05, clock.getDelta());
+  camera.position.lerp(want, 1 - Math.exp(-2.6 * dt));
+  look.lerp(focus || new THREE.Vector3(), 1 - Math.exp(-4 * dt));
   camera.lookAt(look);
   renderer.render(scene, camera);
 });
@@ -308,7 +312,7 @@ setInterval(() => { const t = $('timer'); if (t) t.textContent = Math.max(0, Mat
 function ui(s, diff) {
   if (!isHost) S = s;
   const badge = p => ['ins:asuransi','law:pengacara','vote:serangan fajar','inside:orang dalam','ref:putar balik','jail:penjara','skip:sakit','away:terputus'].map(x => x.split(':')).filter(([k]) => p[k]).map(([, v]) => v).join(', ');
-  $('players').innerHTML = `<b>Ruang ${code}</b>` + s.players.map((p, i) => `<div class="${i === s.turn && s.phase !== 'lobby' ? 'turn' : ''}"><span class="dot" style="background:${PC[i]}"></span>${p.name}${i === me ? ' (kamu)' : ''}: ${p.out ? 'gugur' : p.money}${diff[i] ? ` <em>${diff[i] > 0 ? '+' : ''}${diff[i]}</em>` : ''} <small>${badge(p)}</small></div>`).join('');
+  $('players').innerHTML = `<small>Ruang ${code}</small>` + s.players.map((p, i) => `<div class="p${i === s.turn && s.phase !== 'lobby' ? ' turn' : ''}"><span class="av" style="background:${PC[i]}">${p.name[0] || '?'}</span><span>${p.name}${i === me ? ' (kamu)' : ''}<small>${badge(p)}</small></span><span><b>${p.out ? 'gugur' : p.money}</b>${diff[i] ? ` <em>${diff[i] > 0 ? '+' : ''}${diff[i]}</em>` : ''}</span></div>`).join('');
   const el = $('actions'), card = $('card'); el.innerHTML = ''; card.innerHTML = '';
   const add = (tag, text, parent = el) => { const d = document.createElement(tag); d.textContent = text; parent.append(d); return d; };
   const btn = (label, a, parent) => { const b = add('button', label, parent); b.onclick = () => { b.disabled = true; send(a); }; };
@@ -319,7 +323,7 @@ function ui(s, diff) {
   if (q) {
     if (q.n !== askN) { askN = q.n; deadline = Date.now() + 20000; }
     card.className = 'deck' + q.deck + (q.title !== cardTitle ? ' flip' : ''); cardTitle = q.title;
-    add('small', ['Nasib','Siasat'][q.deck], card); add('h2', q.title, card); add('p', q.desc, card);
+    add('small', ['Nasib','Siasat'][q.deck], card); add('div', CARD_ICON[q.title], card).className = 'art'; add('h2', q.title, card); add('p', q.desc, card);
     add('p', `${s.players[q.who].name} memilih`, card); add('b', '', card).id = 'timer';
     const list = add('div', '', card);
     q.labels.forEach((l, o) => { if (me === q.who) btn(l, { type: 'pick', o, n: q.n }, list); else add('div', l, list); });
