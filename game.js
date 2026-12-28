@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import decks from './cards.js';
+import buildCity from './city.js';
+import hud from './hud.js';
 import Peer from './net.js';
 
 // ---------- Data papan ----------
@@ -56,7 +58,7 @@ function draw(deck) {
 function choose(o) {
   const f = pending?.[o]; if (!f) return;
   pending = null; asked = false; f();
-  if (!asked) { S.ask = null; S.phase = 'act'; settle(); }
+  if (!asked) { S.ask = null; S.phase = S.back || 'act'; S.back = null; settle(); }
 }
 function settle() {
   S.players.forEach((p, i) => { if (!p.out && p.money < 0) { say(`${p.name} bangkrut.`); bankrupt(i); } });
@@ -104,6 +106,14 @@ function roll() {
   if (t.type === 'card' && foes(i).length) draw(t.deck);
   else settle();
 }
+function offer(a, { to, give, take, money }) {
+  const free = (t, o) => t === -1 || (S.owner[t] === o && !S.level[t]);
+  if (!P(to) || to === a || P(to).out || !free(give, a) || !free(take, to) || !(money >= 0 && money <= P(a).money)) return;
+  const name = t => t === -1 ? 'tanpa tanah' : TILES[t].name;
+  S.back = S.phase; S.phase = 'card';
+  S.ask = { deck: 1, label: 'Pertukaran', title: 'Tawaran tukar', desc: `${P(a).name} memberi ${name(give)} + ${money}, meminta ${name(take)}.` };
+  ask(to, [['Tolak', () => say('Tawaran ditolak.')], ['Terima', () => { if (give >= 0) S.owner[give] = to; if (take >= 0) S.owner[take] = a; pay(a, to, money); say('Pertukaran berhasil.'); }]]);
+}
 function act(who, a) {
   if (a.type === 'start') { if (who === 0 && S.phase === 'lobby' && S.players.length > 1) S.phase = 'roll'; return; }
   if (a.type === 'pick') { if (who === S.ask?.who && a.n === S.ask.n) choose(a.o); return; }
@@ -113,6 +123,7 @@ function act(who, a) {
   if (a.type === 'buy' && S.phase === 'act' && TILES[i].type === 'city' && S.owner[i] === undefined && p.money >= TILES[i].price) { p.money -= TILES[i].price; S.owner[i] = who; S.log = `${p.name} membeli ${TILES[i].name}.`; }
   if (a.type === 'build' && ['roll','act'].includes(S.phase) && S.owner[a.tile] === who && fullSet(a.tile, who) && (S.level[a.tile] || 0) < 3 && !(S.noBuild[a.tile] > S.tc) && p.money >= buildCost(a.tile)) { p.money -= buildCost(a.tile); p.discount = 0; S.level[a.tile] = (S.level[a.tile] || 0) + 1; S.log = `${p.name} membangun di ${TILES[a.tile].name}.`; }
   if (a.type === 'end' && S.phase === 'act') nextTurn();
+  if (a.type === 'trade' && ['roll','act'].includes(S.phase)) offer(who, a);
 }
 
 // ---------- Jaringan (PeerJS, host sebagai wasit) ----------
@@ -174,8 +185,8 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#1b1e4b');
-scene.fog = new THREE.Fog('#1b1e4b', 70, 160);
+scene.background = new THREE.Color('#aab6c4');
+scene.fog = new THREE.Fog('#aab6c4', 75, 150);
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .1, 200);
 camera.position.set(0, 36, 38);
 const orbit = new OrbitControls(camera, renderer.domElement);
@@ -212,8 +223,7 @@ TILES.forEach((t, i) => {
   const side = new THREE.MeshStandardMaterial({ color: '#d8ceb4' });
   mesh(box(1.92, .4, 1.92), side, x, .0, z).material = [side, side, top, side, side, side];
 });
-// Gedung tinggi di tengah sebagai latar kota
-for (let i = 0; i < 22; i++) { const h = .6 + Math.random() * 2.6; mesh(box(.7, h, .7), COLORS[i % 8], (i % 6) * 1.3 - 3.2 + Math.random() * .4, h / 2, Math.floor(i / 6) * 1.5 - 2.4); }
+buildCity(THREE, mesh, box);
 
 [['#e63946', -5.4], ['#8338ec', 5.4]].forEach(([c, x]) => mesh(box(1.6, .5, 2.3), c, x, .25, 4.6));
 const faces = [1,6,2,5,3,4].map(v => textMat([['⚀','⚁','⚂','⚃','⚄','⚅'][v - 1]], '#fff', null, 128));
@@ -275,7 +285,7 @@ renderer.setAnimationLoop(t => {
   else { const a = reduced ? 0 : Math.sin(t / 9000) * .6; want.set(Math.sin(a) * 38, camera.aspect < 1 ? 62 : 31, Math.cos(a) * 34); }
   const dt = Math.min(.05, clock.getDelta());
   camera.position.lerp(want, 1 - Math.exp(-2.6 * dt));
-  look.lerp(focus || new THREE.Vector3(), 1 - Math.exp(-4 * dt));
+  look.lerp(focus || new THREE.Vector3(0, 0, 3), 1 - Math.exp(-4 * dt));
   camera.lookAt(look);
   renderer.render(scene, camera);
 });
@@ -310,27 +320,24 @@ function receive(state) {
 }
 setInterval(() => { const t = $('timer'); if (t) t.textContent = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + ' dtk'; }, 250);
 let closedInfo = '', lastState;
-function info(s) {
+function info(s, tile) {
   lastState = s;
-  const el = $('info'), p = s.players[s.turn], t = p && TILES[p.pos], key = s.ev?.n + ':' + p?.pos;
-  el.hidden = !(s.phase === 'act' && !s.ask && t?.type === 'city' && closedInfo !== key);
+  const el = $('info'), p = s.players[s.turn], i = tile ?? p?.pos, t = TILES[i], key = s.ev?.n + ':' + i;
+  el.hidden = !(tile !== undefined || (s.phase === 'act' && !s.ask && t?.type === 'city' && closedInfo !== key));
   if (el.hidden) return;
-  const i = p.pos, o = s.owner[i], lv = s.level[i] || 0, rp = v => Math.round(v);
-  const group = TILES.filter(x => x.group === t.group).map(x => x.name).join(', ');
-  const rows = [['Harga tanah', t.price], ['Sewa tanah kosong', rp(t.price * .12)], ['Sewa jika satu kelompok penuh', rp(t.price * .12) * 2],
-    ...[3, 6, 10].map((m, n) => [`Sewa dengan ${n + 1} bangunan`, rp(t.price * .12 * m)]), ['Biaya per bangunan', rp(t.price * .6)]];
+  const o = s.owner[i], lv = s.level[i] || 0, rp = Math.round, base = rp(t.price * .12);
+  const rows = [['Harga beli', t.price], ['Sewa dasar', base], ['Satu kelompok penuh', base * 2], ...[3, 6, 10].map((m, n) => [`${n + 1} bangunan`, rp(t.price * .12 * m)]), ['Biaya bangun', rp(t.price * .6)]];
   el.style.setProperty('--warna', COLORS[t.group]);
-  el.innerHTML = `<div class="art">${PROV_ICON[t.name]}</div><h2>${t.name}</h2><p>${o === undefined ? 'Belum ada pemilik' : `Milik ${s.players[o].name}, ${lv} bangunan`}</p>
-    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><small>Kelompok: ${group}</small>`;
+  el.innerHTML = `<div class="band"><small>Kartu tanah ${PROV_ICON[t.name]}</small><h2>${t.name}</h2></div><p>${o === undefined ? 'Belum ada pemilik' : `Milik ${s.players[o].name}, ${lv} bangunan`}</p>
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><small>Kelompok: ${TILES.filter(x => x.group === t.group).map(x => x.name).join(', ')}</small>`;
   const add = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; el.append(b); };
-  const mine = me === s.turn;
-  if (mine && o === undefined) {
+  if (tile === undefined && me === s.turn && o === undefined) {
     if (p.money >= t.price) add(`Beli (${t.price})`, e => { e.target.disabled = true; send({ type: 'buy' }); });
-    else el.append(Object.assign(document.createElement('p'), { textContent: 'Uangmu belum cukup untuk membeli.' }));
-    add('Lewati dan akhiri giliran', () => send({ type: 'end' }));
+    add('Lewati', () => send({ type: 'end' }));
   }
-  add('Lihat papan', () => { closedInfo = key; el.hidden = true; });
+  add('Tutup', () => { if (tile === undefined) closedInfo = key; el.hidden = true; });
 }
+const hudCtx = { TILES, COLORS, PC, send, me: () => me, ICON: i => PROV_ICON[TILES[i].name], cost: i => buildCost(i), full: (i, p) => fullSet(i, p), showTile: i => info(lastState, i), showHere: () => { closedInfo = ''; info(lastState); } };
 function ui(s, diff) {
   if (!isHost) S = s;
   const badge = p => ['ins:asuransi','law:pengacara','vote:serangan fajar','inside:orang dalam','ref:putar balik','jail:penjara','skip:sakit','away:terputus'].map(x => x.split(':')).filter(([k]) => p[k]).map(([, v]) => v).join(', ');
@@ -340,28 +347,18 @@ function ui(s, diff) {
   const btn = (label, a, parent) => { const b = add('button', label, parent); b.onclick = () => { b.disabled = true; send(a); }; };
   const q = s.ask; card.hidden = !q;
   info(s);
+  hud(hudCtx, s);
+  $('status').textContent = s.phase === 'lobby' ? 'Menunggu pemain' : `Putaran ${Math.floor(s.tc / s.players.length) + 1} · Giliran ${s.players[s.turn].name}`;
   if (!q) cardTitle = '';
   if (s.phase === 'lobby') { add('div', `Bagikan kode ${code}. ${s.players.length}/6 pemain.`); if (isHost && s.players.length > 1) btn('Mulai permainan', { type: 'start' }); return; }
   add('div', s.log);
   if (q) {
     if (q.n !== askN) { askN = q.n; deadline = Date.now() + 20000; }
     card.className = 'panel deck' + q.deck + (q.title !== cardTitle ? ' flip' : ''); cardTitle = q.title;
-    add('small', ['Nasib','Siasat'][q.deck], card); add('div', CARD_ICON[q.title], card).className = 'art'; add('h2', q.title, card); add('p', q.desc, card);
+    add('small', q.label || ['Nasib','Siasat'][q.deck], card); add('div', CARD_ICON[q.title] || '🔁', card).className = 'art'; add('h2', q.title, card); add('p', q.desc, card);
     add('p', `${s.players[q.who].name} memilih`, card); add('b', '', card).id = 'timer';
     const list = add('div', '', card);
     q.labels.forEach((l, o) => { if (me === q.who) btn(l, { type: 'pick', o, n: q.n }, list); else add('div', l, list); });
     return;
   }
-  if (s.phase === 'over') return;
-  if (me !== s.turn) return void add('div', `Giliran ${s.players[s.turn].name}${me < 0 ? ' (kamu menonton)' : ''}`);
-  const p = s.players[me], t = TILES[p.pos];
-  if (s.phase === 'roll') btn('Lempar dadu', { type: 'roll' });
-  else {
-    if (t.type === 'city' && s.owner[p.pos] === undefined && p.money >= t.price) btn(`Beli ${t.name} (${t.price})`, { type: 'buy' });
-    btn('Akhiri giliran', { type: 'end' });
-    if (t.type === 'city') add('button', 'Info lokasi').onclick = () => { closedInfo = ''; info(lastState); };
-  }
-  const own = S.owner; S.owner = s.owner;
-  TILES.forEach((c, i) => { if (s.owner[i] === me && fullSet(i, me) && (s.level[i] || 0) < 3 && !(s.noBuild[i] > s.tc) && p.money >= buildCost(i)) btn(`Bangun di ${c.name} (${buildCost(i)})`, { type: 'build', tile: i }); });
-  S.owner = own;
 }
