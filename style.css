@@ -23,10 +23,16 @@ button:focus-visible,input:focus-visible{outline:3px solid #6ee7d8}
 .p em{font-style:normal;font-size:12px;color:#6ee7d8}
 #actions{left:50%;bottom:12px;translate:-50% 0;width:min(520px,94vw);max-height:36vh;overflow:auto;text-align:center}
 #actions button{margin:6px 3px 0}
-#card{left:50%;top:46%;translate:-50% -50%;width:min(350px,90vw);max-height:72vh;overflow:auto;text-align:center;z-index:2}
+#card,#info{left:50%;top:50%;translate:-50% -50%;width:min(350px,90vw);max-height:72vh;overflow:auto;text-align:center;z-index:2}
 .art{height:110px;margin:8px 0;border-radius:16px;display:grid;place-items:center;font-size:62px;background:linear-gradient(160deg,#ff8a80,#8b2f6b)}
 .deck1 .art{background:linear-gradient(160deg,#a78bfa,#2b2378)}
 #card button,#card div>div{display:block;width:100%;margin-top:7px}
+#info{border-top:12px solid var(--warna)}
+#info dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:10px 0;text-align:left}
+#info dd{font-weight:800;text-align:right}
+#info small{display:block;opacity:.7}
+#info button{display:block;width:100%;margin-top:7px}
+#info button:first-of-type{background:linear-gradient(135deg,#ffd76a,#ff9f5a);color:#251a3d;border:0}
 #timer{color:var(--aksen)}
 .flip{animation:flip .7s}
 @keyframes flip{from{transform:perspective(900px) rotateY(90deg) translateY(60px)}}

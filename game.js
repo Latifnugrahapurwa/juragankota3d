@@ -309,6 +309,28 @@ function receive(state) {
   }).catch(console.error);
 }
 setInterval(() => { const t = $('timer'); if (t) t.textContent = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + ' dtk'; }, 250);
+let closedInfo = '', lastState;
+function info(s) {
+  lastState = s;
+  const el = $('info'), p = s.players[s.turn], t = p && TILES[p.pos], key = s.ev?.n + ':' + p?.pos;
+  el.hidden = !(s.phase === 'act' && !s.ask && t?.type === 'city' && closedInfo !== key);
+  if (el.hidden) return;
+  const i = p.pos, o = s.owner[i], lv = s.level[i] || 0, rp = v => Math.round(v);
+  const group = TILES.filter(x => x.group === t.group).map(x => x.name).join(', ');
+  const rows = [['Harga tanah', t.price], ['Sewa tanah kosong', rp(t.price * .12)], ['Sewa jika satu kelompok penuh', rp(t.price * .12) * 2],
+    ...[3, 6, 10].map((m, n) => [`Sewa dengan ${n + 1} bangunan`, rp(t.price * .12 * m)]), ['Biaya per bangunan', rp(t.price * .6)]];
+  el.style.setProperty('--warna', COLORS[t.group]);
+  el.innerHTML = `<div class="art">${PROV_ICON[t.name]}</div><h2>${t.name}</h2><p>${o === undefined ? 'Belum ada pemilik' : `Milik ${s.players[o].name}, ${lv} bangunan`}</p>
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl><small>Kelompok: ${group}</small>`;
+  const add = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; el.append(b); };
+  const mine = me === s.turn;
+  if (mine && o === undefined) {
+    if (p.money >= t.price) add(`Beli (${t.price})`, e => { e.target.disabled = true; send({ type: 'buy' }); });
+    else el.append(Object.assign(document.createElement('p'), { textContent: 'Uangmu belum cukup untuk membeli.' }));
+    add('Lewati dan akhiri giliran', () => send({ type: 'end' }));
+  }
+  add('Lihat papan', () => { closedInfo = key; el.hidden = true; });
+}
 function ui(s, diff) {
   if (!isHost) S = s;
   const badge = p => ['ins:asuransi','law:pengacara','vote:serangan fajar','inside:orang dalam','ref:putar balik','jail:penjara','skip:sakit','away:terputus'].map(x => x.split(':')).filter(([k]) => p[k]).map(([, v]) => v).join(', ');
@@ -317,12 +339,13 @@ function ui(s, diff) {
   const add = (tag, text, parent = el) => { const d = document.createElement(tag); d.textContent = text; parent.append(d); return d; };
   const btn = (label, a, parent) => { const b = add('button', label, parent); b.onclick = () => { b.disabled = true; send(a); }; };
   const q = s.ask; card.hidden = !q;
+  info(s);
   if (!q) cardTitle = '';
   if (s.phase === 'lobby') { add('div', `Bagikan kode ${code}. ${s.players.length}/6 pemain.`); if (isHost && s.players.length > 1) btn('Mulai permainan', { type: 'start' }); return; }
   add('div', s.log);
   if (q) {
     if (q.n !== askN) { askN = q.n; deadline = Date.now() + 20000; }
-    card.className = 'deck' + q.deck + (q.title !== cardTitle ? ' flip' : ''); cardTitle = q.title;
+    card.className = 'panel deck' + q.deck + (q.title !== cardTitle ? ' flip' : ''); cardTitle = q.title;
     add('small', ['Nasib','Siasat'][q.deck], card); add('div', CARD_ICON[q.title], card).className = 'art'; add('h2', q.title, card); add('p', q.desc, card);
     add('p', `${s.players[q.who].name} memilih`, card); add('b', '', card).id = 'timer';
     const list = add('div', '', card);
@@ -336,6 +359,7 @@ function ui(s, diff) {
   else {
     if (t.type === 'city' && s.owner[p.pos] === undefined && p.money >= t.price) btn(`Beli ${t.name} (${t.price})`, { type: 'buy' });
     btn('Akhiri giliran', { type: 'end' });
+    if (t.type === 'city') add('button', 'Info lokasi').onclick = () => { closedInfo = ''; info(lastState); };
   }
   const own = S.owner; S.owner = s.owner;
   TILES.forEach((c, i) => { if (s.owner[i] === me && fullSet(i, me) && (s.level[i] || 0) < 3 && !(s.noBuild[i] > s.tc) && p.money >= buildCost(i)) btn(`Bangun di ${c.name} (${buildCost(i)})`, { type: 'build', tile: i }); });
