@@ -68,3 +68,6 @@ h3{font-size:13px;color:var(--emas);margin-bottom:4px}
 #chatform input{flex:1;min-width:0}
 @media(min-width:1250px){#kartu,#tanah{bottom:8px;width:calc(50vw - 430px);max-width:260px;max-height:42vh}}
 @media(max-width:700px){#kartu,#tanah{bottom:250px;width:120px;max-height:24vh;padding:5px}#chatbtn{top:128px;left:6px;font-size:11px}#chat{top:178px;left:6px}.row{grid-template-columns:auto 36px 1fr}}
+.pick{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:4px}
+.pick button{padding:0;min-height:36px;min-width:0;font-size:19px}
+.pick button[aria-pressed=true]{outline:3px solid var(--emas);outline-offset:1px}

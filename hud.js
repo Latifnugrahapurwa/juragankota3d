@@ -13,7 +13,7 @@ export default function hud(c, s) {
   const myTurn = me === s.turn && !s.ask && s.phase !== 'over';
   const info = el('div', 'row', '', root);
   const cash = el('div', 'cash', '', info); el('b', '', p.money, cash); el('small', '', `Kekayaan ${wealth}`, cash);
-  const face = el('div', 'face', p.name[0] || '?', info); face.style.background = c.PC[who];
+  const face = el('div', 'face', ['♟️','🚗','🐱','🐔','🤖','👒','⛵','🚀'][p.shape], info); face.style.background = c.PC[who];
   const pos = el('div', 'pos', '', info); el('small', '', p.name, pos); el('b', '', c.TILES[p.pos].name, pos);
   const bar = el('div', 'bar', '', root);
   const btn = (label, on, fn, cls = '') => { const b = el('button', cls, label, bar); b.disabled = !on; b.onclick = fn; };

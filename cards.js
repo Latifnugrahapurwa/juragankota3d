@@ -36,7 +36,17 @@ export default function decks(h) {
     ['Salah gerebek', 'Kamu dikira buronan.', i => [['Ikut saja: skip 1', () => skip(i)], risk('Kabur', () => {}, () => jail(i))]],
     ['Sumbangan 17-an', 'Panitia datang membawa proposal.', i => [['Sumbang 50', () => pay(i, foes(i)[Math.floor(Math.random() * foes(i).length)], 50)], risk('Pura-pura tidur', () => {}, () => pay(i, -1, 120))]],
     ['Sunatan massal', 'Warga bergotong royong.', i => ok(() => each(i, b => pay(b, i, 30)))],
-    ['Hujan deras', 'Jalanan licin, semua melambat.', () => ok(() => { S.slow = until(1); })]
+    ['Hujan deras', 'Jalanan licin, semua melambat.', () => ok(() => { S.slow = until(1); })],
+    ['Warung laris', 'Dagangan tetehmu ludes sebelum siang.', i => [['Hitung untung (dadu)', () => pay(-1, i, die() * 30)]]],
+    ['Ban bocor', 'Motormu kempes di tengah jalan.', i => [['Tambal: 50', () => pay(i, -1, 50)], ['Dorong: skip 1', () => skip(i)]]],
+    ['Musim kondangan', 'Undangan datang bertubi-tubi.', i => ok(() => each(i, b => pay(i, b, 40)))],
+    ['Undian sembako', 'Panitia kelurahan mengocok nama.', i => ok(() => { const all = [i, ...foes(i)], w = all[Math.floor(Math.random() * all.length)]; pay(-1, w, 100); say(`${P(w).name} dapat sembako.`); })],
+    ['Pipa bocor', 'Air menetes dari semua bangunanmu.', i => ok(() => pay(i, -1, 30 * owned(i).reduce((a, t) => a + (S.level[t] || 0), 0)))],
+    ['Ditraktir sultan', 'Pemain terkaya sedang murah hati.', i => ok(() => pay(rich(i), i, 60))],
+    ['Salah naik angkot', 'Angkotnya ngebut ke arah lain.', i => [['Pasrah (dadu)', () => move(i, die() + die())]]],
+    ['Cicilan jatuh tempo', 'Penagih sudah di depan pintu.', i => [['Bayar 100', () => pay(i, -1, 100)], risk('Minta tempo', () => {}, () => pay(i, -1, 180))]],
+    ['Panjat pinang', 'Kamu nekat memanjat demi hadiah.', i => [['Panjat (dadu)', () => pay(-1, i, tier(die(), 0, 80, 200))]]],
+    ['Kerja bakti', 'Pak RT memukul kentongan.', i => [['Ikut: dapat 40', () => pay(-1, i, 40)], risk('Mangkir', () => {}, () => each(i, b => pay(i, b, 40)))]]
   ];
 
   const siasat = [
@@ -67,7 +77,17 @@ export default function decks(h) {
     ['Lelang dadakan', 'Satu lahan kosongmu dilelang.', i => ok(() => chooseTile(i, empty(i), t => { let best = 0, win; queue(foes(i), (b, next) => { const bids = [1, 1.5, 2].map(k => Math.round(TILES[t].price * k)).filter(x => x > best && x <= P(b).money); ask(b, [['Lewati', next], ...bids.map(x => [`Tawar ${x}`, () => { best = x; win = b; next(); }])]); }, () => { if (win !== undefined) { pay(win, i, best); S.owner[t] = win; } }); }))],
     ['Pelicin proyek', 'Kamu ingin izin bangunan cepat.', i => [['Jalur resmi', () => {}], risk('Pelicin', () => { P(i).discount = 1; say('Bangunan berikutnya diskon 50%.'); }, () => pay(i, -1, 150))]],
     ['Adu nyali', 'Kamu menantang lawan taruhan.', () => ok(() => pickFoe((a, b) => ask(b, [['Tolak: bayar 30', () => pay(b, a, 30)], ['Terima 100', () => { const x = die(), y = die(); say(`Dadu ${x} lawan ${y}.`); if (x !== y) x > y ? pay(b, a, 100) : pay(a, b, 100); }]])))],
-    ['Putar balik', 'Kamu bisa memantulkan 1 serangan Siasat.', keep('ref')]
+    ['Putar balik', 'Kamu bisa memantulkan 1 serangan Siasat.', keep('ref')],
+    ['Copet pasar', 'Tanganmu gatal saat pasar ramai.', () => [['Batal', () => {}], ['Beraksi', () => pickFoe((a, b) => die() > 3 ? pay(b, a, 120) : pay(a, b, 60))]]],
+    ['Surat kaleng', 'Kamu melaporkan lawan ke Pak RT.', () => ok(() => pickFoe((a, b) => skip(die() > 3 ? b : a)))],
+    ['Penggusuran', 'Proyek jalan melewati tanah kosong lawan.', () => [['Batal', () => {}], ['Ajukan', () => pickFoe((a, b) => chooseTile(a, empty(b).filter(t => P(a).money >= TILES[t].price), t => { pay(a, b, TILES[t].price); delete S.owner[t]; }))]]],
+    ['Endorse paksa', 'Kamu memakai wajah lawan untuk iklan.', () => ok(() => pickFoe((a, b) => pay(a, b, -20 * die())))],
+    ['Salah alamat', 'Kamu memberi lawan petunjuk jalan palsu.', () => ok(() => pickFoe((a, b) => { P(b).pos = (P(b).pos - die() + N) % N; }))],
+    ['Arisan bodong', 'Kamu mengajak lawan investasi mencurigakan.', () => ok(() => pickFoe((a, b) => ask(b, [['Tolak', () => {}], ['Setor 80', () => die() > 3 ? pay(a, b, 80) : pay(b, a, 80)]])))],
+    ['Renovasi gratis', 'Kontraktor berutang budi padamu.', i => ok(() => chooseTile(i, owned(i).filter(t => (S.level[t] || 0) < 3), t => { S.level[t] = (S.level[t] || 0) + 1; }))],
+    ['Penagih utang', 'Kamu mengutus penagih ke juragan tanah.', () => ok(() => pickFoe((a, b) => pay(b, a, 25 * owned(b).length)))],
+    ['Tutup akses', 'Jalan ke properti lawan kamu portal.', () => ok(() => pickFoe((a, b) => chooseTile(a, owned(b), t => { S.half[t] = until(2); })))],
+    ['Bagi rata', 'Kamu menuntut keadilan sosial versimu.', () => [['Batal', () => {}], ['Bayar 100', () => pickFoe((a, b) => { pay(a, -1, 100); if (die() > 4) { const x = Math.floor((P(a).money + P(b).money) / 2); P(a).money = x; P(b).money = x; } })]]]
   ];
   return [nasib, siasat];
 }

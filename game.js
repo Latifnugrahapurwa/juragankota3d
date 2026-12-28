@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import decks from './cards.js';
 import buildCity from './city.js';
 import hud from './hud.js';
+import { SHAPES, TINTS, look as myLook, picker, figure } from './chars.js';
 import { EVENTS, MISSIONS, REWARD, rentMul, applyEvent, side, chat } from './extras.js';
 import Peer from './net.js';
 
@@ -159,7 +160,12 @@ let pid = Math.random().toString(36).slice(2);
 try { pid = localStorage.getItem('jk-pid') || pid; localStorage.setItem('jk-pid', pid); } catch {}
 let isHost = false, me = -1, conns = [], hostConn, code;
 const clean = s => String(s || 'Pemain').replace(/[<>&"]/g, '').slice(0, 12);
-const addPlayer = name => S.players.push({ name: clean(name), money: 1500, pos: 0, jail: 0 }) - 1;
+const addPlayer = (name, l = {}) => {
+  let c = TINTS[l.color] ? l.color : 0;
+  for (let k = 0; k < TINTS.length && S.players.some(p => p.color === TINTS[c]); k++) c = (c + 1) % TINTS.length;
+  return S.players.push({ name: clean(name), money: 1500, pos: 0, jail: 0, shape: SHAPES[l.shape] ? l.shape : 0, color: TINTS[c] }) - 1;
+};
+picker();
 function broadcast() { missions(); conns.forEach(c => c.send({ S: view(c.seat), me: c.seat })); receive(view(me)); }
 const send = a => isHost ? (act(me, a), broadcast()) : hostConn.send(a);
 
@@ -168,14 +174,14 @@ $('host').onclick = () => {
   $('msg').textContent = 'Menyambungkan...';
   const peer = new Peer('juragankota-' + code);
   peer.on('error', e => $('msg').textContent = 'Gagal: ' + e.type + '. Coba lagi.');
-  peer.on('open', () => { isHost = true; me = addPlayer($('name').value); broadcast(); });
+  peer.on('open', () => { isHost = true; me = addPlayer($('name').value, myLook()); broadcast(); });
   peer.on('connection', c => {
     c.seat = -1;
     c.on('data', a => {
       if (a.type === 'hello') {
         const old = S.players.findIndex(p => p.pid === a.pid && p.away);
         if (!a.watch && old >= 0) { c.seat = old; P(old).away = 0; }
-        else if (!a.watch && S.phase === 'lobby' && S.players.length < 6) { c.seat = addPlayer(a.name); P(c.seat).pid = a.pid; }
+        else if (!a.watch && S.phase === 'lobby' && S.players.length < 6) { c.seat = addPlayer(a.name, a.look); P(c.seat).pid = a.pid; }
         conns.push(c);
       } else if (a.type === 'chat') addChat(c.seat >= 0 ? P(c.seat).name : 'Penonton', a.text);
       else if (c.seat >= 0 && a.type !== 'start') act(c.seat, a);
@@ -196,7 +202,7 @@ function join(watch) {
   peer.on('error', () => $('msg').textContent = 'Ruang tidak ditemukan. Cek kodenya.');
   peer.on('open', () => {
     hostConn = peer.connect('juragankota-' + code, { reliable: true });
-    hostConn.on('open', () => hostConn.send({ type: 'hello', name: $('name').value, watch, pid }));
+    hostConn.on('open', () => hostConn.send({ type: 'hello', name: $('name').value, watch, pid, look: myLook() }));
     hostConn.on('data', m => { me = m.me; receive(m.S); });
     hostConn.on('close', () => alert('Koneksi terputus. Muat ulang lalu gabung dengan kode yang sama.'));
   });
@@ -206,7 +212,7 @@ $('watch').onclick = () => join(true);
 
 // ---------- Adegan 3D ----------
 const PROV_ICON = Object.fromEntries(PROV.map(([n], i) => [n, [...'🍵🛕👑🌋🦎🏍🌺🐘🧭🦏🦜🏔🌴🛶🐃⛵🐚🌽🛺🌰🔥💎🛢🐠🌿🚤🐦🌉🚢🕌🐟🥥⛏🌄🥁🦌🗻🏙'][i]]));
-const CARD_ICON = Object.fromEntries('Ugal-ugalan:🚗,Kambing lepas:🐐,Motor pinjaman:🛵,Salah transfer:💸,Kena tilang:🚓,Tumbang:🤒,Hajatan:🎪,Arisan RT:🫙,Ulang tahun:🎂,Karaoke malam:🎤,Bonus THR:🧧,Dompet nyasar:👛,Doorprize jalan sehat:🎁,Banjir kiriman:🌊,Dikejar anjing:🐕,Mudik:🚌,Salah gerebek:🚨,Sumbangan 17-an:🎏,Sunatan massal:🤝,Hujan deras:🌧️,Sengketa lahan:⚖️,Sabotase:🔨,Gosip berhantu:👻,Tukar jalur:🔀,Lapor pajak:🧾,Calo tanah:🗺️,Pengacara kondang:👔,Asuransi:🛡️,Patungan usaha:🏪,Minta tolong:🙏,Tukar guling:🔁,Serangan fajar:🌅,Orang dalam:🕴️,Parkir liar:🅿️,Pinjam nama:🪪,Demo warga:📢,Lelang dadakan:🏷️,Pelicin proyek:🏗️,Adu nyali:🎲,Putar balik:↩️'.split(',').map(x => x.split(':')));
+const CARD_ICON = Object.fromEntries('Ugal-ugalan:🚗,Kambing lepas:🐐,Motor pinjaman:🛵,Salah transfer:💸,Kena tilang:🚓,Tumbang:🤒,Hajatan:🎪,Arisan RT:🫙,Ulang tahun:🎂,Karaoke malam:🎤,Bonus THR:🧧,Dompet nyasar:👛,Doorprize jalan sehat:🎁,Banjir kiriman:🌊,Dikejar anjing:🐕,Mudik:🚌,Salah gerebek:🚨,Sumbangan 17-an:🎏,Sunatan massal:🤝,Hujan deras:🌧️,Sengketa lahan:⚖️,Sabotase:🔨,Gosip berhantu:👻,Tukar jalur:🔀,Lapor pajak:🧾,Calo tanah:🗺️,Pengacara kondang:👔,Asuransi:🛡️,Patungan usaha:🏪,Minta tolong:🙏,Tukar guling:🔁,Serangan fajar:🌅,Orang dalam:🕴️,Parkir liar:🅿️,Pinjam nama:🪪,Demo warga:📢,Lelang dadakan:🏷️,Pelicin proyek:🏗️,Adu nyali:🎲,Putar balik:↩️,Warung laris:🍜,Ban bocor:🛞,Musim kondangan:💌,Undian sembako:🛍️,Pipa bocor:🚰,Ditraktir sultan:🍛,Salah naik angkot:🚐,Cicilan jatuh tempo:📅,Panjat pinang:🌴,Kerja bakti:🧹,Copet pasar:🫳,Surat kaleng:✉️,Penggusuran:🚜,Endorse paksa:🤳,Salah alamat:🧭,Arisan bodong:🕳️,Renovasi gratis:🧱,Penagih utang:📒,Tutup akses:⛔,Bagi rata:🍰'.split(',').map(x => x.split(':')));
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -266,7 +272,8 @@ const PC = ['#e63946','#2196f3','#ffbe0b','#8338ec','#06d6a0','#fb5607'];
 const spot = (pos, p) => { const [x, z] = xz(pos); return new THREE.Vector3(x - .5 + (p % 3) * .5, .2, z + .15 + Math.floor(p / 3) * .5); };
 function syncScene(s) {
   s.players.forEach((pl, p) => {
-    if (!tokens[p]) { const g = new THREE.Group(); mesh(new THREE.ConeGeometry(.25, .8, 20), PC[p], 0, .4, 0, g); mesh(new THREE.SphereGeometry(.2, 20, 14), PC[p], 0, .9, 0, g); scene.add(g); tokens[p] = g; }
+    PC[p] = pl.color;
+    if (!tokens[p]) { const g = new THREE.Group(); figure(THREE, mesh, g, pl.shape, pl.color); scene.add(g); tokens[p] = g; }
     tokens[p].visible = !pl.out; tokens[p].position.copy(spot(pl.pos, p));
   });
   TILES.forEach((t, i) => {
@@ -370,7 +377,7 @@ const hudCtx = { TILES, COLORS, PC, send, me: () => me, ICON: i => PROV_ICON[TIL
 function ui(s, diff) {
   if (!isHost) S = s;
   const badge = p => ['ins:asuransi','law:pengacara','vote:serangan fajar','inside:orang dalam','ref:putar balik','jail:penjara','skip:sakit','away:terputus'].map(x => x.split(':')).filter(([k]) => p[k]).map(([, v]) => v).join(', ');
-  $('players').innerHTML = `<small>Ruang ${code}</small>` + s.players.map((p, i) => `<div class="p${i === s.turn && s.phase !== 'lobby' ? ' turn' : ''}"><span class="av" style="background:${PC[i]}">${p.name[0] || '?'}</span><span>${p.name}${i === me ? ' (kamu)' : ''}<small>${badge(p)}</small></span><span><b>${p.out ? 'gugur' : p.money}</b>${diff[i] ? ` <em>${diff[i] > 0 ? '+' : ''}${diff[i]}</em>` : ''}</span></div>`).join('');
+  $('players').innerHTML = `<small>Ruang ${code}</small>` + s.players.map((p, i) => `<div class="p${i === s.turn && s.phase !== 'lobby' ? ' turn' : ''}"><span class="av" style="background:${PC[i]}">${SHAPES[p.shape][1]}</span><span>${p.name}${i === me ? ' (kamu)' : ''}<small>${badge(p)}</small></span><span><b>${p.out ? 'gugur' : p.money}</b>${diff[i] ? ` <em>${diff[i] > 0 ? '+' : ''}${diff[i]}</em>` : ''}</span></div>`).join('');
   const el = $('actions'), card = $('card'); el.innerHTML = ''; card.innerHTML = '';
   const add = (tag, text, parent = el) => { const d = document.createElement(tag); d.textContent = text; parent.append(d); return d; };
   const btn = (label, a, parent) => { const b = add('button', label, parent); b.onclick = () => { b.disabled = true; send(a); }; };
