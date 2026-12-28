@@ -13,7 +13,7 @@ export default function hud(c, s) {
   const wealth = p.money + mine.reduce((t, i) => t + c.TILES[i].price + (s.level[i] || 0) * c.cost(i), 0);
   const myTurn = me === s.turn && !s.ask && s.phase !== 'over';
   const info = el('div', 'row', '', root);
-  const cash = el('div', 'cash', '', info); el('b', '', p.money == null ? p.label : rp(p.money), cash); el('small', '', p.money == null ? 'Saldo disembunyikan' : `Kekayaan ${rp(wealth)}`, cash);
+  const cash = el('div', 'cash', '', info); el('b', '', p.money == null ? '🔒 Rahasia' : rp(p.money), cash); el('small', '', p.money == null ? 'Saldo disembunyikan' : `Kekayaan ${rp(wealth)}`, cash);
   const face = el('div', 'face', ['♟️','🚗','🐱','🐔','🤖','👒','⛵','🚀'][p.shape], info); face.style.background = c.PC[who];
   const pos = el('div', 'pos', '', info); el('small', '', p.name, pos); el('b', '', c.TILES[p.pos].name, pos);
   const bar = el('div', 'bar', '', root);

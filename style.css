@@ -118,3 +118,5 @@ h3{font-size:13px;color:var(--emas);margin-bottom:4px}
 #result p{animation:muncul .3s 1.3s both}
 #result ul{animation:muncul .3s 1.6s both}
 @media(max-width:700px){#players{width:176px}#news{width:calc(100vw - 194px)}}
+#leave{position:fixed;left:200px;top:10px;background:#7d2f2ff2;z-index:4}
+@media(max-width:700px){#leave{left:128px;top:6px;font-size:11px;min-height:32px;padding:4px 8px}}

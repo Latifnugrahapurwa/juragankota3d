@@ -190,9 +190,26 @@ function missions() {
     p.history.push(m.id); assign(S, i, TILES);
   });
 }
+function leave(seat) {
+  const p = P(seat);
+  if (!p) return;
+  if (S.phase === 'lobby') {
+    S.players.splice(seat, 1);
+    conns.forEach(c => { if (c.seat > seat) c.seat--; });
+    return;
+  }
+  p.pid = null;
+  if (p.out || S.phase === 'over') return;
+  const theirTurn = S.turn === seat;
+  if (theirTurn || S.duel?.a === seat || S.duel?.b === seat) { if (S.duel || theirTurn) { S.duel = null; S.ask = null; pending = null; S.back = null; S.phase = 'act'; } }
+  else if (S.ask?.who === seat) choose(0);
+  S.log = `${p.name} meninggalkan permainan.`;
+  bankrupt(seat);
+  settle();
+}
 function addChat(name, text) { S.chat = [...(S.chat || []), { n: ++S.n, name, text: String(text).slice(0, 120) }].slice(-100); }
 const view = seat => ({ ...S, players: S.players.map(({ pid, last, mission, history, tax, money, ...p }, i) => i === seat ? { ...p, mission, history, tax, money }
-  : S.phase === 'over' ? { ...p, money } : { ...p, money: null, label: money >= 2000 ? '🤑 Tajir' : money >= 700 ? '🙂 Cukup' : '😥 Bokek' }) });
+  : S.phase === 'over' ? { ...p, money } : { ...p, money: null }) });
 function act(who, a) {
   if (a.type === 'duel') return duelAct(who, a);
   if (a.type === 'chat') return addChat(P(who)?.name || 'Penonton', a.text);
@@ -236,7 +253,8 @@ $('host').onclick = () => {
         if (!a.watch && old >= 0) { c.seat = old; P(old).away = 0; }
         else if (!a.watch && S.phase === 'lobby' && S.players.length < 6) { c.seat = addPlayer(a.name, a.look); P(c.seat).pid = a.pid; }
         conns.push(c);
-      } else if (a.type === 'chat') addChat(c.seat >= 0 ? P(c.seat).name : 'Penonton', a.text);
+      } else if (a.type === 'leave') { if (c.seat >= 0) { const seat = c.seat; c.seat = -1; leave(seat); } }
+      else if (a.type === 'chat') addChat(c.seat >= 0 ? P(c.seat).name : 'Penonton', a.text);
       else if (c.seat >= 0 && a.type !== 'start') act(c.seat, a);
       broadcast();
     });
@@ -260,6 +278,13 @@ function join(watch) {
     hostConn.on('close', () => alert('Koneksi terputus. Muat ulang lalu gabung dengan kode yang sama.'));
   });
 }
+let armed;
+$('leave').onclick = () => {
+  const b = $('leave');
+  if (!armed) { b.textContent = isHost ? 'Akhiri untuk semua?' : 'Yakin keluar?'; armed = setTimeout(() => { armed = 0; b.textContent = '🚪 Keluar'; }, 3000); return; }
+  if (!isHost) send({ type: 'leave' });
+  setTimeout(() => location.reload(), 600);
+};
 $('join').onclick = () => join(false);
 $('watch').onclick = () => join(true);
 
@@ -393,7 +418,7 @@ function receive(state) {
   const s = structuredClone(state);
   chat(s.chat, send);
   queue = queue.then(async () => {
-    $('lobby').hidden = true; $('players').hidden = $('actions').hidden = $('cam').hidden = $('speed').hidden = false;
+    $('lobby').hidden = true; $('players').hidden = $('actions').hidden = $('cam').hidden = $('speed').hidden = $('leave').hidden = false;
     if (s.ev && s.ev.n !== lastEv) {
       lastEv = s.ev.n;
       if (!first && tokens[s.ev.p]) { $('card').hidden = true; $('actions').textContent = `${s.players[s.ev.p].name} melempar dadu...`; await animate(s.ev); }
@@ -446,7 +471,7 @@ function peristiwa(s) {
 function ui(s, diff) {
   if (!isHost) S = s;
   const badge = p => ['ins:asuransi','law:pengacara','vote:serangan fajar','inside:orang dalam','ref:putar balik','jail:penjara','skip:sakit','away:terputus'].map(x => x.split(':')).filter(([k]) => p[k]).map(([, v]) => v).join(', ');
-  $('players').innerHTML = `<small>Ruang ${code}</small>` + s.players.map((p, i) => `<div class="p${i === s.turn && s.phase !== 'lobby' ? ' turn' : ''}"><span class="av" style="background:${PC[i]}">${SHAPES[p.shape][1]}</span><span>${p.name}${i === me ? ' (kamu)' : ''}<small>${badge(p)}</small></span><span><b>${p.out ? 'gugur' : p.money == null ? p.label : rp(p.money)}</b>${diff[i] ? ` <em>${diff[i] > 0 ? '+' : ''}${rp(diff[i])}</em>` : ''}</span></div>`).join('');
+  $('players').innerHTML = `<small>Ruang ${code}</small>` + s.players.map((p, i) => `<div class="p${i === s.turn && s.phase !== 'lobby' ? ' turn' : ''}"><span class="av" style="background:${PC[i]}">${SHAPES[p.shape][1]}</span><span>${p.name}${i === me ? ' (kamu)' : ''}<small>${badge(p)}</small></span><span><b>${p.out ? 'gugur' : p.money == null ? '🔒' : rp(p.money)}</b>${diff[i] && p.money != null ? ` <em>${diff[i] > 0 ? '+' : ''}${rp(diff[i])}</em>` : ''}</span></div>`).join('');
   const el = $('actions'), card = $('card'); el.innerHTML = ''; card.innerHTML = '';
   const add = (tag, text, parent = el) => { const d = document.createElement(tag); d.textContent = duit(text); parent.append(d); return d; };
   const btn = (label, a, parent) => { const b = add('button', label, parent); b.onclick = () => { b.disabled = true; send(a); }; };
