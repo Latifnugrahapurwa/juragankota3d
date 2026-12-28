@@ -50,12 +50,13 @@ export function chat(list = [], send) {
   const box = document.getElementById('chat'), log = document.getElementById('chatlog'), form = document.getElementById('chatform');
   box.hidden = false;
   form.onsubmit = e => { e.preventDefault(); const i = form.firstElementChild; if (i.value.trim()) send({ type: 'chat', text: i.value }); i.value = ''; i.blur(); };
-  list.filter(m => m.n > lastMsg).slice(-5).forEach(m => {
+  list.filter(m => m.n > lastMsg).forEach(m => {
     lastMsg = m.n;
+    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
     const row = document.createElement('p'), name = document.createElement('b');
     name.textContent = m.name + ': '; row.append(name, m.text); log.append(row);
-    while (log.children.length > 5) log.firstChild.remove();
-    setTimeout(() => row.remove(), 10000);
+    while (log.children.length > 100) log.firstChild.remove();
+    if (atEnd) log.scrollTop = log.scrollHeight;
   });
 }
 addEventListener('keydown', e => { if (e.code === 'Enter' && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); document.querySelector('#chatform input')?.focus(); } });
