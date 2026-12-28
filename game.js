@@ -43,7 +43,7 @@ const foes = i => S.players.map((p, j) => j).filter(j => j !== i && !P(j).out);
 const owned = i => Object.keys(S.owner).map(Number).filter(t => S.owner[t] === i);
 const skip = i => { if (!P(i).immune) P(i).skip = 1; };
 const jail = i => { if (P(i).inside) { P(i).inside = 0; say('Lolos berkat orang dalam.'); } else { P(i).pos = SIDE; P(i).jail = 3; } };
-const move = (i, n) => { const p = P(i); if (p.pos + n >= N) { p.money += gaji(); p.laps = (p.laps || 0) + 1; S.debt = S.debt.filter(d => d.from !== i || (pay(i, d.to, d.amt), false)); } p.pos = (p.pos + n) % N; };
+const move = (i, n) => { const p = P(i); if (p.pos + n >= N) { p.money += gaji(); p.laps = (p.laps || 0) + 1; if (p.laps % 3 === 0 && p.mission) p.reroll = true; S.debt = S.debt.filter(d => d.from !== i || (pay(i, d.to, d.amt), false)); } p.pos = (p.pos + n) % N; };
 function ask(who, opts) {
   asked = true;
   const n = ++S.n;
@@ -110,7 +110,11 @@ function roll() {
   }
   if (t.type === 'gojail') jail(i);
   const o = S.owner[p.pos];
-  if (o !== undefined && o !== i) return duel(i, o, p.pos);
+  if (o !== undefined && o !== i) {
+    if (!P(o).jail) return duel(i, o, p.pos);
+    const r = rent(p.pos);
+    pay(i, -1, r); say(`${P(o).name} di penjara, sewa ${r} masuk ke bank.`);
+  }
   if (t.type === 'card' && foes(i).length) draw(t.deck);
   else settle();
 }
@@ -207,11 +211,22 @@ function leave(seat) {
   bankrupt(seat);
   settle();
 }
+function reroll(i, yes) {
+  const p = P(i);
+  if (!p?.reroll || p.out) return;
+  p.reroll = false;
+  if (!yes) return;
+  const history = [...p.history];
+  p.history.push(p.mission.id);
+  assign(S, i, TILES);
+  p.history = history;
+}
 function addChat(name, text) { S.chat = [...(S.chat || []), { n: ++S.n, name, text: String(text).slice(0, 120) }].slice(-100); }
 const view = seat => ({ ...S, players: S.players.map(({ pid, last, mission, history, tax, money, ...p }, i) => i === seat ? { ...p, mission, history, tax, money }
   : S.phase === 'over' ? { ...p, money } : { ...p, money: null }) });
 function act(who, a) {
   if (a.type === 'duel') return duelAct(who, a);
+  if (a.type === 'reroll') return reroll(who, a.yes);
   if (a.type === 'chat') return addChat(P(who)?.name || 'Penonton', a.text);
   if (a.type === 'start') { if (who === 0 && S.phase === 'lobby' && S.players.length > 1) { S.phase = 'roll'; S.players.forEach((p, i) => assign(S, i, TILES)); } return; }
   if (a.type === 'pick') { if (who === S.ask?.who && a.n === S.ask.n) choose(a.o); return; }
@@ -286,6 +301,7 @@ $('leave').onclick = () => {
   setTimeout(() => location.reload(), 600);
 };
 $('join').onclick = () => join(false);
+['yes', 'no'].forEach(k => $('reroll-' + k).onclick = () => { $('reroll').hidden = true; send({ type: 'reroll', yes: k === 'yes' }); });
 $('watch').onclick = () => join(true);
 
 // ---------- Adegan 3D ----------
@@ -481,6 +497,9 @@ function ui(s, diff) {
   peristiwa(s);
   fx.duel(hudCtx, s);
   fx.result(hudCtx, s);
+  const box = $('reroll'), mine = s.players[me];
+  box.hidden = !(mine?.reroll && !s.ask && !s.duel && !mine.out && s.phase !== 'over');
+  if (!box.hidden) box.querySelector('p').textContent = duit(`Misimu: ${MISSIONS[mine.mission.id][0]} (+${MISSIONS[mine.mission.id][1]})`);
   const tax = me >= 0 && s.players[me].tax;
   if (tax && tax.n !== taxN) { taxN = tax.n; fx.notice(`<small>PAJAK</small><h2>${rp(tax.v)}</h2><p>Kekayaanmu ${rp(tax.w)} × ${tax.rate}%${tax.v < Math.round(tax.w * tax.rate / 100) ? ', dibatasi uang tunai' : ''}</p>`); }
   side(hudCtx, s);

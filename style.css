@@ -65,7 +65,7 @@ h3{font-size:13px;color:var(--emas);margin-bottom:4px}
 #chatlog{max-height:180px;overflow-y:auto;pointer-events:auto;font-size:14px;overflow-wrap:anywhere;scrollbar-width:thin}
 #chatlog p{width:fit-content;margin-bottom:4px;background:#0009;border-radius:10px;padding:4px 10px;animation:masuk .3s}
 #chatlog b{color:var(--emas)}
-#chatform{pointer-events:auto;margin-top:6px}
+#chatform{pointer-events:auto;margin-bottom:6px}
 #chatform input{width:100%;background:#161b26aa}
 @media(min-width:1250px){#kartu,#tanah{bottom:8px;width:calc(50vw - 430px);max-width:260px;max-height:42vh}}
 @media(max-width:700px){#kartu,#tanah{bottom:250px;width:120px;max-height:24vh;padding:5px}#chat{top:118px;left:6px;width:52vw}#chatlog{font-size:12px;max-height:110px}.row{grid-template-columns:auto 36px 1fr}}
@@ -120,3 +120,5 @@ h3{font-size:13px;color:var(--emas);margin-bottom:4px}
 @media(max-width:700px){#players{width:176px}#news{width:calc(100vw - 194px)}}
 #leave{position:fixed;left:200px;top:10px;background:#7d2f2ff2;z-index:4}
 @media(max-width:700px){#leave{left:128px;top:6px;font-size:11px;min-height:32px;padding:4px 8px}}
+#reroll{left:50%;top:45%;translate:-50% -50%;width:min(340px,92vw);text-align:center;z-index:6}
+#reroll p{margin:8px 0 12px}
