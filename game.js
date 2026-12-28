@@ -1,0 +1,336 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import decks from './cards.js';
+
+// ---------- Data papan ----------
+const COLORS = ['#8d5a3b','#5bc0de','#d6568c','#f28c28','#d7263d','#f2d13a','#2a9d5c','#3b4cc0'];
+const CITIES = ['Kupang','Ambon','Jayapura','Manado','Palu','Kendari','Pontianak','Banjarmasin','Samarinda','Padang','Pekanbaru','Palembang','Medan','Makassar','Semarang','Surakarta','Yogyakarta','Bandung','Denpasar','Jakarta'];
+const TILES = [];
+let city = 0;
+for (let s = 0; s < 4; s++) {
+  TILES.push({ name: ['Mulai','Penjara','Taman Kota','Ditangkap'][s], type: ['start','visit','free','gojail'][s] });
+  for (let k = 1; k < 8; k++) {
+    if (k === 6 && s % 2) TILES.push({ name: 'Pajak', type: 'tax' });
+    else if (k === 3 || k === 6) { const deck = TILES.filter(t => t.type === 'card').length % 2; TILES.push({ name: ['Nasib','Siasat'][deck], type: 'card', deck }); }
+    else { const price = 60 + city * 18; TILES.push({ name: CITIES[city], type: 'city', price, group: s * 2 + (k > 3 ? 1 : 0) }); city++; }
+  }
+}
+
+// ---------- Aturan (hanya dijalankan host) ----------
+let S = { players: [], owner: {}, level: {}, turn: 0, tc: 0, phase: 'lobby', log: '', ev: null, ask: null, n: 0, slow: 0, half: {}, boost: {}, share: {}, trap: {}, noBuild: {}, debt: [] };
+let pending = null, asked = false;
+const P = i => S.players[i];
+const fullSet = (i, p) => TILES.every((t, j) => t.group !== TILES[i].group || S.owner[j] === p);
+const rent = i => Math.round(TILES[i].price * .12 * [1,3,6,10][S.level[i] || 0] * (!S.level[i] && fullSet(i, S.owner[i]) ? 2 : 1) / (S.half[i] > S.tc ? 2 : 1));
+const buildCost = i => Math.round(TILES[i].price * .6 * (P(S.owner[i])?.discount ? .5 : 1));
+const say = t => { S.log += ' ' + t; };
+const pay = (a, b, v) => { if (a >= 0) P(a).money -= v; if (b >= 0 && b !== undefined) P(b).money += v; };
+const comp = (a, b, v) => { if (v && P(a).ins) { P(a).ins = 0; say('Asuransi menanggung ganti rugi.'); pay(-1, b, v); } else pay(a, b, v); };
+const die = () => { const v = 1 + Math.floor(Math.random() * 6); say(`Dadu: ${v}.`); return v; };
+const foes = i => S.players.map((p, j) => j).filter(j => j !== i && !P(j).out);
+const owned = i => Object.keys(S.owner).map(Number).filter(t => S.owner[t] === i);
+const skip = i => { if (!P(i).immune) P(i).skip = 1; };
+const jail = i => { if (P(i).inside) { P(i).inside = 0; say('Lolos berkat orang dalam.'); } else { P(i).pos = 8; P(i).jail = 3; } };
+const move = (i, n) => { const p = P(i); if (p.pos + n >= 32) { p.money += 200; S.debt = S.debt.filter(d => d.from !== i || (pay(i, d.to, d.amt), false)); } p.pos = (p.pos + n) % 32; };
+function ask(who, opts) {
+  asked = true;
+  const n = ++S.n;
+  pending = opts.map(o => o[1]);
+  S.ask = { ...S.ask, n, who, labels: opts.map(o => o[0]) };
+  setTimeout(() => { if (S.ask?.n === n) { choose(0); broadcast(); } }, 20000);
+}
+const pickFoe = f => { const a = S.turn; ask(a, foes(a).map(b => [P(b).name, () => { if (P(b).ref) { P(b).ref = 0; say('Serangan dipantulkan!'); f(b, a); } else f(a, b); }])); };
+const DECKS = decks({ S, TILES, pay, comp, die, say, skip, jail, foes, pickFoe, ask, move, owned,
+  even: () => die() % 2 === 0, tier: (v, ...x) => x[Math.ceil(v / 2) - 1], until: r => S.tc + r * S.players.length,
+  rich: i => foes(i).sort((x, y) => P(y).money - P(x).money)[0] });
+const bags = [[], []];
+function draw(deck) {
+  if (!bags[deck].length) bags[deck] = [...DECKS[deck].keys()].sort(() => Math.random() - .5);
+  const [title, desc, options] = DECKS[deck][bags[deck].pop()];
+  S.phase = 'card'; S.ask = { deck, title, desc };
+  ask(S.turn, options(S.turn));
+}
+function choose(o) {
+  const f = pending?.[o]; if (!f) return;
+  pending = null; asked = false; f();
+  if (!asked) { S.ask = null; S.phase = 'act'; settle(); }
+}
+function settle() {
+  S.players.forEach((p, i) => { if (!p.out && p.money < 0) { say(`${p.name} bangkrut.`); bankrupt(i); } });
+  if (P(S.turn).out || foes(S.turn).length === 0) nextTurn();
+}
+function nextTurn() {
+  const alive = S.players.filter(p => !p.out);
+  if (alive.length < 2) { S.phase = 'over'; S.ask = null; say(`${alive[0]?.name} menang!`); return; }
+  if (P(S.turn)) P(S.turn).immune = 0;
+  for (let k = 0; k < 24; k++) {
+    S.turn = (S.turn + 1) % S.players.length; S.tc++;
+    const p = P(S.turn);
+    if (p.out || p.away) continue;
+    if (p.skip) { p.skip = 0; p.immune = 1; say(`${p.name} skip giliran.`); continue; }
+    break;
+  }
+  S.phase = 'roll';
+}
+function bankrupt(i) {
+  P(i).out = true;
+  for (const t of owned(i)) { delete S.owner[t]; delete S.level[t]; }
+}
+function roll() {
+  const i = S.turn, p = P(i), d = [1,2].map(() => 1 + Math.floor(Math.random() * 6));
+  if (p.jail) {
+    if (d[0] !== d[1] && --p.jail > 0) { S.ev = { n: ++S.n, d, p: i, steps: 0, from: p.pos }; S.log = `${p.name} masih di penjara.`; return nextTurn(); }
+    p.jail = 0;
+  }
+  const from = p.pos, sum = S.slow > S.tc ? Math.ceil((d[0] + d[1]) / 2) : d[0] + d[1];
+  S.ev = { n: ++S.n, d, p: i, steps: sum, from };
+  S.log = '';
+  for (let k = 1; k <= sum; k++) { const x = (from + k) % 32, o = S.trap[x]; if (o !== undefined && o !== i) { pay(i, o, 60); delete S.trap[x]; say('Kena parkir liar 60.'); } }
+  move(i, sum);
+  const t = TILES[p.pos];
+  say(`${p.name} tiba di ${t.name}.`);
+  S.phase = 'act';
+  if (t.type === 'tax') p.money -= 120;
+  if (t.type === 'gojail') jail(i);
+  const o = S.owner[p.pos];
+  if (o !== undefined && o !== i) {
+    const key = o + '-' + i, r = rent(p.pos) * (S.boost[key] ? 2 : 1), x = S.share[p.pos];
+    delete S.boost[key]; pay(i, o, r); say(`Bayar sewa ${r} ke ${P(o).name}.`);
+    if (x !== undefined) { pay(o, x, Math.round(r / 2)); delete S.share[p.pos]; }
+  }
+  if (t.type === 'card' && foes(i).length) draw(t.deck);
+  else settle();
+}
+function act(who, a) {
+  if (a.type === 'start') { if (who === 0 && S.phase === 'lobby' && S.players.length > 1) S.phase = 'roll'; return; }
+  if (a.type === 'pick') { if (who === S.ask?.who && a.n === S.ask.n) choose(a.o); return; }
+  if (who !== S.turn || S.phase === 'lobby' || S.phase === 'over') return;
+  const p = P(who), i = p.pos;
+  if (a.type === 'roll' && S.phase === 'roll') roll();
+  if (a.type === 'buy' && S.phase === 'act' && TILES[i].type === 'city' && S.owner[i] === undefined && p.money >= TILES[i].price) { p.money -= TILES[i].price; S.owner[i] = who; S.log = `${p.name} membeli ${TILES[i].name}.`; }
+  if (a.type === 'build' && ['roll','act'].includes(S.phase) && S.owner[a.tile] === who && fullSet(a.tile, who) && (S.level[a.tile] || 0) < 3 && !(S.noBuild[a.tile] > S.tc) && p.money >= buildCost(a.tile)) { p.money -= buildCost(a.tile); p.discount = 0; S.level[a.tile] = (S.level[a.tile] || 0) + 1; S.log = `${p.name} membangun di ${TILES[a.tile].name}.`; }
+  if (a.type === 'end' && S.phase === 'act') nextTurn();
+}
+
+// ---------- Jaringan (PeerJS, host sebagai wasit) ----------
+const $ = id => document.getElementById(id);
+let pid = Math.random().toString(36).slice(2);
+try { pid = localStorage.getItem('jk-pid') || pid; localStorage.setItem('jk-pid', pid); } catch {}
+let isHost = false, me = -1, conns = [], hostConn, code;
+const clean = s => String(s || 'Pemain').replace(/[<>&"]/g, '').slice(0, 12);
+const addPlayer = name => S.players.push({ name: clean(name), money: 1500, pos: 0, jail: 0 }) - 1;
+function broadcast() { conns.forEach(c => c.send({ S, me: c.seat })); receive(S); }
+const send = a => isHost ? (act(me, a), broadcast()) : hostConn.send(a);
+
+$('host').onclick = () => {
+  code = Math.random().toString(36).slice(2, 7).padEnd(5, 'x').toUpperCase();
+  $('msg').textContent = 'Menyambungkan...';
+  const peer = new Peer('juragankota-' + code);
+  peer.on('error', e => $('msg').textContent = 'Gagal: ' + e.type + '. Coba lagi.');
+  peer.on('open', () => { isHost = true; me = addPlayer($('name').value); broadcast(); });
+  peer.on('connection', c => {
+    c.seat = -1;
+    c.on('data', a => {
+      if (a.type === 'hello') {
+        const old = S.players.findIndex(p => p.pid === a.pid && p.away);
+        if (!a.watch && old >= 0) { c.seat = old; P(old).away = 0; }
+        else if (!a.watch && S.phase === 'lobby' && S.players.length < 6) { c.seat = addPlayer(a.name); P(c.seat).pid = a.pid; }
+        conns.push(c);
+      } else if (c.seat >= 0 && a.type !== 'start') act(c.seat, a);
+      broadcast();
+    });
+    c.on('close', () => {
+      conns = conns.filter(x => x !== c);
+      if (c.seat >= 0 && S.phase !== 'over') { P(c.seat).away = 1; S.log = `${P(c.seat).name} terputus.`; if (S.turn === c.seat && ['roll','act'].includes(S.phase)) nextTurn(); }
+      broadcast();
+    });
+  });
+};
+function join(watch) {
+  code = $('code').value.trim().toUpperCase();
+  if (!code) return $('msg').textContent = 'Isi kode ruang dulu.';
+  $('msg').textContent = 'Menyambungkan...';
+  const peer = new Peer();
+  peer.on('error', () => $('msg').textContent = 'Ruang tidak ditemukan. Cek kodenya.');
+  peer.on('open', () => {
+    hostConn = peer.connect('juragankota-' + code, { reliable: true });
+    hostConn.on('open', () => hostConn.send({ type: 'hello', name: $('name').value, watch, pid }));
+    hostConn.on('data', m => { me = m.me; receive(m.S); });
+    hostConn.on('close', () => alert('Koneksi terputus. Muat ulang lalu gabung dengan kode yang sama.'));
+  });
+}
+$('join').onclick = () => join(false);
+$('watch').onclick = () => join(true);
+
+// ---------- Adegan 3D ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#12324a');
+scene.fog = new THREE.Fog('#12324a', 40, 90);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .1, 200);
+camera.position.set(0, 25, 27);
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enabled = false; orbit.maxPolarAngle = 1.4;
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+scene.add(new THREE.HemisphereLight('#fff6dd', '#284b63', 1.6));
+const sun = new THREE.DirectionalLight('#ffd9a0', 2);
+sun.position.set(10, 20, 8); sun.castShadow = true;
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14 });
+scene.add(sun);
+
+function mesh(geo, color, x = 0, y = 0, z = 0, parent = scene) {
+  const m = new THREE.Mesh(geo, color.isMaterial ? color : new THREE.MeshStandardMaterial({ color }));
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
+}
+const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+mesh(box(19, .8, 19), '#7a4a28', 0, -.6, 0);
+mesh(box(14, .2, 14), '#1f7a70', 0, -.1, 0);
+function textMat(lines, bg, band, size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, size, size);
+  if (band) { g.fillStyle = band; g.fillRect(0, 0, size, 60); }
+  g.fillStyle = '#10222f'; g.textAlign = 'center'; g.font = `700 ${size / 7}px sans-serif`;
+  lines.forEach((l, i) => g.fillText(l, size / 2, size / 2 + i * size / 5, size - 16));
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map });
+}
+const xz = i => { const k = (i % 8) * 2; return [[8 - k, 8], [-8, 8 - k], [-8 + k, -8], [8, -8 + k]][Math.floor(i / 8)]; };
+TILES.forEach((t, i) => {
+  const [x, z] = xz(i);
+  const top = textMat([t.name, t.price ? String(t.price) : ''], '#f6f1e3', t.type === 'city' ? COLORS[t.group] : t.type === 'card' ? ['#e63946','#8338ec'][t.deck] : null);
+  const side = new THREE.MeshStandardMaterial({ color: '#d8ceb4' });
+  mesh(box(1.92, .4, 1.92), side, x, .0, z).material = [side, side, top, side, side, side];
+});
+// Gedung tinggi di tengah sebagai latar kota
+for (let i = 0; i < 22; i++) { const h = .6 + Math.random() * 2.6; mesh(box(.7, h, .7), COLORS[i % 8], (i % 6) * 1.3 - 3.2 + Math.random() * .4, h / 2, Math.floor(i / 6) * 1.5 - 2.4); }
+
+[['#e63946', -5.4], ['#8338ec', 5.4]].forEach(([c, x]) => mesh(box(1.6, .5, 2.3), c, x, .25, 4.6));
+const faces = [1,6,2,5,3,4].map(v => textMat([['⚀','⚁','⚂','⚃','⚄','⚅'][v - 1]], '#fff', null, 128));
+faces.forEach(m => { const c = m.map.image, g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#10222f';
+  const v = [1,6,2,5,3,4][faces.indexOf(m)], P = { 1: [4], 2: [0,8], 3: [0,4,8], 4: [0,2,6,8], 5: [0,2,4,6,8], 6: [0,2,3,5,6,8] };
+  P[v].forEach(n => { g.beginPath(); g.arc(28 + (n % 3) * 36, 28 + Math.floor(n / 3) * 36, 12, 0, 7); g.fill(); }); m.map.needsUpdate = true; });
+const dice = [-1, 1].map(x => { const d = mesh(box(1.1, 1.1, 1.1), '#fff', x, 4.2, 4.5); d.material = faces; d.visible = false; return d; });
+const H = Math.PI / 2, ROT = [[0,0,H],[0,0,0],[-H,0,0],[H,0,0],[Math.PI,0,0],[0,0,-H]];
+
+const tokens = [], houses = {}, marks = {};
+const PC = ['#e63946','#2196f3','#ffbe0b','#8338ec','#06d6a0','#fb5607'];
+const spot = (pos, p) => { const [x, z] = xz(pos); return new THREE.Vector3(x - .5 + (p % 3) * .5, .2, z + .15 + Math.floor(p / 3) * .5); };
+function syncScene(s) {
+  s.players.forEach((pl, p) => {
+    if (!tokens[p]) { const g = new THREE.Group(); mesh(new THREE.ConeGeometry(.25, .8, 20), PC[p], 0, .4, 0, g); mesh(new THREE.SphereGeometry(.2, 20, 14), PC[p], 0, .9, 0, g); scene.add(g); tokens[p] = g; }
+    tokens[p].visible = !pl.out; tokens[p].position.copy(spot(pl.pos, p));
+  });
+  TILES.forEach((t, i) => {
+    const o = s.owner[i], [x, z] = xz(i);
+    if (marks[i]) { scene.remove(marks[i]); delete marks[i]; }
+    if (o === undefined) { if (houses[i]) { scene.remove(houses[i]); delete houses[i]; } return; }
+    marks[i] = mesh(box(1.8, .1, .25), PC[o], x, .25, z - .2);
+    const lv = s.level[i] || 0;
+    if (houses[i]?.userData.lv === lv) return;
+    if (houses[i]) scene.remove(houses[i]);
+    const g = houses[i] = new THREE.Group(); g.userData.lv = lv; scene.add(g);
+    for (let h = 0; h < lv; h++) { mesh(box(.4, .4, .4), '#2a9d5c', x - .6 + h * .6, .4, z - .65, g); mesh(new THREE.ConeGeometry(.34, .3, 4), '#d7263d', x - .6 + h * .6, .75, z - .65, g).rotation.y = H / 2; }
+  });
+}
+
+// ---------- Animasi & kamera sinematik ----------
+let focus = null, cinematic = true, speed = 1;
+$('speed').onclick = () => { speed = speed === 1 ? 3 : 1; $('speed').textContent = `Animasi ${speed}x`; };
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tween = (ms, fn) => new Promise(done => { const t0 = performance.now(); (function f() { const k = Math.min(1, (performance.now() - t0) / (reduced ? 1 : ms / speed)); fn(k); k < 1 ? requestAnimationFrame(f) : done(); })(); });
+async function animate(ev) {
+  focus = new THREE.Vector3(0, 2, 4.5);
+  dice.forEach(d => d.visible = true);
+  await tween(1300, k => dice.forEach((d, j) => {
+    const [rx, ry, rz] = ROT[ev.d[j] - 1], spin = (1 - k) ** 2 * 14;
+    d.rotation.set(rx + spin, ry, rz + spin * (j ? -1 : 1));
+    d.position.y = .6 + 5 * (1 - k) * Math.abs(Math.cos(k * 8));
+  }));
+  await tween(600, () => {});
+  const tk = tokens[ev.p];
+  for (let n = 1; n <= ev.steps; n++) {
+    const a = spot((ev.from + n - 1) % 32, ev.p), b = spot((ev.from + n) % 32, ev.p);
+    focus = tk.position;
+    await tween(280, k => { tk.position.lerpVectors(a, b, k); tk.position.y += Math.sin(k * Math.PI) * 1.2; });
+  }
+  await tween(700, () => {});
+  dice.forEach(d => d.visible = false);
+  focus = null;
+}
+const look = new THREE.Vector3(), want = new THREE.Vector3();
+renderer.setAnimationLoop(t => {
+  if (!cinematic) return orbit.update(), renderer.render(scene, camera);
+  if (focus) want.set(focus.x * 1.5, focus.y + 7, focus.z * 1.5 + 5);
+  else { const a = reduced ? 0 : Math.sin(t / 9000) * .6; want.set(Math.sin(a) * 26, camera.aspect < 1 ? 42 : 21, Math.cos(a) * 23); }
+  camera.position.lerp(want, .04);
+  look.lerp(focus || new THREE.Vector3(), .07);
+  camera.lookAt(look);
+  renderer.render(scene, camera);
+});
+$('cam').onclick = () => { cinematic = !cinematic; orbit.enabled = !cinematic; orbit.target.copy(look); $('cam').textContent = 'Kamera: ' + (cinematic ? 'sinematik' : 'bebas (geser)'); };
+
+// ---------- Antarmuka ----------
+let queue = Promise.resolve(), lastEv = 0, first = true, money = [], cardTitle = '', askN = 0, deadline = 0;
+const anchor = i => i < 0 ? new THREE.Vector3(0, 1, 0) : tokens[i].position.clone().setY(1.4);
+const coinGeo = new THREE.CylinderGeometry(.22, .22, .08, 20);
+function coins(a, b) {
+  const from = anchor(a), to = anchor(b);
+  return Promise.all([0,1,2,3,4].map(n => { const c = mesh(coinGeo, '#f2b134'); return tween(900 + n * 110, k => { c.position.lerpVectors(from, to, k); c.position.y += Math.sin(k * Math.PI) * 3; c.rotation.x = k * 12; }).then(() => scene.remove(c)); }));
+}
+function banner(t) { const b = $('banner'); b.textContent = t; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
+function receive(state) {
+  const s = structuredClone(state);
+  queue = queue.then(async () => {
+    $('lobby').hidden = true; $('players').hidden = $('actions').hidden = $('cam').hidden = $('speed').hidden = false;
+    if (s.ev && s.ev.n !== lastEv) {
+      lastEv = s.ev.n;
+      if (!first && tokens[s.ev.p]) { $('card').hidden = true; $('actions').textContent = `${s.players[s.ev.p].name} melempar dadu...`; await animate(s.ev); }
+    }
+    syncScene(s);
+    const diff = s.players.map((p, i) => p.money - (money[i] ?? p.money));
+    money = s.players.map(p => p.money);
+    const lose = diff.flatMap((v, i) => v < 0 ? [i] : []), gain = diff.flatMap((v, i) => v > 0 ? [i] : []);
+    if (lose.length || gain.length) await Promise.all(Array.from({ length: Math.max(lose.length, gain.length) }, (_, k) => coins(lose[k] ?? lose[0] ?? -1, gain[k] ?? gain[0] ?? -1)));
+    const hit = ['menang!', 'bangkrut', 'membeli', 'penjara', 'skip'].find(w => s.log.includes(w));
+    if (hit && !first) banner(s.log.split('. ').find(x => x.includes(hit)) || s.log);
+    first = false; ui(s, diff);
+  }).catch(console.error);
+}
+setInterval(() => { const t = $('timer'); if (t) t.textContent = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + ' dtk'; }, 250);
+function ui(s, diff) {
+  if (!isHost) S = s;
+  const badge = p => ['ins:asuransi','law:pengacara','vote:serangan fajar','inside:orang dalam','ref:putar balik','jail:penjara','skip:sakit','away:terputus'].map(x => x.split(':')).filter(([k]) => p[k]).map(([, v]) => v).join(', ');
+  $('players').innerHTML = `<b>Ruang ${code}</b>` + s.players.map((p, i) => `<div class="${i === s.turn && s.phase !== 'lobby' ? 'turn' : ''}"><span class="dot" style="background:${PC[i]}"></span>${p.name}${i === me ? ' (kamu)' : ''}: ${p.out ? 'gugur' : p.money}${diff[i] ? ` <em>${diff[i] > 0 ? '+' : ''}${diff[i]}</em>` : ''} <small>${badge(p)}</small></div>`).join('');
+  const el = $('actions'), card = $('card'); el.innerHTML = ''; card.innerHTML = '';
+  const add = (tag, text, parent = el) => { const d = document.createElement(tag); d.textContent = text; parent.append(d); return d; };
+  const btn = (label, a, parent) => { const b = add('button', label, parent); b.onclick = () => { b.disabled = true; send(a); }; };
+  const q = s.ask; card.hidden = !q;
+  if (!q) cardTitle = '';
+  if (s.phase === 'lobby') { add('div', `Bagikan kode ${code}. ${s.players.length}/6 pemain.`); if (isHost && s.players.length > 1) btn('Mulai permainan', { type: 'start' }); return; }
+  add('div', s.log);
+  if (q) {
+    if (q.n !== askN) { askN = q.n; deadline = Date.now() + 20000; }
+    card.className = 'deck' + q.deck + (q.title !== cardTitle ? ' flip' : ''); cardTitle = q.title;
+    add('small', ['Nasib','Siasat'][q.deck], card); add('h2', q.title, card); add('p', q.desc, card);
+    add('p', `${s.players[q.who].name} memilih`, card); add('b', '', card).id = 'timer';
+    const list = add('div', '', card);
+    q.labels.forEach((l, o) => { if (me === q.who) btn(l, { type: 'pick', o, n: q.n }, list); else add('div', l, list); });
+    return;
+  }
+  if (s.phase === 'over') return;
+  if (me !== s.turn) return void add('div', `Giliran ${s.players[s.turn].name}${me < 0 ? ' (kamu menonton)' : ''}`);
+  const p = s.players[me], t = TILES[p.pos];
+  if (s.phase === 'roll') btn('Lempar dadu', { type: 'roll' });
+  else {
+    if (t.type === 'city' && s.owner[p.pos] === undefined && p.money >= t.price) btn(`Beli ${t.name} (${t.price})`, { type: 'buy' });
+    btn('Akhiri giliran', { type: 'end' });
+  }
+  const own = S.owner; S.owner = s.owner;
+  TILES.forEach((c, i) => { if (s.owner[i] === me && fullSet(i, me) && (s.level[i] || 0) < 3 && !(s.noBuild[i] > s.tc) && p.money >= buildCost(i)) btn(`Bangun di ${c.name} (${buildCost(i)})`, { type: 'build', tile: i }); });
+  S.owner = own;
+}
