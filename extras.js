@@ -9,26 +9,62 @@ export const EVENTS = [
   { id: 'panen', title: 'Panen Raya', desc: 'Semua pemain dapat 100.' },
   { id: 'blt', title: 'Bantuan Tunai', desc: 'Pemain termiskin dapat 200.' },
   { id: 'pajak', title: 'Operasi Pajak', desc: 'Yang uangnya di atas 1000 bayar 10%.' },
-  { id: 'banjir', title: 'Banjir Besar', desc: 'Satu provinsi berbangunan turun 1 tingkat.' }
+  { id: 'banjir', title: 'Banjir Besar', desc: 'Satu provinsi berbangunan turun 1 tingkat.' },
+  { id: 'lebaran', title: 'Lebaran', desc: 'Semua memberi THR 50 ke pemain termiskin.' },
+  { id: 'agustus', title: '17 Agustusan', desc: 'Semua ikut lomba dan dapat hadiah sesuai dadu.' },
+  { id: 'pemilu', title: 'Pemilu', desc: 'Voting satu pulau: sewanya naik 2x.' },
+  { id: 'bbm', title: 'Harga BBM Naik', desc: 'Gajian hanya separuh.' },
+  { id: 'kemarau', title: 'Kemarau Panjang', desc: 'Biaya bangun naik 1,5x.' },
+  { id: 'asap', title: 'Kabut Asap', desc: 'Sewa Sumatera dan Kalimantan separuh.' },
+  { id: 'motogp', title: 'MotoGP Mandalika', desc: 'Sewa Nusa Tenggara Barat 4x.' },
+  { id: 'ikn', title: 'Pembangunan IKN', desc: 'Harga dan sewa Kalimantan Timur 3x.' },
+  { id: 'harbolnas', title: 'Harbolnas', desc: 'Beli tanah diskon 30%.' },
+  { id: 'nyepi', title: 'Nyepi', desc: 'Sewa di Bali gratis.' }
 ];
-export const rentMul = (news, n) => news?.id === 'mudik' && island(n) === 'Jawa' ? 2 : news?.id === 'libur' && /Bali|Nusa|Yogya/.test(n) ? 3 : news?.id === 'krisis' ? .5 : 1;
+export const rentMul = (news, n) => news?.id === 'mudik' && island(n) === 'Jawa' ? 2 : news?.id === 'libur' && /Bali|Nusa|Yogya/.test(n) ? 3 : news?.id === 'krisis' ? .5 : news?.id === 'pemilu' && news.island === island(n) ? 2 : news?.id === 'asap' && /Sumatera|Kalimantan/.test(island(n)) ? .5 : news?.id === 'motogp' && n === 'Nusa Tenggara Barat' ? 4 : news?.id === 'ikn' && n === 'Kalimantan Timur' ? 3 : news?.id === 'nyepi' && n === 'Bali' ? 0 : 1;
+export const priceOf = (news, t) => Math.round(t.price * (news?.id === 'harbolnas' ? .7 : 1) * (news?.id === 'ikn' && t.name === 'Kalimantan Timur' ? 3 : 1));
 export function applyEvent(S, e) {
   const alive = S.players.filter(p => !p.out);
+  if (e.id === 'agustus') alive.forEach(p => p.money += 20 * (1 + Math.floor(Math.random() * 6)));
+  if (e.id === 'lebaran') { const poor = [...alive].sort((a, b) => a.money - b.money)[0]; alive.forEach(p => { if (p !== poor) { const v = Math.max(0, Math.min(50, p.money)); p.money -= v; poor.money += v; } }); }
   if (e.id === 'panen') alive.forEach(p => p.money += 100);
-  if (e.id === 'blt') alive.sort((a, b) => a.money - b.money)[0].money += 200;
+  if (e.id === 'blt') [...alive].sort((a, b) => a.money - b.money)[0].money += 200;
   if (e.id === 'pajak') alive.forEach(p => { if (p.money > 1000) p.money -= Math.round(p.money / 10); });
   if (e.id === 'banjir') { const b = Object.keys(S.level).filter(t => S.level[t]); if (b.length) S.level[b[Math.floor(Math.random() * b.length)]]--; }
 }
 const owned = (S, i) => Object.keys(S.owner).map(Number).filter(t => S.owner[t] === i);
+const lv = (S, i) => owned(S, i).reduce((a, t) => a + (S.level[t] || 0), 0);
+const isles = (S, i, T) => owned(S, i).map(t => island(T[t].name));
+const since = (S, i, b, k) => (S.players[i][k] || 0) - (b[k] || 0);
+// [deskripsi, hadiah, syarat(S, pemain, petak, catatan saat misi diterima)]
 export const MISSIONS = [
-  ['Kuasai 4 provinsi', (S, i) => owned(S, i).length >= 4],
-  ['Punya tanah di 3 pulau berbeda', (S, i, T) => new Set(owned(S, i).map(t => island(T[t].name))).size >= 3],
-  ['Miliki 3 bangunan', (S, i) => owned(S, i).reduce((a, t) => a + (S.level[t] || 0), 0) >= 3],
-  ['Kumpulkan uang 2200', (S, i) => S.players[i].money >= 2200],
-  ['Menangkan 2 duel sewa', (S, i) => S.players[i].wins >= 2],
-  ['Punya 2 provinsi di satu pulau', (S, i, T) => { const a = owned(S, i).map(t => island(T[t].name)); return new Set(a).size < a.length; }]
+  ['Punya 2 provinsi', 150, (S, i) => owned(S, i).length >= 2],
+  ['Kuasai 4 provinsi', 300, (S, i) => owned(S, i).length >= 4],
+  ['Kuasai 7 provinsi', 600, (S, i) => owned(S, i).length >= 7],
+  ['Punya tanah di 3 pulau berbeda', 350, (S, i, T) => new Set(isles(S, i, T)).size >= 3],
+  ['Punya tanah di 5 pulau berbeda', 700, (S, i, T) => new Set(isles(S, i, T)).size >= 5],
+  ['Punya 3 provinsi di satu pulau', 400, (S, i, T) => isles(S, i, T).some((x, _, a) => a.filter(y => y === x).length >= 3)],
+  ['Punya 2 provinsi di Papua', 450, (S, i, T) => isles(S, i, T).filter(x => x === 'Papua').length >= 2],
+  ['Miliki 1 bangunan', 200, (S, i) => lv(S, i) >= 1],
+  ['Miliki 3 bangunan', 400, (S, i) => lv(S, i) >= 3],
+  ['Miliki 6 bangunan', 800, (S, i) => lv(S, i) >= 6],
+  ['Uang tunai mencapai 2000', 250, (S, i) => S.players[i].money >= 2000],
+  ['Uang tunai mencapai 3000', 500, (S, i) => S.players[i].money >= 3000],
+  ['Menangkan 1 duel sewa', 200, (S, i, T, b) => since(S, i, b, 'wins') >= 1],
+  ['Menangkan 3 duel sewa', 500, (S, i, T, b) => since(S, i, b, 'wins') >= 3],
+  ['Gajian 2 kali lagi', 250, (S, i, T, b) => since(S, i, b, 'laps') >= 2],
+  ['Ambil 3 kartu', 200, (S, i, T, b) => since(S, i, b, 'cards') >= 3],
+  ['Simpan 2 kartu sekaligus', 350, (S, i) => ['ins','law','vote','inside','ref'].filter(k => S.players[i][k]).length >= 2],
+  ['Jadi juragan DKI Jakarta', 500, (S, i, T) => owned(S, i).some(t => T[t].name === 'DKI Jakarta')]
 ];
-export const REWARD = 400;
+export function assign(S, i, T) {
+  const p = S.players[i], base = { wins: p.wins, laps: p.laps, cards: p.cards };
+  p.history ||= [];
+  const open = () => [...MISSIONS.keys()].filter(k => !p.history.includes(k) && !MISSIONS[k][2](S, i, T, base));
+  let list = open();
+  if (!list.length) { p.history = []; list = open(); }
+  p.mission = list.length ? { id: list[Math.floor(Math.random() * list.length)], base } : null;
+}
 
 const el = (tag, cls, text, parent) => { const e = document.createElement(tag); e.className = cls; e.textContent = duit(text); parent.append(e); return e; };
 const SAVED = [['ins', '🛡️ Asuransi', 'Batalkan 1 ganti rugi'], ['law', '👔 Pengacara', 'Perkuat gugatan'], ['vote', '🌅 Serangan fajar', '+1 suara'], ['inside', '🕴️ Orang dalam', 'Lolos tilang / penjara'], ['ref', '↩️ Putar balik', 'Pantulkan serangan'], ['discount', '🏗️ Pelicin', 'Diskon bangun 50%']];
@@ -38,7 +74,7 @@ export function side(c, s) {
   if (left.hidden) return;
   left.innerHTML = right.innerHTML = '';
   el('h3', '', 'Kartuku', left);
-  if (p.mission) { const m = el('div', 'mini secret', '', left); el('b', '', p.mission.done ? '✅ Misi selesai' : '🎯 Misi rahasia', m); el('small', '', `${MISSIONS[p.mission.id][0]} (+${REWARD})`, m); }
+  if (p.mission) { const m = el('div', 'mini secret', '', left); el('b', '', `🎯 Misi rahasia ke-${(p.history?.length || 0) + 1}`, m); el('small', '', `${MISSIONS[p.mission.id][0]} (+${duit(MISSIONS[p.mission.id][1])})`, m); }
   SAVED.filter(([k]) => p[k]).forEach(([, name, effect]) => { const m = el('div', 'mini', '', left); el('b', '', name, m); el('small', '', effect, m); });
   el('h3', '', 'Tanahku', right);
   const mine = owned(s, me);

@@ -22,6 +22,12 @@ export function duel(c, s) {
   if (d.stage === 'pick' && side >= 0 && !d.picked[side]) HANDS.forEach(([h, n], v) => add(`${h} ${n}`, v));
 }
 
+export function notice(html) {
+  const box = $('result');
+  box.innerHTML = html + '<small>Ketuk untuk menutup</small>';
+  box.hidden = false; box.onclick = () => box.hidden = true;
+  clearTimeout(hideTimer); hideTimer = setTimeout(() => box.hidden = true, 6000);
+}
 export function result(c, s) {
   const r = s.result;
   if (!r || r.n === resultN) return;
