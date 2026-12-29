@@ -267,7 +267,7 @@ $('host').onclick = () => {
       if (a.type === 'hello') {
         const old = S.players.findIndex(p => p.pid === a.pid && p.away);
         if (!a.watch && old >= 0) { c.seat = old; P(old).away = 0; }
-        else if (!a.watch && S.phase === 'lobby' && S.players.length < 6) { c.seat = addPlayer(a.name, a.look); P(c.seat).pid = a.pid; }
+        else if (!a.watch && S.phase === 'lobby' && S.players.length < 8) { c.seat = addPlayer(a.name, a.look); P(c.seat).pid = a.pid; }
         conns.push(c);
       } else if (a.type === 'leave') { if (c.seat >= 0) { const seat = c.seat; c.seat = -1; leave(seat); } }
       else if (a.type === 'chat') addChat(c.seat >= 0 ? P(c.seat).name : 'Penonton', a.text);
@@ -321,8 +321,8 @@ camera.position.set(0, 36, 38);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enabled = false; orbit.maxPolarAngle = 1.4;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-scene.add(new THREE.HemisphereLight('#aebcff', '#3a2b40', .7));
-const sun = new THREE.DirectionalLight('#ffb877', 2.2);
+scene.add(new THREE.HemisphereLight('#c3ccf5', '#4a3b45', .85));
+const sun = new THREE.DirectionalLight('#ffc999', 1.2);
 sun.position.set(10, 20, 8); sun.castShadow = true;
 Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 });
 scene.add(sun);
@@ -343,7 +343,7 @@ function textMat(lines, bg, band, size = 256) {
   if (size > 128) { g.font = `${size / 3.4}px sans-serif`; g.fillText(lines[0], size / 2, size * .46); g.font = `700 ${size / 8}px sans-serif`; lines.slice(1).forEach((l, i) => g.fillText(l, size / 2, size * .63 + i * size / 7, size - 16)); }
   else lines.forEach((l, i) => g.fillText(l, size / 2, size / 2 + i * size / 5, size - 16));
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.MeshStandardMaterial({ map });
+  return size > 128 ? new THREE.MeshBasicMaterial({ map, color: '#d6d6d6' }) : new THREE.MeshStandardMaterial({ map, color: '#c4c4c4' });
 }
 const xz = i => { const k = (i % SIDE) * 2, e = SIDE; return [[e - k, e], [-e, e - k], [-e + k, -e], [e, -e + k]][Math.floor(i / SIDE)]; };
 TILES.forEach((t, i) => {
@@ -365,7 +365,7 @@ const H = Math.PI / 2, ROT = [[0,0,H],[0,0,0],[-H,0,0],[H,0,0],[Math.PI,0,0],[0,
 
 const tokens = [], houses = {}, marks = {};
 const PC = ['#e63946','#2196f3','#ffbe0b','#8338ec','#06d6a0','#fb5607'];
-const spot = (pos, p) => { const [x, z] = xz(pos); return new THREE.Vector3(x - .5 + (p % 3) * .5, .2, z + .15 + Math.floor(p / 3) * .5); };
+const spot = (pos, p) => { const [x, z] = xz(pos); return new THREE.Vector3(x - .6 + (p % 4) * .4, .2, z + .1 + Math.floor(p / 4) * .5); };
 function syncScene(s) {
   s.players.forEach((pl, p) => {
     PC[p] = pl.color;
@@ -507,7 +507,7 @@ function ui(s, diff) {
   side(hudCtx, s);
   $('status').textContent = s.phase === 'lobby' ? 'Menunggu pemain' : `Putaran ${Math.floor(s.tc / s.players.length) + 1} · Giliran ${s.players[s.turn].name}` + (s.news ? ` · ${s.news.title}` : '');
   if (!q) cardTitle = '';
-  if (s.phase === 'lobby') { add('div', `Bagikan kode ${code}. ${s.players.length}/6 pemain.`); if (isHost && s.players.length > 1) btn('Mulai permainan', { type: 'start' }); return; }
+  if (s.phase === 'lobby') { add('div', `Bagikan kode ${code}. ${s.players.length}/8 pemain.`); if (isHost && s.players.length > 1) btn('Mulai permainan', { type: 'start' }); return; }
   if (s.log) add('div', s.log);
   if (q) {
     if (q.n !== askN) { askN = q.n; deadline = Date.now() + 20000; }

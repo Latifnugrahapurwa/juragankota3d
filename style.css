@@ -122,6 +122,7 @@ h3{font-size:13px;color:var(--emas);margin-bottom:4px}
 @media(max-width:700px){#leave{left:128px;top:6px;font-size:11px;min-height:32px;padding:4px 8px}}
 #reroll{left:50%;top:45%;translate:-50% -50%;width:min(340px,92vw);text-align:center;z-index:6}
 #reroll p{margin:8px 0 12px}
-#gfx{position:fixed;left:150px;top:62px;background:var(--panel);z-index:4}
+#gfx{position:fixed;left:192px;top:62px;background:var(--panel);z-index:4}
 #players,#hud,#kartu,#tanah{backdrop-filter:blur(10px)}
 @media(max-width:700px){#gfx{left:auto;right:6px;top:auto;bottom:250px;font-size:11px;min-height:32px;padding:4px 8px}}
+@media(min-width:701px){#players{width:300px;max-height:56vh}}

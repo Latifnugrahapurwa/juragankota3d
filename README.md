@@ -1,6 +1,6 @@
 # Juragan Kota 3D
 
-Game dagang properti 3D, 2-6 pemain beda perangkat, plus penonton.
+Game dagang properti 3D, 2-8 pemain beda perangkat, plus penonton.
 
 ## Deploy
 1. Buat repo baru di GitHub, lalu **Add file > Upload files**: `index.html`, `game.js`, `cards.js`, `net.js`, `hud.js`, `money.js`, `fx.js`, `graphics.js`, `chars.js`, `extras.js`, `city.js`, `style.css`, `art.svg`, `README.md`.
