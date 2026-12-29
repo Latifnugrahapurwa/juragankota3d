@@ -1,3 +1,4 @@
+import { festival } from './festival.js';
 // Lingkungan bernuansa Indonesia, dibuat prosedural lalu digabung per material agar ringan.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -85,9 +86,18 @@ export default function buildCity(scene, mesh, box) {
   }
   // di dalam papan: alun-alun, Monas, dan 7 rumah adat / tempat ibadah
   at(0, 0); B(9.8, .07, 9.8, M.stone); B(2.6, .5, 2.6, M.plain, 0, .05); hip(1.8, 1.8, .6, 1.4, M.plain, .55); C(.2, .42, 4.6, M.plain, 0, 1.15, 0, 4, Math.PI / 4); B(.9, .3, .9, M.plain, 0, 5.75); C(.1, .25, .3, M.gold, 0, 6.05);
-  [[-7, -7], [7, -7], [-7, 0], [7, 0], [0, -8.4], [-3.8, -8.4], [3.8, -8.4]].forEach(([x, z], i) => { at(x, z, Math.atan2(-x, -z), .85); landmarks[i](); });
+  [[-7, -7], [7, -7], [-7, 0], [7, 0], [0, -8.4], [-3.8, -8.4], [3.8, -8.4]].forEach(([x, z], i) => { at(x, z, Math.atan2(-x, -z), .85); B(3.95,.1,3.65,M.stone,0,-.015);
+    landmarks[i]();
+    for(let j=0;j<4;j++) B(1,.045,.24,M.cream,0,.092,1.64+j*.28);
+    if(i===0 || i===1 || i===2) {
+      for(const sign of [-1,1]){
+        const offset=i===2 ? .53 : 1.16;
+        B(.09,.98,.13,M.gold,sign*offset,.45,i===2?1.03:.73);
+        for(let j=0;j<6;j++) B(.14,.045,.12,M.gold,sign*(.18+j*.16),1.08,.74);
+      }
+    } });
   [[-10, -3.5], [10, -3.5], [-5.5, -5], [5.5, -5]].forEach(([x, z]) => palm(x, z));
-  [[-4, 7.8], [4, 7.8], [-8, 8], [8, 8], [-9.5, 4], [9.5, 4]].forEach(([x, z]) => tree(x, z));
+  [[-8, 8], [8, 8], [-8, 5], [8, 5], [-9.5, 4], [9.5, 4]].forEach(([x, z]) => tree(x, z));
   // Deretan ruko berkaki lima dengan balkon dan kanopi bergaris.
   const coral = new THREE.MeshStandardMaterial({color:0xd87558});
   const mint = new THREE.MeshStandardMaterial({color:0x70b6a3});
@@ -95,6 +105,11 @@ export default function buildCity(scene, mesh, box) {
   const facades = [coral, M.plain, mint, M.cream];
   function arcade(k) {
     const facade = facades[k%4], awning = k%2 ? M.teal : coral;
+    for(const x of [-.83,.83]){
+      B(.58,.19,.23,M.wood,x,1.49,.89);
+      for(const j of [-.18,0,.18]) ovalFlower(x+j);
+    }
+    function ovalFlower(x) {C(.06,.1,.17,M.leaf,x,1.66,.89,7);C(.07,.065,.065,M.gold,x,1.82,.89,7);}
     const h = 2.5 + (k%3)*.22;
     B(2.65,.16,2.9,M.stone);
     B(2.4,h,1.85,facade,0,.16,-.25);
@@ -118,8 +133,17 @@ export default function buildCity(scene, mesh, box) {
       const q=j*3.32, x=q*Math.cos(a)-20.5*Math.sin(a), z=-q*Math.sin(a)-20.5*Math.cos(a);
       if(j%3===0) { palm(x,z,-.89); continue; }
       at(x,z,a,side === 2 ? .76 : 1,-.89);
-      arcade(j+5+side);
+      const variant=(j+5+side)%6;
+      if(variant===0) pasar();
+      else if(variant===1) joglo();
+      else if(variant===2) gadang();
+      else if(variant===3 && side!==2) jam();
+      else arcade(j+5+side);
     }
+  }
+  for (const [x,z,r,model] of [[-20,-20,.78,sate],[20,-20,-.78,tongkonan],[-20,20,2.35,honai],[20,20,-2.35,pura]]) {
+    at(x,z,r,1,-1.01); C(2.35,2.5,.21,M.stone,0,0,0,12);
+    at(x,z,r,1.23,-.8); model();
   }
   // Teras alun-alun dan jalur pejalan kaki
   for(let k=0;k<4;k++) {
@@ -131,6 +155,7 @@ export default function buildCity(scene, mesh, box) {
       B(1.65,.29,.47,M.leaf2,x,.29,5.93);
     }
   }
+  const animateFestival=festival(scene,{at,B,C,hip,add,M,rand});
   bins.forEach((list, mat) => { const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = m.receiveShadow = true; scene.add(m); });
 
   const glow = new THREE.MeshStandardMaterial({ color: '#fff1c4', emissive: '#ffd27a', emissiveIntensity: 2 });
@@ -142,16 +167,20 @@ export default function buildCity(scene, mesh, box) {
     const g = new THREE.Group(), paint = new THREE.MeshStandardMaterial({ color, roughness: .3, metalness: .3 });
     mesh(box(1.5, .5, .8), paint, 0, .45, 0, g); mesh(box(1.1, .35, .76), M.water, -.1, .87, 0, g); mesh(box(1.15, .1, .82), paint, -.1, 1.09, 0, g);
     for (const x of [-.5, .5]) for (const z of [-.4, .4]) mesh(new THREE.CylinderGeometry(.19, .19, .14, 14), M.dark, x, .2, z, g).rotation.x = Math.PI / 2;
+    for(const side of [-1,1]){
+      mesh(box(1.45,.08,.025),M.plain,0,.59,.405*side,g);
+      for(const x of [-.41,0,.33]) mesh(box(.055,.36,.8),paint,x,.87,0,g);
+      mesh(box(.07,.13,.15),glow,.75,.48,.26*side,g);
+    }
     scene.add(g); return { g, offset: i * 27.2 };
   });
   const R = 17, side = R * 2;
-  (function drive(t = 0) {
+  return function drive(t) {
+    animateFestival(t);
     cars.forEach(c => {
       const p = (c.offset + t / 450) % (side * 4), k = Math.floor(p / side), q = p % side - R;
       const [x, z] = [[q, R], [R, -q], [-q, -R], [-R, q]][k];
       c.g.position.set(x, -1, z); c.g.rotation.y = k * Math.PI / 2;
     });
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(drive);
-  })();
+  };
 }
-

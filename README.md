@@ -3,7 +3,7 @@
 Game dagang properti 3D, 2-8 pemain beda perangkat, plus penonton.
 
 ## Deploy
-1. Buat repo baru di GitHub, lalu **Add file > Upload files**: `index.html`, `game.js`, `cards.js`, `net.js`, `hud.js`, `money.js`, `fx.js`, `graphics.js`, `board.js`, `icons.js`, `anim.js`, `chars.js`, `extras.js`, `city.js`, `style.css`, `art.svg`, `README.md`.
+1. Buat repo baru di GitHub, lalu **Add file > Upload files**: `index.html`, `game.js`, `cards.js`, `net.js`, `hud.js`, `money.js`, `fx.js`, `graphics.js`, `board.js`, `icons.js`, `anim.js`, `chars.js`, `extras.js`, `city.js`, `festival.js`, `style.css`, `art.svg`, `README.md`.
 2. Di Vercel: **Add New > Project**, pilih repo, Framework Preset **Other**, klik **Deploy**.
 
 Tidak perlu build, database, atau API key.

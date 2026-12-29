@@ -318,18 +318,44 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#174343');
+function skyGradient(top,horizon) {
+  const c=document.createElement('canvas');c.width=4;c.height=512;
+  const g=c.getContext('2d'),gradient=g.createLinearGradient(0,0,0,512);
+  gradient.addColorStop(0,top);gradient.addColorStop(.45,horizon);gradient.addColorStop(1,horizon);
+  g.fillStyle=gradient;g.fillRect(0,0,4,512);
+  const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+  return texture;
+}
+const morning=skyGradient('#62b3d0','#ffefd3'),evening=skyGradient('#393466','#f99057');
+scene.background=morning;
 scene.fog = new THREE.Fog('#174343', 110, 260);
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .5, 400);
 camera.position.set(0, 36, 38);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enabled = false; orbit.maxPolarAngle = 1.4;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-scene.add(new THREE.HemisphereLight('#e8f3ff', '#8a7358', 1.65));
+const sky = new THREE.HemisphereLight('#e8f3ff', '#8a7358', 1.65);
+scene.add(sky);
 const sun = new THREE.DirectionalLight('#ffebc9', 2.3);
 sun.position.set(14, 26, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24 });
 scene.add(sun);
+let dusk=false;
+const footlights = [-5.5,0,5.5].map(x=>{
+  const light=new THREE.PointLight(0xffb453,18,8,2);
+  light.position.set(x,3,10.65);light.visible=false;scene.add(light);return light;
+});
+$('light').onclick=()=>{
+  dusk=!dusk;
+  scene.background=dusk?evening:morning;
+  sky.color.set(dusk?'#a6b7ff':'#e8f3ff');
+  sky.intensity=dusk?1.02:1.65;
+  sun.color.set(dusk?'#ffb27b':'#ffebc9');
+  sun.intensity=dusk?1.2:2.3;
+  sun.position.set(14,dusk?10:26,10);
+  footlights.forEach(l=>l.visible=dusk);
+  $('light').textContent=dusk?'Suasana: senja':'Suasana: siang';
+};
 
 function mesh(geo, color, x = 0, y = 0, z = 0, parent = scene) {
   const m = new THREE.Mesh(geo, color.isMaterial ? color : new THREE.MeshStandardMaterial({ color }));
@@ -350,9 +376,9 @@ function textMat(lines, bg, band, size = 256) {
 const xz = i => { const k = (i % SIDE) * 2, e = SIDE; return [[e - k, e], [-e, e - k], [-e + k, -e], [e, -e + k]][Math.floor(i / SIDE)]; };
 await Promise.race([document.fonts.load('800 72px "Plus Jakarta Sans"').catch(() => {}), new Promise(r => setTimeout(r, 1200))]);
 const board = buildBoard(scene, { TILES, xz, COLORS, icons: PROV_ICON });
-buildCity(scene, mesh, box);
+const animateCity=buildCity(scene, mesh, box);
 const paint = createGraphics(renderer, scene, camera);
-const draw3d = (t, active) => { board(t, active); paint(t, active); };
+const draw3d = (t, active) => { animateCity(reduced ? 0 : t); board(t, active); paint(t, active); };
 
 // Punggung kartu dengan bingkai cetak emas.
 for (const [color,x] of [['#a22d3d',-5.4],['#543485',5.4]]) {
@@ -437,7 +463,21 @@ frame();
 addEventListener('resize', frame);
 orbit.minDistance = 8;
 orbit.maxDistance = 135;
+$('detail').onchange=()=>{
+  const choice=$('detail').value;
+  if(!choice)return setTourView(false);
+  const [x,y,z,dx,dy,dz]={
+    stage:[0,2,8.6,.55,2.65,10.2],gong:[-5.6,1.6,8.5,1.7,1.8,7],
+    blade:[5.6,1.6,8.5,-1.7,1.8,7],city:[0,1.6,-8,-1,4,9],
+    hall:[-7,1,-7,4,2.9,6],market:[-9,1,-20.5,3,2.5,9]
+  }[choice];
+  orbit.target.set(x,y,z);
+  camera.position.set(dx,dy,dz).multiplyScalar(Math.max(1,.95/camera.aspect)).add(orbit.target);
+  orbit.update();
+};
 function setTourView(top) {
+  $('detail').value='';
+  orbit.minDistance=4;
   orbit.target.set(0, 0, 0);
   camera.position.set(0, top ? 47 : 43, top ? .01 : 29).multiplyScalar(Math.max(1, 1.15 / camera.aspect));
   orbit.update();
@@ -461,6 +501,8 @@ $('back').onclick = () => {
   cinematic = true;
   orbit.enabled = false;
   orbit.enablePan = true;
+  orbit.minDistance = 8;
+  orbit.target.set(0,0,0);
   frame();
 };
 const clock = new THREE.Clock(), look = new THREE.Vector3(), want = new THREE.Vector3();
@@ -469,8 +511,8 @@ renderer.setAnimationLoop(t => {
   if (home()) {
     if (t - lastLobbyFrame < 1000 / 30) return;
     lastLobbyFrame = t;
-    const a = .65 + (reduced ? 0 : Math.sin(t / 24000) * .09);
-    camera.position.set(28 * Math.sin(a), 23, 28 * Math.cos(a));
+    const a = .37 + (reduced ? 0 : Math.sin(t / 24000) * .09);
+    camera.position.set(28 * Math.sin(a), 19, 28 * Math.cos(a));
     camera.lookAt(0, .5, 0);
     return draw3d(t, null);
   }

@@ -184,3 +184,5 @@ h1 i{color:var(--gold)}
 }
 body{min-height:100dvh}
 @media(min-width:801px) and (max-width:1050px){#lobby{left:2vw;width:350px}}
+#detail{color:var(--gold);cursor:pointer}
+@media(max-width:600px){#tour{display:grid;grid-template-columns:auto auto auto;bottom:12px}#detail{grid-column:1/-1;width:100%}}
