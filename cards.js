@@ -91,3 +91,4 @@ export default function decks(h) {
   ];
   return [nasib, siasat];
 }
+

@@ -67,3 +67,4 @@ export default function createAnim({ scene, tween, xz, houses, marks, PC, setFoc
   const select = i => { wave(tilePos(i), '#ffd54a', 2).then(() => wave(tilePos(i), '#ffd54a', 2)); };
   return { changes, burst, wave, float, select };
 }
+

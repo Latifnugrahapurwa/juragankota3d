@@ -38,3 +38,4 @@ export function result(c, s) {
   box.hidden = false; box.onclick = () => box.hidden = true;
   clearTimeout(hideTimer); hideTimer = setTimeout(() => box.hidden = true, 7000);
 }
+

@@ -34,3 +34,4 @@ export function figure(THREE, mesh, g, shape, color) {
   }
   g.scale.setScalar(1.25);
 }
+

@@ -58,9 +58,9 @@ export function createGraphics(renderer, scene, camera) {
   renderer.toneMappingExposure = 1;
 
   // Kolam pemantul di sekeliling tugu
-  const mirror = new Reflector(new THREE.PlaneGeometry(9, 9), { textureWidth: 768, textureHeight: 768, color: 0x6f8ea8 });
+  const mirror = new Reflector(new THREE.PlaneGeometry(9, 9), { textureWidth: 512, textureHeight: 512, color: 0x6f8ea8 });
   mirror.rotation.x = -Math.PI / 2; mirror.position.y = .08; scene.add(mirror);
-  const water = new THREE.Mesh(mirror.geometry, new THREE.MeshStandardMaterial({ color: '#123a55', transparent: true, opacity: .4, roughness: .15 }));
+  const water = new THREE.Mesh(mirror.geometry, new THREE.MeshStandardMaterial({ color: '#168184', transparent: true, opacity: .52, roughness: .15 }));
   water.rotation.x = -Math.PI / 2; water.position.y = .09; scene.add(water);
 
   // Berkas cahaya: dua lampu sorot kota dan satu sorot pemain aktif
@@ -70,7 +70,7 @@ export function createGraphics(renderer, scene, camera) {
   const spot = beam('#ffe6a0', 1.1, 7); spot.material.uniforms.power.value = .07;
 
   const size = renderer.getSize(new THREE.Vector2());
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 2 }));
   composer.addPass(new RenderPass(scene, camera));
   composer.addPass(new UnrealBloomPass(size, .18, .3, 1.35));
   composer.addPass(new OutputPass());
@@ -80,10 +80,18 @@ export function createGraphics(renderer, scene, camera) {
   try { const saved = localStorage.getItem('jk-gfx'); if (saved) high = saved === 'high'; } catch {}
   const button = document.getElementById('gfx');
   const apply = () => {
-    mirror.visible = high; search.forEach(b => b.visible = high);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 1.5 : 1.25));
+    water.material.transparent = high; water.material.opacity = high ? .52 : 1; water.material.needsUpdate = true; mirror.visible = high; search.forEach(b => b.visible = high);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 1.5 : 1));
     renderer.domElement.style.filter = high ? '' : 'saturate(1.12) contrast(1.05)';
-    composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+    const sun = scene.children.find(light => light.isDirectionalLight);
+    const resolution = high ? 2048 : 768;
+    if (sun && sun.shadow.mapSize.x !== resolution) {
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      sun.shadow.mapSize.set(resolution, resolution);
+    }
+    composer.setPixelRatio(high ? renderer.getPixelRatio() : 1);
+    composer.setSize(high ? innerWidth : 1, high ? innerHeight : 1);
     button.textContent = `✨ Grafis: ${high ? 'Tinggi' : 'Hemat'}`;
   };
   button.onclick = () => { high = !high; try { localStorage.setItem('jk-gfx', high ? 'high' : 'low'); } catch {} apply(); };
@@ -97,3 +105,4 @@ export function createGraphics(renderer, scene, camera) {
     high ? composer.render() : renderer.render(scene, camera);
   };
 }
+

@@ -65,3 +65,4 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
     glow.emissiveIntensity = 1.3 + Math.sin(t / 220) * .6;
   };
 }
+

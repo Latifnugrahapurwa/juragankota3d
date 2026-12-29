@@ -9,18 +9,24 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 </head>
-<body>
+<body class="home">
 <div id="lobby" class="panel">
-  <div class="hero" role="img" aria-label="Gunung, laut, dan kota saat senja"></div>
-  <h1>Juragan Kota</h1>
-  <input id="name" placeholder="Nama kamu" maxlength="12">
+  <header><small>◆　 EDISI NUSANTARA　 ◆</small>
+  <h1>Juragan <i>Kota</i></h1>
+  <button id="preview" disabled>Jelajahi papan　 ↗</button></header>
+  <label for="name">Nama pemain</label>
+  <input id="name" placeholder="Masukkan nama" maxlength="12">
+  <label>Pion dan warna</label>
   <div id="picker"></div>
-  <button id="host">Buat ruang</button>
-  <input id="code" placeholder="Kode ruang" maxlength="5">
-  <button id="join">Gabung bermain</button>
-  <button id="watch">Tonton saja</button>
-  <p id="msg"></p>
+  <button id="host" disabled>Buat ruang　 +</button>
+  <div class="divider">Sudah punya kode?</div>
+  <div class="entry"><input id="code" aria-label="Kode ruang" placeholder="Kode ruang" maxlength="5">
+  <button id="join" disabled>Gabung</button></div>
+  <button id="watch" disabled>Tonton saja</button>
+  <p id="msg" role="status">Menyiapkan papan…</p>
+  <button id="retry" hidden onclick="location.reload()">Coba lagi</button>
 </div>
+<nav id="tour" hidden><button id="back">← Lobi</button><button id="above">Dari atas</button><button id="reset">Perspektif</button></nav>
 <div id="players" class="panel" hidden></div>
 <div id="actions" class="panel" hidden></div>
 <div id="card" class="panel" hidden></div>
@@ -39,6 +45,15 @@
 <div id="result" class="panel" hidden></div>
 <div id="announce" role="status"></div>
 <div id="banner"></div>
-<script type="module" src="game.js"></script>
+<script type="module">
+try {
+  await import('./game.js');
+} catch (error) {
+  console.error(error);
+  document.querySelector('#msg').textContent = 'Papan gagal dimuat. Periksa koneksi dan dukungan WebGL, lalu aktifkan akselerasi grafis browser.';
+  document.querySelector('#retry').hidden = false;
+}
+</script>
 </body>
 </html>
+

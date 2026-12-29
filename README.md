@@ -19,3 +19,4 @@ Uang minus berarti bangkrut. Pemain terakhir menang.
 Waktu memilih kartu 20 detik. Pemain yang terputus bisa muat ulang dan gabung dengan kode yang sama.
 
 Sambungan lewat broker publik broker.emqx.io (tanpa jaminan layanan). Harga provinsi = UMP 2026 (ribuan rupiah) / 15.
+

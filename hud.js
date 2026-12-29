@@ -63,3 +63,4 @@ addEventListener('keydown', e => {
   e.preventDefault();
   (k === 'main' ? bar.querySelector('.main') : bar.children[k])?.click();
 });
+

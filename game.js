@@ -259,9 +259,10 @@ const send = a => isHost ? (act(me, a), broadcast()) : hostConn.send(a);
 
 $('host').onclick = () => {
   code = Math.random().toString(36).slice(2, 7).padEnd(5, 'x').toUpperCase();
+  setReady(false);
   $('msg').textContent = 'Menyambungkan...';
   const peer = new Peer('juragankota-' + code);
-  peer.on('error', e => $('msg').textContent = 'Gagal: ' + e.type + '. Coba lagi.');
+  peer.on('error', e => { $('msg').textContent = 'Gagal: ' + e.type + '. Muat ulang untuk mencoba lagi.'; $('retry').hidden = false; });
   peer.on('open', () => { isHost = true; me = addPlayer($('name').value, myLook()); broadcast(); });
   peer.on('connection', c => {
     c.seat = -1;
@@ -286,9 +287,10 @@ $('host').onclick = () => {
 function join(watch) {
   code = $('code').value.trim().toUpperCase();
   if (!code) return $('msg').textContent = 'Isi kode ruang dulu.';
+  setReady(false);
   $('msg').textContent = 'Menyambungkan...';
   const peer = new Peer();
-  peer.on('error', () => $('msg').textContent = 'Ruang tidak ditemukan. Cek kodenya.');
+  peer.on('error', e => { $('msg').textContent = e.type === 'peer-unavailable' ? 'Ruang tidak ditemukan. Cek kodenya.' : 'Koneksi terganggu. Periksa jaringan.'; setReady(true); });
   peer.on('open', () => {
     hostConn = peer.connect('juragankota-' + code, { reliable: true });
     hostConn.on('open', () => hostConn.send({ type: 'hello', name: $('name').value, watch, pid, look: myLook() }));
@@ -316,15 +318,15 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#bcdcf2');
-scene.fog = new THREE.Fog('#bcdcf2', 110, 260);
+scene.background = new THREE.Color('#174343');
+scene.fog = new THREE.Fog('#174343', 110, 260);
 const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .5, 400);
 camera.position.set(0, 36, 38);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enabled = false; orbit.maxPolarAngle = 1.4;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-scene.add(new THREE.HemisphereLight('#e8f3ff', '#8a7358', 1.25));
-const sun = new THREE.DirectionalLight('#fff0d8', 1.7);
+scene.add(new THREE.HemisphereLight('#e8f3ff', '#8a7358', 1.65));
+const sun = new THREE.DirectionalLight('#ffebc9', 2.3);
 sun.position.set(14, 26, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24 });
 scene.add(sun);
@@ -346,12 +348,31 @@ function textMat(lines, bg, band, size = 256) {
   return size > 128 ? new THREE.MeshBasicMaterial({ map, color: '#d6d6d6' }) : new THREE.MeshStandardMaterial({ map, color: '#c4c4c4' });
 }
 const xz = i => { const k = (i % SIDE) * 2, e = SIDE; return [[e - k, e], [-e, e - k], [-e + k, -e], [e, -e + k]][Math.floor(i / SIDE)]; };
+await Promise.race([document.fonts.load('800 72px "Plus Jakarta Sans"').catch(() => {}), new Promise(r => setTimeout(r, 1200))]);
 const board = buildBoard(scene, { TILES, xz, COLORS, icons: PROV_ICON });
 buildCity(scene, mesh, box);
 const paint = createGraphics(renderer, scene, camera);
 const draw3d = (t, active) => { board(t, active); paint(t, active); };
 
-[['#e63946', -5.4], ['#8338ec', 5.4]].forEach(([c, x]) => mesh(box(1.6, .5, 2.3), c, x, .25, 4.6));
+// Punggung kartu dengan bingkai cetak emas.
+for (const [color,x] of [['#a22d3d',-5.4],['#543485',5.4]]) {
+  mesh(box(1.6,.42,2.3),'#eddcba',x,.23,4.6);
+  const canvas=document.createElement('canvas');
+  canvas.width=256; canvas.height=368;
+  const g=canvas.getContext('2d');
+  g.fillStyle=color; g.fillRect(0,0,256,368);
+  g.strokeStyle='#ffe09b'; g.lineWidth=5;
+  g.strokeRect(10,10,236,348); g.strokeRect(21,21,214,326);
+  g.translate(128,184);
+  for(let n=0;n<12;n++) {
+    g.rotate(Math.PI/6);
+    g.beginPath(); g.ellipse(0,36,20,52,0,0,Math.PI*2); g.stroke();
+  }
+  const map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.SRGBColorSpace;
+  const top=mesh(new THREE.PlaneGeometry(1.6,2.3),new THREE.MeshStandardMaterial({map}),x,.445,4.6);
+  top.rotation.x=-Math.PI/2;
+}
 const faces = [1,6,2,5,3,4].map(v => textMat([['⚀','⚁','⚂','⚃','⚄','⚅'][v - 1]], '#fff', null, 128));
 faces.forEach(m => { const c = m.map.image, g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#10222f';
   const v = [1,6,2,5,3,4][faces.indexOf(m)], P = { 1: [4], 2: [0,8], 3: [0,4,8], 4: [0,2,6,8], 5: [0,2,4,6,8], 6: [0,2,3,5,6,8] };
@@ -407,8 +428,52 @@ async function animate(ev) {
   dice.forEach(d => d.visible = false);
   focus = null;
 }
+const home = () => document.body.classList.contains('home');
+function frame() {
+  camera.clearViewOffset();
+  if (home() && innerWidth > 800) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * .16, 0, innerWidth, innerHeight);
+}
+frame();
+addEventListener('resize', frame);
+orbit.minDistance = 8;
+orbit.maxDistance = 135;
+function setTourView(top) {
+  orbit.target.set(0, 0, 0);
+  camera.position.set(0, top ? 47 : 43, top ? .01 : 29).multiplyScalar(Math.max(1, 1.15 / camera.aspect));
+  orbit.update();
+}
+$('preview').onclick = () => {
+  document.body.classList.replace('home', 'explore');
+  $('lobby').hidden = true;
+  $('tour').hidden = false;
+  frame();
+  cinematic = false;
+  orbit.enabled = true;
+  orbit.enablePan = false;
+  setTourView(false);
+};
+$('above').onclick = () => setTourView(true);
+$('reset').onclick = () => setTourView(false);
+$('back').onclick = () => {
+  document.body.classList.replace('explore', 'home');
+  $('lobby').hidden = false;
+  $('tour').hidden = true;
+  cinematic = true;
+  orbit.enabled = false;
+  orbit.enablePan = true;
+  frame();
+};
 const clock = new THREE.Clock(), look = new THREE.Vector3(), want = new THREE.Vector3();
+let lastLobbyFrame = -Infinity;
 renderer.setAnimationLoop(t => {
+  if (home()) {
+    if (t - lastLobbyFrame < 1000 / 30) return;
+    lastLobbyFrame = t;
+    const a = .65 + (reduced ? 0 : Math.sin(t / 24000) * .09);
+    camera.position.set(28 * Math.sin(a), 23, 28 * Math.cos(a));
+    camera.lookAt(0, .5, 0);
+    return draw3d(t, null);
+  }
   if (!cinematic) return orbit.update(), draw3d(t, tokens[S.turn]?.visible && S.phase !== 'lobby' ? tokens[S.turn].position : null);
   if (focus) want.set(focus.x * 1.1, focus.y + 11, focus.z * 1.1 + 10);
   else { const a = reduced ? 0 : Math.sin(t / 11000) * .09, d = 51 * Math.min(2.3, Math.max(1, 1.5 / camera.aspect)); want.set(Math.sin(a) * d * .55, d * .83, Math.cos(a) * d * .55); }
@@ -435,7 +500,7 @@ function receive(state) {
   const s = structuredClone(state);
   chat(s.chat, send);
   queue = queue.then(async () => {
-    $('lobby').hidden = true; $('players').hidden = $('actions').hidden = $('cam').hidden = $('speed').hidden = $('leave').hidden = false;
+    document.body.classList.remove('home'); camera.clearViewOffset(); $('lobby').hidden = true; $('players').hidden = $('actions').hidden = $('cam').hidden = $('speed').hidden = $('leave').hidden = false;
     if (s.ev && s.ev.n !== lastEv) {
       lastEv = s.ev.n;
       if (!first && tokens[s.ev.p]) { $('card').hidden = true; $('actions').textContent = `${s.players[s.ev.p].name} melempar dadu...`; await animate(s.ev); }
@@ -527,3 +592,22 @@ function ui(s, diff) {
     return;
   }
 }
+
+
+const launch = ['host', 'watch', 'join', 'preview'].map(id => $(id));
+function setReady(ready) {
+  launch.forEach(button => button.disabled = !ready);
+}
+$('msg').textContent = '';
+setReady(true);
+renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  setReady(false);
+  $('msg').textContent = 'Grafis terputus. Menunggu pemulihan…';
+  $('retry').hidden = false;
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  setReady(true);
+  $('msg').textContent = '';
+  $('retry').hidden = true;
+});

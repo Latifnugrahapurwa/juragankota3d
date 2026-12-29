@@ -96,3 +96,4 @@ export function chat(list = [], send) {
   });
 }
 addEventListener('keydown', e => { if (e.code === 'Enter' && !/INPUT|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); document.querySelector('#chatform input')?.focus(); } });
+

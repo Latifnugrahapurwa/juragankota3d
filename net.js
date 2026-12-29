@@ -49,3 +49,4 @@ export default class Peer {
     else if (m.t === 'bye' && k) { delete this.conns[m.from]; k.emit('close'); }
   }
 }
+

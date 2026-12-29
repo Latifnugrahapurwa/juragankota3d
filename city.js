@@ -63,40 +63,76 @@ export default function buildCity(scene, mesh, box) {
   // ---------- pohon ----------
   const leafShape = new THREE.Shape(); leafShape.moveTo(0, 0); leafShape.quadraticCurveTo(.6, .28, 1.35, 0); leafShape.quadraticCurveTo(.6, -.28, 0, 0);
   const leafGeo = new THREE.ShapeGeometry(leafShape, 8); leafGeo.rotateX(-Math.PI / 2);
-  const palm = (x, z) => { at(x, z, rand() * 6, .8 + rand() * .4); for (let i = 0; i < 5; i++) C(.1 - i * .01, .12 - i * .01, .48, M.trunk, i * i * .02, i * .46, 0, 10); for (let i = 0; i < 8; i++) add(leafGeo, M.leaf, .32, 2.35, 0, i * .785, 0, -.3 - (i % 2) * .25); for (const k of [-.12, .12]) add(new THREE.SphereGeometry(.12, 10, 8), M.trunk, .32 + k, 2.2, k); };
+  const palm = (x, z, y=0) => { at(x, z, rand() * 6, .8 + rand() * .4, y); for (let i = 0; i < 5; i++) C(.1 - i * .01, .12 - i * .01, .48, M.trunk, i * i * .02, i * .46, 0, 10); for (let i = 0; i < 8; i++) add(leafGeo, M.leaf, .32, 2.35, 0, i * .785, 0, -.3 - (i % 2) * .25); for (const k of [-.12, .12]) add(new THREE.SphereGeometry(.12, 10, 8), M.trunk, .32 + k, 2.2, k); };
   const tree = (x, z) => { at(x, z, rand() * 6, .7 + rand() * .5); C(.1, .15, .8, M.trunk, 0, 0, 0, 10); for (const [a, b, c, r] of [[0, 1.3, 0, .6], [.35, 1.05, .15, .4], [-.35, 1.1, -.1, .42], [.05, 1.7, -.1, .4]]) add(new THREE.IcosahedronGeometry(r, 2), M.leaf2, a, b, c); };
 
   // ---------- tata letak ----------
-  at(0, 0, 0, 1, -1.05); B(110, .1, 110, M.grass, 0, -.1);
-  at(0, 0, 0, 1, -1.04); for (const s of [-17, 17]) { B(36, .05, 2.2, M.road, 0, 0, s); B(2.2, .06, 36, M.road, s, 0, 0); }
+  // Kain meja bermotif kawung dan garis kuningan
+  const cloth = tex('#12403d', g => {
+    g.strokeStyle = '#9fcfba25'; g.lineWidth = 2;
+    for (let x=0;x<=128;x+=64) for(let z=0;z<=128;z+=64) {
+      g.beginPath(); g.ellipse(x,z,30,12,Math.PI/4,0,Math.PI*2); g.stroke();
+      g.beginPath(); g.ellipse(x,z,30,12,-Math.PI/4,0,Math.PI*2); g.stroke();
+    }
+  }, 38);
+  cloth.bumpScale = .035;
+  at(0,0); B(180,.12,180,cloth,0,-1.15);
+  for (let i=0;i<4;i++) {
+    at(0,0,i*Math.PI/2);
+    B(36,.06,2,M.road,0,-1.02,17);
+    for(const z of [15.9,18.1]) B(36.3,.04,.06,M.gold,0,-.97,z);
+    for(let j=-15;j<=15;j+=1.5) B(.64,.012,.04,M.plain,j,-.955,17);
+  }
   // di dalam papan: alun-alun, Monas, dan 7 rumah adat / tempat ibadah
   at(0, 0); B(9.8, .07, 9.8, M.stone); B(2.6, .5, 2.6, M.plain, 0, .05); hip(1.8, 1.8, .6, 1.4, M.plain, .55); C(.2, .42, 4.6, M.plain, 0, 1.15, 0, 4, Math.PI / 4); B(.9, .3, .9, M.plain, 0, 5.75); C(.1, .25, .3, M.gold, 0, 6.05);
   [[-7, -7], [7, -7], [-7, 0], [7, 0], [0, -8.4], [-3.8, -8.4], [3.8, -8.4]].forEach(([x, z], i) => { at(x, z, Math.atan2(-x, -z), .85); landmarks[i](); });
   [[-10, -3.5], [10, -3.5], [-5.5, -5], [5.5, -5]].forEach(([x, z]) => palm(x, z));
   [[-4, 7.8], [4, 7.8], [-8, 8], [8, 8], [-9.5, 4], [9.5, 4]].forEach(([x, z]) => tree(x, z));
-  // cincin luar
-  const outer = [jam, pasar, masjid, gadang, sate, joglo, pasar, pura, candi, tongkonan, pasar, honai, sate, masjid, jam, joglo];
-  [-13.5, -4.5, 4.5, 13.5].forEach((o, k) => [[o, -21.5, 0], [21.5, o, -Math.PI / 2], [o, 21.5, Math.PI], [-21.5, o, Math.PI / 2]].forEach(([x, z, r], side) => { at(x, z, r, side === 2 ? 1.1 : 1.4, -1.05); outer[(k * 4 + side) % outer.length](); palm(x + 3.6, z + 1); tree(x - 3.6, z - 1); }));
-  // kampung, sawah, dan laut
-  for (let x = -36; x <= 36; x += 4.5) for (let z = -36; z <= 36; z += 4.5) {
-    if (Math.max(Math.abs(x), Math.abs(z)) < 26 || x < -29 || z < -30) continue;
-    if (x > 25 && z > -12) { at(x, z, 0, 1, -1.02); B(4.2, .08, 4.2, rand() < .6 ? M.rice : M.rice2); if (rand() < .12) palm(x, z); continue; }
-    at(x + rand(), z + rand(), Math.floor(rand() * 4) * Math.PI / 2, 1, -1.05); rumah();
-    if (rand() < .5) (rand() < .5 ? palm : tree)(x + 1.8, z - 1.6);
+  // Deretan ruko berkaki lima dengan balkon dan kanopi bergaris.
+  const coral = new THREE.MeshStandardMaterial({color:0xd87558});
+  const mint = new THREE.MeshStandardMaterial({color:0x70b6a3});
+  const glass = new THREE.MeshStandardMaterial({color:0x173c49, roughness:.3});
+  const facades = [coral, M.plain, mint, M.cream];
+  function arcade(k) {
+    const facade = facades[k%4], awning = k%2 ? M.teal : coral;
+    const h = 2.5 + (k%3)*.22;
+    B(2.65,.16,2.9,M.stone);
+    B(2.4,h,1.85,facade,0,.16,-.25);
+    B(2.48,.11,2,M.plain,0,h+.16,-.25);
+    hip(2.68,2.18,.67,.43,M.tile,h+.27,0,-.25);
+    for(const x of [-.74,0,.74]) {
+      B(.53,.99,.08,glass,x,.17,.69);
+      B(.47,.68,.08,glass,x,1.65,.69);
+      B(.58,.08,.16,M.plain,x,1.58,.72);
+      B(.04,.67,.09,M.gold,x,1.65,.74);
+    }
+    for(let j=-4;j<=4;j++) B(.265,.16,.59,j%2 ? awning:M.plain,j*.265,1.22,.96);
+    for(const x of [-1.12,1.12]) B(.1,1.17,.1,M.plain,x,.16,1.15);
   }
-  at(-44, 0, 0, 1, -1.03); B(28, .06, 110, M.water);
-  for (const z of [-20, 4, 26]) { at(-35, z, rand(), 1.3, -.95); B(1, .5, 3, M.wood); gable(1, .2, .3, M.wood, .5); for (const k of [-.8, .8]) { C(.05, .05, 2.6, M.wood, 0, .4, k, 8); const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(1.1, 0); s.lineTo(0, 2); add(new THREE.ShapeGeometry(s), M.plain, 0, .9, k, Math.PI / 2); } }
-  // gunung di kejauhan
-  for (const [x, z, s] of [[-30, -50, 1.2], [4, -54, 1.6], [36, -48, 1], [54, -16, 1.1]]) { at(x, z, rand(), s, -1.1); C(2.2, 14, 12, M.rock, 0, 0, 0, 28); C(1.5, 2.2, .9, M.dark, 0, 12, 0, 28); for (let i = 0; i < 4; i++) add(new THREE.IcosahedronGeometry(.9 + i * .5, 2), M.plain, i * .9, 14 + i * 1.4, 0); }
-
+  for(let side=0;side<4;side++) {
+    const a=side*Math.PI/2;
+    at(0,0,a);
+    B(37,.14,4.2,M.stone,0,-1.03,-20.5);
+    B(37,.08,.1,M.gold,0,-.89,-18.45);
+    for(let j=-5;j<=5;j++) {
+      const q=j*3.32, x=q*Math.cos(a)-20.5*Math.sin(a), z=-q*Math.sin(a)-20.5*Math.cos(a);
+      if(j%3===0) { palm(x,z,-.89); continue; }
+      at(x,z,a,side === 2 ? .76 : 1,-.89);
+      arcade(j+5+side);
+    }
+  }
+  // Teras alun-alun dan jalur pejalan kaki
+  for(let k=0;k<4;k++) {
+    at(0,0,k*Math.PI/2);
+    B(10.2,.06,.13,M.gold,0,.075,4.98);
+    for(let n=-9;n<=9;n++) B(.44,.04,.38,M.plain,n*.52,.012,5.32);
+    for(const x of [-3.6,3.6]) {
+      B(1.8,.28,.55,M.wood,x,.02,5.93);
+      B(1.65,.29,.47,M.leaf2,x,.29,5.93);
+    }
+  }
   bins.forEach((list, mat) => { const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = m.receiveShadow = true; scene.add(m); });
 
-  // ---------- gedung modern (instanced) dan lampu ----------
-  const lit = tex('#33465f', g => { for (let x = 6; x < 120; x += 16) for (let y = 6; y < 120; y += 16) { g.fillStyle = rand() < .3 ? '#ffd58a' : '#7f9bbd'; g.fillRect(x, y, 10, 11); } });
-  lit.roughness = .35;
-  const towers = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lit, 60), d = new THREE.Object3D();
-  for (let i = 0; i < 60; i++) { const h = 3 + rand() * 7; d.position.set(-27 + (i % 20) * 2.9, h / 2 - 1, -32 - Math.floor(i / 20) * 3.2); d.scale.set(2, h, 2); d.updateMatrix(); towers.setMatrixAt(i, d.matrix); }
-  scene.add(towers);
   const glow = new THREE.MeshStandardMaterial({ color: '#fff1c4', emissive: '#ffd27a', emissiveIntensity: 2 });
   mesh(new THREE.ConeGeometry(.28, .8, 16), new THREE.MeshStandardMaterial({ color: '#ffc14d', emissive: '#ff9d1f', emissiveIntensity: 1.8 }), 0, 6.75, 0);
   for (const x of [-5.4, 5.4]) for (const z of [-5.4, 0, 2]) { mesh(box(.08, 1.4, .08), M.dark, x, .7, z); mesh(new THREE.SphereGeometry(.14, 10, 8), glow, x, 1.45, z); }
@@ -115,6 +151,7 @@ export default function buildCity(scene, mesh, box) {
       const [x, z] = [[q, R], [R, -q], [-q, -R], [-R, q]][k];
       c.g.position.set(x, -1, z); c.g.rotation.y = k * Math.PI / 2;
     });
-    requestAnimationFrame(drive);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(drive);
   })();
 }
+
