@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import decks from './cards.js';
 import buildCity from './city.js';
 import buildBoard from './board.js';
+import createAnim from './anim.js';
 import { createGraphics, pbr } from './graphics.js';
 import hud from './hud.js';
 import * as fx from './fx.js';
@@ -401,6 +402,7 @@ async function animate(ev) {
     await tween(280, k => { tk.position.lerpVectors(a, b, k); tk.position.y += Math.sin(k * Math.PI) * 1.2; });
     if (ev.salary && (ev.from + n) % N === 0) { banner(`💰 Gajian! +${ev.salary}`); await coins(-1, ev.p); await tween(900, () => {}); }
   }
+  if (ev.steps) anim.wave(tk.position.clone(), PC[ev.p], 1.8);
   await tween(700, () => {});
   dice.forEach(d => d.visible = false);
   focus = null;
@@ -419,6 +421,8 @@ renderer.setAnimationLoop(t => {
 $('cam').onclick = () => { cinematic = !cinematic; orbit.enabled = !cinematic; orbit.target.copy(look); $('cam').textContent = 'Kamera: ' + (cinematic ? 'sinematik' : 'bebas (geser)'); };
 
 // ---------- Antarmuka ----------
+const anim = createAnim({ scene, tween, xz, houses, marks, PC, setFocus: v => { focus = v; } });
+let prevState = null;
 let queue = Promise.resolve(), lastEv = 0, first = true, money = [], cardTitle = '', askN = 0, deadline = 0, paidEv = 0, taxN = 0, lastLog = '';
 const anchor = i => i < 0 ? new THREE.Vector3(0, 1, 0) : tokens[i].position.clone().setY(1.4);
 const coinGeo = new THREE.CylinderGeometry(.22, .22, .08, 20);
@@ -442,6 +446,13 @@ function receive(state) {
     paidEv = s.ev?.n;
     const lose = paid.flatMap((v, i) => v < 0 ? [i] : []), gain = paid.flatMap((v, i) => v > 0 ? [i] : []);
     if (lose.length || gain.length) await Promise.all(Array.from({ length: Math.max(lose.length, gain.length) }, (_, k) => coins(lose[k] ?? lose[0] ?? -1, gain[k] ?? gain[0] ?? -1)));
+    gain.forEach(i => anim.burst(anchor(i), '#ffd54a', 16));
+    if (me >= 0 && paid[me] && !first) anim.float(anchor(me), (paid[me] > 0 ? '+' : '') + rp(paid[me]), paid[me] > 0 ? '#7ee2a8' : '#ff8d7a');
+    if (prevState && !first) {
+      if (JSON.stringify([prevState.owner, prevState.level]) !== JSON.stringify([s.owner, s.level])) $('info').hidden = true;
+      await anim.changes(prevState, s);
+    }
+    prevState = s;
     const hit = ['menang!', 'bangkrut', 'membeli', 'penjara', 'skip'].find(w => s.log.includes(w));
     if (hit && !first && s.log !== lastLog) banner(s.log.split('. ').find(x => x.includes(hit)) || s.log);
     lastLog = s.log; first = false; ui(s, diff);
@@ -461,12 +472,12 @@ function info(s, tile) {
     <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${rp(v)}</dd>`).join('')}</dl><small>Kelompok: ${TILES.filter(x => x.group === t.group).map(x => x.name).join(', ')}</small>`;
   const add = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; el.append(b); };
   if (tile === undefined && me === s.turn && o === undefined) {
-    if (p.money >= priceOf(s.news, t)) add(`Beli (${rp(priceOf(s.news, t))})`, e => { e.target.disabled = true; send({ type: 'buy' }); });
+    if (p.money >= priceOf(s.news, t)) add(`Beli (${rp(priceOf(s.news, t))})`, () => { closedInfo = key; el.hidden = true; send({ type: 'buy' }); });
     add('Lewati', () => send({ type: 'end' }));
   }
   add('Tutup', () => { if (tile === undefined) closedInfo = key; el.hidden = true; });
 }
-const hudCtx = { TILES, COLORS, PC, send, me: () => me, ICON: i => PROV_ICON[TILES[i].name], cost: i => buildCost(i), full: (i, p) => fullSet(i, p), showTile: i => info(lastState, i), showHere: () => { closedInfo = ''; info(lastState); } };
+const hudCtx = { TILES, COLORS, PC, send, me: () => me, ICON: i => PROV_ICON[TILES[i].name], cost: i => buildCost(i), full: (i, p) => fullSet(i, p), showTile: i => { info(lastState, i); anim.select(i); }, showHere: () => { closedInfo = ''; info(lastState); } };
 const NEWS_ICON = { mudik: '🚌', libur: '🏖️', krisis: '📉', subsidi: '🏗️', panen: '🌾', blt: '🤲', pajak: '🧾', banjir: '🌊', lebaran: '🕌', agustus: '🎏', pemilu: '🗳️', bbm: '⛽', kemarau: '☀️', asap: '🌫️', motogp: '🏍️', ikn: '🏛️', harbolnas: '🛒', nyepi: '🕯️' };
 let shownNews = 0;
 function peristiwa(s) {

@@ -145,3 +145,4 @@ button.mini:hover:enabled{background:#fff}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#announce.show{animation-duration:5s!important}}
 @media(max-width:700px){#status{left:6px;translate:none;top:84px;padding:5px 11px;font-size:11px}#news{top:164px}#chat{top:122px}#kartu,#tanah{bottom:142px;width:112px;max-height:17vh}#actions{bottom:252px}}
 @media(max-height:760px){#info{top:44%;max-height:74vh;padding:8px 12px;font-size:13px}#info .band{padding:5px}#info p{margin:0}#info dl{margin:4px 0}#info dt,#info dd{padding:0}#info button{min-height:32px;margin-top:4px;padding:4px 10px}}
+@media(max-width:700px){#actions{z-index:3;font-size:12px}}
