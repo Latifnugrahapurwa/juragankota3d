@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import decks from './cards.js';
 import buildCity from './city.js';
+import buildBoard from './board.js';
 import { createGraphics, pbr } from './graphics.js';
 import hud from './hud.js';
 import * as fx from './fx.js';
@@ -314,17 +315,17 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#2b3158');
-scene.fog = new THREE.Fog('#2b3158', 70, 150);
-const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .1, 200);
+scene.background = new THREE.Color('#bcdcf2');
+scene.fog = new THREE.Fog('#bcdcf2', 110, 260);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, .5, 400);
 camera.position.set(0, 36, 38);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enabled = false; orbit.maxPolarAngle = 1.4;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-scene.add(new THREE.HemisphereLight('#c3ccf5', '#4a3b45', .85));
-const sun = new THREE.DirectionalLight('#ffc999', 1.2);
-sun.position.set(10, 20, 8); sun.castShadow = true;
-Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 });
+scene.add(new THREE.HemisphereLight('#e8f3ff', '#8a7358', 1.25));
+const sun = new THREE.DirectionalLight('#fff0d8', 1.7);
+sun.position.set(14, 26, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 4;
+Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24 });
 scene.add(sun);
 
 function mesh(geo, color, x = 0, y = 0, z = 0, parent = scene) {
@@ -332,8 +333,6 @@ function mesh(geo, color, x = 0, y = 0, z = 0, parent = scene) {
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
 }
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-mesh(box(29, .8, 29), pbr('wood'), 0, -.6, 0);
-mesh(box(24, .2, 24), pbr('felt'), 0, -.1, 0);
 function textMat(lines, bg, band, size = 256) {
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d');
@@ -346,14 +345,10 @@ function textMat(lines, bg, band, size = 256) {
   return size > 128 ? new THREE.MeshBasicMaterial({ map, color: '#d6d6d6' }) : new THREE.MeshStandardMaterial({ map, color: '#c4c4c4' });
 }
 const xz = i => { const k = (i % SIDE) * 2, e = SIDE; return [[e - k, e], [-e, e - k], [-e + k, -e], [e, -e + k]][Math.floor(i / SIDE)]; };
-TILES.forEach((t, i) => {
-  const [x, z] = xz(i);
-  const top = textMat([PROV_ICON[t.name] || { card: ['🎲','🎭'][t.deck], tax: '🧾', start: '🚩', visit: '🚔', free: '🌳', gojail: '🚨' }[t.type], ...(t.name.length > 9 && t.name.includes(' ') ? [t.name.slice(0, t.name.lastIndexOf(' ')), t.name.split(' ').pop()] : [t.name]), t.price ? `Rp${t.price}rb` : ''], '#f6f1e3', t.type === 'city' ? COLORS[t.group] : t.type === 'card' ? ['#e63946','#8338ec'][t.deck] : null);
-  const side = new THREE.MeshStandardMaterial({ color: '#d8ceb4' });
-  mesh(box(1.92, .4, 1.92), side, x, .0, z).material = [side, side, top, side, side, side];
-});
+const board = buildBoard(scene, { TILES, xz, COLORS, icons: PROV_ICON });
 buildCity(scene, mesh, box);
-const draw3d = createGraphics(renderer, scene, camera);
+const paint = createGraphics(renderer, scene, camera);
+const draw3d = (t, active) => { board(t, active); paint(t, active); };
 
 [['#e63946', -5.4], ['#8338ec', 5.4]].forEach(([c, x]) => mesh(box(1.6, .5, 2.3), c, x, .25, 4.6));
 const faces = [1,6,2,5,3,4].map(v => textMat([['⚀','⚁','⚂','⚃','⚄','⚅'][v - 1]], '#fff', null, 128));
@@ -376,7 +371,7 @@ function syncScene(s) {
     const o = s.owner[i], [x, z] = xz(i);
     if (marks[i]) { scene.remove(marks[i]); delete marks[i]; }
     if (o === undefined) { if (houses[i]) { scene.remove(houses[i]); delete houses[i]; } return; }
-    marks[i] = mesh(box(1.8, .1, .25), PC[o], x, .25, z - .2);
+    marks[i] = mesh(box(1.7, .09, .17), PC[o], x, .24, z + .86);
     const lv = s.level[i] || 0;
     if (houses[i]?.userData.lv === lv) return;
     if (houses[i]) scene.remove(houses[i]);
@@ -413,11 +408,11 @@ async function animate(ev) {
 const clock = new THREE.Clock(), look = new THREE.Vector3(), want = new THREE.Vector3();
 renderer.setAnimationLoop(t => {
   if (!cinematic) return orbit.update(), draw3d(t, tokens[S.turn]?.visible && S.phase !== 'lobby' ? tokens[S.turn].position : null);
-  if (focus) want.set(focus.x * 1.3, focus.y + 8, focus.z * 1.3 + 6);
-  else { const a = reduced ? 0 : Math.sin(t / 9000) * .6; want.set(Math.sin(a) * 38, camera.aspect < 1 ? 62 : 31, Math.cos(a) * 34); }
+  if (focus) want.set(focus.x * 1.1, focus.y + 11, focus.z * 1.1 + 10);
+  else { const a = reduced ? 0 : Math.sin(t / 11000) * .09, d = 53 * Math.min(2.3, Math.max(1, 1.5 / camera.aspect)); want.set(Math.sin(a) * d * .55, d * .83, Math.cos(a) * d * .55); }
   const dt = Math.min(.05, clock.getDelta());
   camera.position.lerp(want, 1 - Math.exp(-2.6 * dt));
-  look.lerp(focus || new THREE.Vector3(0, 0, 3), 1 - Math.exp(-4 * dt));
+  look.lerp(focus || new THREE.Vector3(0, 0, 4.6), 1 - Math.exp(-4 * dt));
   camera.lookAt(look);
   draw3d(t, tokens[S.turn]?.visible && S.phase !== 'lobby' ? tokens[S.turn].position : null);
 });
@@ -459,8 +454,8 @@ function info(s, tile) {
   const el = $('info'), p = s.players[s.turn], i = tile ?? p?.pos, t = TILES[i], key = s.ev?.n + ':' + i;
   el.hidden = !(tile !== undefined || (s.phase === 'act' && !s.ask && t?.type === 'city' && closedInfo !== key));
   if (el.hidden) return;
-  const o = s.owner[i], lv = s.level[i] || 0, rp = Math.round, base = rp(t.price * .12);
-  const rows = [['Harga beli', priceOf(s.news, t)], ['Sewa dasar', base], ['Satu kelompok penuh', base * 2], ...[3, 6, 10].map((m, n) => [`${n + 1} bangunan`, rp(t.price * .12 * m)]), ['Biaya bangun', rp(t.price * .6)]];
+  const o = s.owner[i], lv = s.level[i] || 0, bulat = Math.round, base = bulat(t.price * .12);
+  const rows = [['Harga beli', priceOf(s.news, t)], ['Sewa dasar', base], ['Satu kelompok penuh', base * 2], ...[3, 6, 10].map((m, n) => [`${n + 1} bangunan`, bulat(t.price * .12 * m)]), ['Biaya bangun', bulat(t.price * .6)]];
   el.style.setProperty('--warna', COLORS[t.group]);
   el.innerHTML = `<div class="band"><small>Kartu tanah ${PROV_ICON[t.name]}</small><h2>${t.name}</h2></div><p>${o === undefined ? 'Belum ada pemilik' : `Milik ${s.players[o].name}, ${lv} bangunan`}</p>
     <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${rp(v)}</dd>`).join('')}</dl><small>Kelompok: ${TILES.filter(x => x.group === t.group).map(x => x.name).join(', ')}</small>`;

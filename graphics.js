@@ -31,7 +31,7 @@ export function pbr(kind) {
 }
 
 const beamMat = color => new THREE.ShaderMaterial({
-  uniforms: { color: { value: new THREE.Color(color) }, power: { value: .12 } },
+  uniforms: { color: { value: new THREE.Color(color) }, power: { value: .05 } },
   vertexShader: 'varying vec2 u; varying vec3 n; varying vec3 v; void main(){ u=uv; n=normalize(normalMatrix*normal); vec4 p=modelViewMatrix*vec4(position,1.); v=-p.xyz; gl_Position=projectionMatrix*p; }',
   fragmentShader: 'uniform vec3 color; uniform float power; varying vec2 u; varying vec3 n; varying vec3 v; void main(){ float edge=pow(abs(dot(normalize(n),normalize(v))),2.); gl_FragColor=vec4(color, power*edge*u.y*u.y); }',
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
@@ -47,7 +47,7 @@ const Grade = {
       c = mix(vec3(l), c, 1.14);                                        // saturasi
       c += mix(vec3(-.015,.008,.04), vec3(.035,.012,-.025), smoothstep(.2,.8,l)); // bayangan biru, terang hangat
       c = (c - .5) * 1.07 + .5;                                         // kontras
-      c *= 1. - .35 * smoothstep(.45, .85, distance(u, vec2(.5)));      // vignette
+      c *= 1. - .22 * smoothstep(.45, .85, distance(u, vec2(.5)));      // vignette
       gl_FragColor = vec4(c, 1.);
     }`
 };
@@ -55,7 +55,7 @@ const Grade = {
 export function createGraphics(renderer, scene, camera) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMappingExposure = .95;
+  renderer.toneMappingExposure = 1;
 
   // Kolam pemantul di sekeliling tugu
   const mirror = new Reflector(new THREE.PlaneGeometry(9, 9), { textureWidth: 768, textureHeight: 768, color: 0x6f8ea8 });
@@ -67,12 +67,12 @@ export function createGraphics(renderer, scene, camera) {
   const beam = (color, r, h) => { const g = new THREE.ConeGeometry(r, h, 32, 1, true); g.translate(0, -h / 2, 0); const m = new THREE.Mesh(g, beamMat(color)); scene.add(m); return m; };
   const search = [[-7, '#7fb4ff'], [7, '#ffcf7a']].map(([x, c]) => { const b = beam(c, 3, 20); b.position.set(x, 0, -5); return b; });
   search.forEach(b => b.geometry.rotateX(Math.PI)); // mengarah ke atas
-  const spot = beam('#ffe6a0', 1.1, 7); spot.material.uniforms.power.value = .16;
+  const spot = beam('#ffe6a0', 1.1, 7); spot.material.uniforms.power.value = .07;
 
   const size = renderer.getSize(new THREE.Vector2());
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 }));
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(size, .25, .25, 1.25));
+  composer.addPass(new UnrealBloomPass(size, .18, .3, 1.35));
   composer.addPass(new OutputPass());
   composer.addPass(new ShaderPass(Grade));
 
