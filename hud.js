@@ -1,5 +1,7 @@
 // Panel kendali bawah: uang, posisi, aset, dan tombol aksi.
 import { rp, duit } from './money.js';
+import { icon } from './icons.js';
+let shown = null;
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text, parent) => { const e = document.createElement(tag); e.className = cls; e.textContent = duit(text); parent?.append(e); return e; };
 let sheet = null, state;
@@ -13,19 +15,23 @@ export default function hud(c, s) {
   const wealth = p.money + mine.reduce((t, i) => t + c.TILES[i].price + (s.level[i] || 0) * c.cost(i), 0);
   const myTurn = me === s.turn && !s.ask && s.phase !== 'over';
   const info = el('div', 'row', '', root);
-  const cash = el('div', 'cash', '', info); el('b', '', p.money == null ? '🔒 Rahasia' : rp(p.money), cash); el('small', '', p.money == null ? 'Saldo disembunyikan' : `Kekayaan ${rp(wealth)}`, cash);
+  const cash = el('div', 'cash', '', info); const money = el('b', '', p.money == null ? '🔒 Rahasia' : rp(p.money), cash);
+  if (p.money != null) { // angka saldo bergulir
+    const from = shown ?? p.money, to = p.money, t0 = performance.now(); shown = to;
+    if (from !== to) (function roll() { const k = Math.min(1, (performance.now() - t0) / 700); money.textContent = rp(Math.round(from + (to - from) * k)); if (k < 1) requestAnimationFrame(roll); })();
+  } el('small', '', p.money == null ? 'Saldo disembunyikan' : `Kekayaan ${rp(wealth)}`, cash);
   const face = el('div', 'face', ['♟️','🚗','🐱','🐔','🤖','👒','⛵','🚀'][p.shape], info); face.style.background = c.PC[who];
   const pos = el('div', 'pos', '', info); el('small', '', p.name, pos); el('b', '', c.TILES[p.pos].name, pos);
   const bar = el('div', 'bar', '', root);
-  const btn = (label, on, fn, cls = '') => { const b = el('button', cls, label, bar); b.disabled = !on; b.onclick = fn; };
+  const btn = (label, ic, on, fn, cls = '') => { const b = el('button', cls, '', bar); b.innerHTML = icon(ic); b.append(label); b.disabled = !on; b.onclick = fn; };
   const here = c.TILES[p.pos];
-  btn('🛒 Beli', myTurn && s.phase === 'act' && here.type === 'city' && s.owner[p.pos] === undefined, () => c.showHere());
+  btn('Beli', 'cart', myTurn && s.phase === 'act' && here.type === 'city' && s.owner[p.pos] === undefined, () => c.showHere());
   const buildable = myTurn ? mine.filter(i => c.full(i, me) && (s.level[i] || 0) < 3 && !(s.noBuild[i] > s.tc) && p.money >= c.cost(i)) : [];
-  btn('🔨 Bangun', buildable.length, () => { sheet = sheet === 'build' ? null : 'build'; draw(); });
-  if (s.phase === 'act') btn('✅ Selesai', myTurn, () => c.send({ type: 'end' }), 'main');
-  else btn('🎲 Lempar dadu', myTurn && s.phase === 'roll', e => { e.target.disabled = true; c.send({ type: 'roll' }); }, 'main');
-  btn('🔁 Tukar', myTurn, () => { sheet = sheet === 'trade' ? null : 'trade'; draw(); });
-  btn('🗺️ Kamera', true, () => $('cam').click());
+  btn('Bangun', 'hammer', buildable.length, () => { sheet = sheet === 'build' ? null : 'build'; draw(); });
+  if (s.phase === 'act') btn('Selesai', 'check', myTurn, () => c.send({ type: 'end' }), 'main');
+  else btn('Lempar dadu', 'dice', myTurn && s.phase === 'roll', e => { e.target.disabled = true; c.send({ type: 'roll' }); }, 'main');
+  btn('Tukar', 'swap', myTurn, () => { sheet = sheet === 'trade' ? null : 'trade'; draw(); });
+  btn('Kamera', 'map', true, () => $('cam').click());
   if (!myTurn) sheet = null;
 
   function draw() {

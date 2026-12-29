@@ -409,10 +409,10 @@ const clock = new THREE.Clock(), look = new THREE.Vector3(), want = new THREE.Ve
 renderer.setAnimationLoop(t => {
   if (!cinematic) return orbit.update(), draw3d(t, tokens[S.turn]?.visible && S.phase !== 'lobby' ? tokens[S.turn].position : null);
   if (focus) want.set(focus.x * 1.1, focus.y + 11, focus.z * 1.1 + 10);
-  else { const a = reduced ? 0 : Math.sin(t / 11000) * .09, d = 53 * Math.min(2.3, Math.max(1, 1.5 / camera.aspect)); want.set(Math.sin(a) * d * .55, d * .83, Math.cos(a) * d * .55); }
+  else { const a = reduced ? 0 : Math.sin(t / 11000) * .09, d = 51 * Math.min(2.3, Math.max(1, 1.5 / camera.aspect)); want.set(Math.sin(a) * d * .55, d * .83, Math.cos(a) * d * .55); }
   const dt = Math.min(.05, clock.getDelta());
   camera.position.lerp(want, 1 - Math.exp(-2.6 * dt));
-  look.lerp(focus || new THREE.Vector3(0, 0, 4.6), 1 - Math.exp(-4 * dt));
+  look.lerp(focus || new THREE.Vector3(0, 0, 2.8), 1 - Math.exp(-4 * dt));
   camera.lookAt(look);
   draw3d(t, tokens[S.turn]?.visible && S.phase !== 'lobby' ? tokens[S.turn].position : null);
 });
@@ -484,7 +484,7 @@ function peristiwa(s) {
 function ui(s, diff) {
   if (!isHost) S = s;
   const badge = p => ['ins:asuransi','law:pengacara','vote:serangan fajar','inside:orang dalam','ref:putar balik','jail:penjara','skip:sakit','away:terputus'].map(x => x.split(':')).filter(([k]) => p[k]).map(([, v]) => v).join(', ');
-  $('players').innerHTML = `<small>Ruang ${code}</small>` + s.players.map((p, i) => `<div class="p${i === s.turn && s.phase !== 'lobby' ? ' turn' : ''}"><span class="av" style="background:${PC[i]}">${SHAPES[p.shape][1]}</span><span>${p.name}${i === me ? ' (kamu)' : ''}<small>${badge(p)}</small></span><span><b>${p.out ? 'gugur' : p.money == null ? '🔒' : rp(p.money)}</b>${diff[i] && p.money != null ? ` <em>${diff[i] > 0 ? '+' : ''}${rp(diff[i])}</em>` : ''}</span></div>`).join('');
+  $('players').innerHTML = `<small>Ruang ${code}</small>` + s.players.map((p, i) => `<div class="p${i === s.turn && s.phase !== 'lobby' ? ' turn' : ''}"><span class="av" style="background:${PC[i]}">${SHAPES[p.shape][1]}</span><span>${p.name}${i === me ? ' (kamu)' : ''}<small>${[`${Object.values(s.owner).filter(o => o === i).length} tanah`, badge(p)].filter(Boolean).join(' · ')}</small></span><span><b>${p.out ? 'gugur' : p.money == null ? '🔒' : rp(p.money)}</b>${diff[i] && p.money != null ? ` <em>${diff[i] > 0 ? '+' : ''}${rp(diff[i])}</em>` : ''}</span></div>`).join('');
   const el = $('actions'), card = $('card'); el.innerHTML = ''; card.innerHTML = '';
   const add = (tag, text, parent = el) => { const d = document.createElement(tag); d.textContent = duit(text); parent.append(d); return d; };
   const btn = (label, a, parent) => { const b = add('button', label, parent); b.onclick = () => { b.disabled = true; send(a); }; };
@@ -500,7 +500,9 @@ function ui(s, diff) {
   const tax = me >= 0 && s.players[me].tax;
   if (tax && tax.n !== taxN) { taxN = tax.n; fx.notice(`<small>PAJAK</small><h2>${rp(tax.v)}</h2><p>Kekayaanmu ${rp(tax.w)} × ${tax.rate}%${tax.v < Math.round(tax.w * tax.rate / 100) ? ', dibatasi uang tunai' : ''}</p>`); }
   side(hudCtx, s);
-  $('status').textContent = s.phase === 'lobby' ? 'Menunggu pemain' : `Putaran ${Math.floor(s.tc / s.players.length) + 1} · Giliran ${s.players[s.turn].name}` + (s.news ? ` · ${s.news.title}` : '');
+  const turn = s.players[s.turn], bar = $('status'), playing = s.phase !== 'lobby' && s.phase !== 'over';
+  bar.classList.toggle('mine', playing && me === s.turn);
+  bar.innerHTML = s.phase === 'lobby' ? 'Menunggu pemain' : s.phase === 'over' ? 'Permainan selesai' : `<i style="background:${turn.color}"></i>${me === s.turn ? 'Giliranmu!' : `Giliran ${turn.name}`} · Putaran ${Math.floor(s.tc / s.players.length) + 1}`;
   if (!q) cardTitle = '';
   if (s.phase === 'lobby') { add('div', `Bagikan kode ${code}. ${s.players.length}/8 pemain.`); if (isHost && s.players.length > 1) btn('Mulai permainan', { type: 'start' }); return; }
   if (s.log) add('div', s.log);
