@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import decks from './cards.js';
 import buildCity from './city.js';
+import { createGraphics, pbr } from './graphics.js';
 import hud from './hud.js';
 import * as fx from './fx.js';
 import { rp, duit } from './money.js';
@@ -313,15 +314,15 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#aab6c4');
-scene.fog = new THREE.Fog('#aab6c4', 75, 150);
+scene.background = new THREE.Color('#2b3158');
+scene.fog = new THREE.Fog('#2b3158', 70, 150);
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .1, 200);
 camera.position.set(0, 36, 38);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enabled = false; orbit.maxPolarAngle = 1.4;
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-scene.add(new THREE.HemisphereLight('#fff6dd', '#284b63', 1.6));
-const sun = new THREE.DirectionalLight('#ffd9a0', 2);
+scene.add(new THREE.HemisphereLight('#aebcff', '#3a2b40', .7));
+const sun = new THREE.DirectionalLight('#ffb877', 2.2);
 sun.position.set(10, 20, 8); sun.castShadow = true;
 Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 });
 scene.add(sun);
@@ -331,8 +332,8 @@ function mesh(geo, color, x = 0, y = 0, z = 0, parent = scene) {
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m;
 }
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-mesh(box(29, .8, 29), '#7a4a28', 0, -.6, 0);
-mesh(box(24, .2, 24), '#1f7a70', 0, -.1, 0);
+mesh(box(29, .8, 29), pbr('wood'), 0, -.6, 0);
+mesh(box(24, .2, 24), pbr('felt'), 0, -.1, 0);
 function textMat(lines, bg, band, size = 256) {
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d');
@@ -351,7 +352,8 @@ TILES.forEach((t, i) => {
   const side = new THREE.MeshStandardMaterial({ color: '#d8ceb4' });
   mesh(box(1.92, .4, 1.92), side, x, .0, z).material = [side, side, top, side, side, side];
 });
-buildCity(THREE, mesh, box);
+buildCity(scene, mesh, box);
+const draw3d = createGraphics(renderer, scene, camera);
 
 [['#e63946', -5.4], ['#8338ec', 5.4]].forEach(([c, x]) => mesh(box(1.6, .5, 2.3), c, x, .25, 4.6));
 const faces = [1,6,2,5,3,4].map(v => textMat([['⚀','⚁','⚂','⚃','⚄','⚅'][v - 1]], '#fff', null, 128));
@@ -410,14 +412,14 @@ async function animate(ev) {
 }
 const clock = new THREE.Clock(), look = new THREE.Vector3(), want = new THREE.Vector3();
 renderer.setAnimationLoop(t => {
-  if (!cinematic) return orbit.update(), renderer.render(scene, camera);
+  if (!cinematic) return orbit.update(), draw3d(t, tokens[S.turn]?.visible && S.phase !== 'lobby' ? tokens[S.turn].position : null);
   if (focus) want.set(focus.x * 1.3, focus.y + 8, focus.z * 1.3 + 6);
   else { const a = reduced ? 0 : Math.sin(t / 9000) * .6; want.set(Math.sin(a) * 38, camera.aspect < 1 ? 62 : 31, Math.cos(a) * 34); }
   const dt = Math.min(.05, clock.getDelta());
   camera.position.lerp(want, 1 - Math.exp(-2.6 * dt));
   look.lerp(focus || new THREE.Vector3(0, 0, 3), 1 - Math.exp(-4 * dt));
   camera.lookAt(look);
-  renderer.render(scene, camera);
+  draw3d(t, tokens[S.turn]?.visible && S.phase !== 'lobby' ? tokens[S.turn].position : null);
 });
 $('cam').onclick = () => { cinematic = !cinematic; orbit.enabled = !cinematic; orbit.target.copy(look); $('cam').textContent = 'Kamera: ' + (cinematic ? 'sinematik' : 'bebas (geser)'); };
 
