@@ -1,3 +1,4 @@
+import { craft,garden } from './surfaces.js';
 import { festival } from './festival.js';
 // Lingkungan bernuansa Indonesia, dibuat prosedural lalu digabung per material agar ringan.
 import * as THREE from 'three';
@@ -28,6 +29,7 @@ export default function buildCity(scene, mesh, box) {
     rice: tex('#8fb53f', streaks), rice2: tex('#c4b64a', streaks), rock: tex('#4d5a55', streaks, 3)
   };
 
+  craft(M,rand);
   // ---------- pembuat bentuk ----------
   const bins = new Map(), base = new THREE.Object3D();
   let origin = new THREE.Matrix4();
@@ -61,10 +63,39 @@ export default function buildCity(scene, mesh, box) {
   const rumah = () => { const w = 1.3 + rand() * .8, d = 1.2 + rand() * .6; B(w, .9, d, rand() < .5 ? M.cream : M.white); gable(w + .3, d + .3, .6 + rand() * .3, rand() < .75 ? M.tile : M.dark, .9); };
   const landmarks = [gadang, joglo, tongkonan, honai, pura, masjid, candi];
 
+  // Lis kayu, panel ukiran, tangga panggung dan pagar teras.
+  function carve(){
+    for(const x of [-1.25,-.76,-.3,.3,.76,1.25]){
+      B(.065,.94,.13,M.wood,x,.48,.74);
+      for(let j=0;j<4;j++)add(new THREE.BoxGeometry(.082,.082,.04),M.gold,x,.59+j*.194,.82,0,0,.785);
+    }
+    for(const y of [.49,1.26])B(2.77,.074,.15,M.gold,0,y,.73);
+    for(let i=0;i<5;i++)B(.7,.106,.18,M.wood,0,.4-i*.095,1+i*.147);
+    for(const sign of [-1,1])for(let k=0;k<8;k++){
+      const x=sign*(.45+k*.108);
+      B(.035,.26,.055,M.wood,x,.47,.931);
+      B(.108,.04,.068,M.gold,x,.73,.931);
+    }
+  }
   // ---------- pohon ----------
-  const leafShape = new THREE.Shape(); leafShape.moveTo(0, 0); leafShape.quadraticCurveTo(.6, .28, 1.35, 0); leafShape.quadraticCurveTo(.6, -.28, 0, 0);
-  const leafGeo = new THREE.ShapeGeometry(leafShape, 8); leafGeo.rotateX(-Math.PI / 2);
-  const palm = (x, z, y=0) => { at(x, z, rand() * 6, .8 + rand() * .4, y); for (let i = 0; i < 5; i++) C(.1 - i * .01, .12 - i * .01, .48, M.trunk, i * i * .02, i * .46, 0, 10); for (let i = 0; i < 8; i++) add(leafGeo, M.leaf, .32, 2.35, 0, i * .785, 0, -.3 - (i % 2) * .25); for (const k of [-.12, .12]) add(new THREE.SphereGeometry(.12, 10, 8), M.trunk, .32 + k, 2.2, k); };
+  const leafGeo=new THREE.PlaneGeometry(1.55,.46,18,4);
+  const pos=leafGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i)+.775,u=x/1.55,v=pos.getY(i);
+    pos.setXYZ(i,x,1.36*u-1.82*u*u-Math.abs(v)*.47,v*Math.sin(Math.PI*u)**.64);
+  }
+  leafGeo.computeVertexNormals();
+  const leafTex=document.createElement('canvas');leafTex.width=512;leafTex.height=128;
+  const brush=leafTex.getContext('2d');
+  brush.fillStyle='#779535';brush.fillRect(0,61,512,6);
+  for(let i=0;i<59;i++)for(const sign of [-1,1]){
+    const x=i*8.5;
+    brush.fillStyle=['#366b32','#678d37','#678b2f','#477e34'][i%4];
+    brush.beginPath();brush.moveTo(x,64);brush.quadraticCurveTo(x+10,64+sign*42,x+38,64+sign*68);brush.lineTo(x+9,64);brush.fill();
+  }
+  const fronds=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(leafTex),side:THREE.DoubleSide,alphaTest:.39,roughness:.6});
+  fronds.map.colorSpace=THREE.SRGBColorSpace;
+  const palm = (x, z, y=0) => { at(x, z, rand() * 6, .8 + rand() * .4, y); for (let i = 0; i < 5; i++) C(.1 - i * .01, .12 - i * .01, .48, M.trunk, i * i * .02, i * .46, 0, 10); for (let i = 0; i < 8; i++) add(leafGeo, fronds, .32, 2.35, 0, i * .785, 0, -.3 - (i % 2) * .25); for (const k of [-.12, .12]) add(new THREE.SphereGeometry(.12, 10, 8), M.trunk, .32 + k, 2.2, k); };
   const tree = (x, z) => { at(x, z, rand() * 6, .7 + rand() * .5); C(.1, .15, .8, M.trunk, 0, 0, 0, 10); for (const [a, b, c, r] of [[0, 1.3, 0, .6], [.35, 1.05, .15, .4], [-.35, 1.1, -.1, .42], [.05, 1.7, -.1, .4]]) add(new THREE.IcosahedronGeometry(r, 2), M.leaf2, a, b, c); };
 
   // ---------- tata letak ----------
@@ -87,7 +118,7 @@ export default function buildCity(scene, mesh, box) {
   // di dalam papan: alun-alun, Monas, dan 7 rumah adat / tempat ibadah
   at(0, 0); B(9.8, .07, 9.8, M.stone); B(2.6, .5, 2.6, M.plain, 0, .05); hip(1.8, 1.8, .6, 1.4, M.plain, .55); C(.2, .42, 4.6, M.plain, 0, 1.15, 0, 4, Math.PI / 4); B(.9, .3, .9, M.plain, 0, 5.75); C(.1, .25, .3, M.gold, 0, 6.05);
   [[-7, -7], [7, -7], [-7, 0], [7, 0], [0, -8.4], [-3.8, -8.4], [3.8, -8.4]].forEach(([x, z], i) => { at(x, z, Math.atan2(-x, -z), .85); B(3.95,.1,3.65,M.stone,0,-.015);
-    landmarks[i]();
+    landmarks[i](); if(i===0)carve();
     for(let j=0;j<4;j++) B(1,.045,.24,M.cream,0,.092,1.64+j*.28);
     if(i===0 || i===1 || i===2) {
       for(const sign of [-1,1]){
@@ -96,12 +127,12 @@ export default function buildCity(scene, mesh, box) {
         for(let j=0;j<6;j++) B(.14,.045,.12,M.gold,sign*(.18+j*.16),1.08,.74);
       }
     } });
-  [[-10, -3.5], [10, -3.5], [-5.5, -5], [5.5, -5]].forEach(([x, z]) => palm(x, z));
+  [[-10, -3.5], [10, -3.5], [-10, -10], [10, -10]].forEach(([x, z]) => palm(x, z));
   [[-8, 8], [8, 8], [-8, 5], [8, 5], [-9.5, 4], [9.5, 4]].forEach(([x, z]) => tree(x, z));
   // Deretan ruko berkaki lima dengan balkon dan kanopi bergaris.
   const coral = new THREE.MeshStandardMaterial({color:0xd87558});
   const mint = new THREE.MeshStandardMaterial({color:0x70b6a3});
-  const glass = new THREE.MeshStandardMaterial({color:0x173c49, roughness:.3});
+  const glass = new THREE.MeshStandardMaterial({color:0x284459,roughness:.14,metalness:.5,emissive:0xffb158,emissiveIntensity:0}); glass.userData.window=true;
   const facades = [coral, M.plain, mint, M.cream];
   function arcade(k) {
     const facade = facades[k%4], awning = k%2 ? M.teal : coral;
@@ -121,6 +152,12 @@ export default function buildCity(scene, mesh, box) {
       B(.58,.08,.16,M.plain,x,1.58,.72);
       B(.04,.67,.09,M.gold,x,1.65,.74);
     }
+    for(const side of [-1,1]){
+      B(.115,h,.19,M.wood,side*1.16,.15,.7);
+      for(let j=0;j<7;j++)B(.18,.035,.06,M.wood,side*1.059,1.7+j*.095,.754);
+    }
+    B(2.59,.14,.24,M.wood,0,2.48,.76);
+    for(let j=-8;j<=8;j++)B(.05,.17,.19,M.gold,j*.14,2.33,.77);
     for(let j=-4;j<=4;j++) B(.265,.16,.59,j%2 ? awning:M.plain,j*.265,1.22,.96);
     for(const x of [-1.12,1.12]) B(.1,1.17,.1,M.plain,x,.16,1.15);
   }
@@ -136,7 +173,7 @@ export default function buildCity(scene, mesh, box) {
       const variant=(j+5+side)%6;
       if(variant===0) pasar();
       else if(variant===1) joglo();
-      else if(variant===2) gadang();
+      else if(variant===2) {gadang();carve();}
       else if(variant===3 && side!==2) jam();
       else arcade(j+5+side);
     }
@@ -151,10 +188,12 @@ export default function buildCity(scene, mesh, box) {
     B(10.2,.06,.13,M.gold,0,.075,4.98);
     for(let n=-9;n<=9;n++) B(.44,.04,.38,M.plain,n*.52,.012,5.32);
     for(const x of [-3.6,3.6]) {
+      if((k===1&&x>0)||(k===3&&x<0))continue;
       B(1.8,.28,.55,M.wood,x,.02,5.93);
       B(1.65,.29,.47,M.leaf2,x,.29,5.93);
     }
   }
+  const animateGarden=garden(scene,{at,add,B,C,M,rand});
   const animateFestival=festival(scene,{at,B,C,hip,add,M,rand});
   bins.forEach((list, mat) => { const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = m.receiveShadow = true; scene.add(m); });
 
@@ -163,7 +202,7 @@ export default function buildCity(scene, mesh, box) {
   for (const x of [-5.4, 5.4]) for (const z of [-5.4, 0, 2]) { mesh(box(.08, 1.4, .08), M.dark, x, .7, z); mesh(new THREE.SphereGeometry(.14, 10, 8), glow, x, 1.45, z); }
 
   // ---------- angkot berkeliling ----------
-  const cars = ['#2e9e5b', '#2f6fd1', '#e0a21c', '#c9402f', '#2e9e5b'].map((color, i) => {
+  const cars = ['#2e9e5b', '#2f6fd1', '#e0a21c'].map((color, i) => {
     const g = new THREE.Group(), paint = new THREE.MeshStandardMaterial({ color, roughness: .3, metalness: .3 });
     mesh(box(1.5, .5, .8), paint, 0, .45, 0, g); mesh(box(1.1, .35, .76), M.water, -.1, .87, 0, g); mesh(box(1.15, .1, .82), paint, -.1, 1.09, 0, g);
     for (const x of [-.5, .5]) for (const z of [-.4, .4]) mesh(new THREE.CylinderGeometry(.19, .19, .14, 14), M.dark, x, .2, z, g).rotation.x = Math.PI / 2;
@@ -172,13 +211,13 @@ export default function buildCity(scene, mesh, box) {
       for(const x of [-.41,0,.33]) mesh(box(.055,.36,.8),paint,x,.87,0,g);
       mesh(box(.07,.13,.15),glow,.75,.48,.26*side,g);
     }
-    scene.add(g); return { g, offset: i * 27.2 };
+    scene.add(g); return { g, offset: [0,42,83][i] };
   });
   const R = 17, side = R * 2;
   return function drive(t) {
-    animateFestival(t);
+    animateGarden(t);animateFestival(t);
     cars.forEach(c => {
-      const p = (c.offset + t / 450) % (side * 4), k = Math.floor(p / side), q = p % side - R;
+      const p = (c.offset + t * .013 * 136) % (side * 4), k = Math.floor(p / side), q = p % side - R;
       const [x, z] = [[q, R], [R, -q], [-q, -R], [-R, q]][k];
       c.g.position.set(x, -1, z); c.g.rotation.y = k * Math.PI / 2;
     });

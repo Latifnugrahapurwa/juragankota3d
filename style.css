@@ -186,3 +186,12 @@ body{min-height:100dvh}
 @media(min-width:801px) and (max-width:1050px){#lobby{left:2vw;width:350px}}
 #detail{color:var(--gold);cursor:pointer}
 @media(max-width:600px){#tour{display:grid;grid-template-columns:auto auto auto;bottom:12px}#detail{grid-column:1/-1;width:100%}}
+#lobby{padding:18px 28px;gap:6px}
+#lobby h1{font-size:38px}
+.portrait{display:grid;grid-template-columns:42px 1fr 42px;align-items:center;justify-items:center;background:radial-gradient(ellipse,#a0b39344,transparent 70%)}
+.portrait button{font:26px Georgia;border-radius:50%;width:40px;padding:0}
+#mini{height:clamp(88px,16vh,142px);width:auto;filter:drop-shadow(0 5px 6px #0006)}
+.portrait b{grid-column:1/-1;color:var(--gold);font-size:12px;letter-spacing:1px;margin:0 0 6px}
+.swatches button{min-height:0;aspect-ratio:1;border-radius:50%;width:85%;justify-self:center}
+#menu div{max-height:75vh;overflow:auto}
+@media(max-height:720px){#lobby{padding:12px 24px;gap:4px}#lobby h1{font-size:30px}#mini{height:83px}#lobby label{font-size:11px}}

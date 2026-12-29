@@ -29,7 +29,7 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
   shade.rotation.x = -Math.PI / 2; shade.castShadow = false;
 
   // badan petak (instanced) dan muka petak bertekstur tajam
-  const bodies = new THREE.InstancedMesh(new RoundedBoxGeometry(1.92, .34, 1.92, 3, .09), new THREE.MeshStandardMaterial({ color: '#e9dcbc', roughness: .55 }), TILES.length);
+  const bodies = new THREE.InstancedMesh(new RoundedBoxGeometry(1.94, .34, 1.94, 4, .124), new THREE.MeshStandardMaterial({ color:'#ba894a',roughness:.32,metalness:.47 }), TILES.length);
   bodies.castShadow = bodies.receiveShadow = true; scene.add(bodies);
   const face = new THREE.PlaneGeometry(1.76, 1.76); face.rotateX(-Math.PI / 2);
   const dummy = new THREE.Object3D();
@@ -39,9 +39,21 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
     dummy.position.set(x, .02, z); dummy.updateMatrix(); bodies.setMatrixAt(i, dummy.matrix);
     const c = document.createElement('canvas'); c.width = c.height = 512;
     const g = c.getContext('2d'), band = t.type === 'city' ? COLORS[t.group] : t.type === 'card' ? accent.card[t.deck] : accent[t.type];
-    g.fillStyle = '#fbf4e2'; g.fillRect(0, 0, 512, 512);
+    const paper=g.createLinearGradient(0,0,512,512);
+    paper.addColorStop(0,'#fcf4da');paper.addColorStop(.53,'#fffbed');paper.addColorStop(1,'#ebd8b0');
+    g.fillStyle=paper; g.fillRect(0, 0, 512, 512);
     g.fillStyle = band; g.fillRect(0, 0, 512, 112);
     g.fillStyle = '#0003'; g.fillRect(0, 104, 512, 8);
+    g.save();
+    g.fillStyle='#fff5df';g.textAlign='center';g.textBaseline='middle';g.font='bold 48px Georgia';
+    g.fillText(String(i+1).padStart(2,'0'),256,54);
+    g.strokeStyle='#ffedc298';g.lineWidth=4;
+    for(const x of [56,456]){
+      g.beginPath();g.moveTo(x,54);g.lineTo(x<256?185:327,54);g.stroke();
+      g.save();g.translate(x,54);g.rotate(Math.PI/4);g.fillRect(-10,-10,20,20);g.restore();
+    }
+    g.strokeStyle='#b88c43';g.lineWidth=4;g.strokeRect(17,16,478,478);
+    g.restore();
     g.strokeStyle = '#3b2c17'; g.lineWidth = 10; g.strokeRect(5, 5, 502, 502);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#231a0d';
     g.font = '104px sans-serif';
@@ -51,7 +63,7 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
     words.forEach((w, n) => g.fillText(w.toUpperCase(), 256, (words.length > 1 ? 290 : 326) + n * 72, 470));
     if (t.price) { g.fillStyle = '#7a4a10'; g.font = "800 80px 'Plus Jakarta Sans', sans-serif"; g.fillText(`Rp${t.price}rb`, 256, 440); }
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-    add(face, new THREE.MeshStandardMaterial({ map, roughness: .7 }), x, .2, z).castShadow = false;
+    add(face, new THREE.MeshStandardMaterial({ map, roughness:.51 }), x, .2, z).castShadow = false;
   });
 
   // sorotan petak tempat pemain aktif

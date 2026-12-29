@@ -1,3 +1,5 @@
+import {life} from './life.js';
+import {portrait} from './chars.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import decks from './cards.js';
@@ -339,23 +341,31 @@ scene.add(sky);
 const sun = new THREE.DirectionalLight('#ffebc9', 2.3);
 sun.position.set(14, 26, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .03; sun.shadow.radius = 4;
 Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24 });
+sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun);
-let dusk=false;
+const periods=[
+ ['Siang',morning,0xffedcf,2.9,14,26,0xd9efff,.87],
+ ['Senja',evening,0xffa15a,1.95,-21,9,0xffc9b1,.76],
+ ['Malam',skyGradient('#050e22','#47547d'),0x99bfff,.66,-12,22,0x8d9ded,.57],
+ ['Pagi',skyGradient('#6fabc8','#ffce91'),0xffcb86,1.9,22,12,0xbad6f0,.98]
+];
+let hour=0, auto=false, since=0;
 const footlights = [-5.5,0,5.5].map(x=>{
   const light=new THREE.PointLight(0xffb453,18,8,2);
   light.position.set(x,3,10.65);light.visible=false;scene.add(light);return light;
 });
-$('light').onclick=()=>{
-  dusk=!dusk;
-  scene.background=dusk?evening:morning;
-  sky.color.set(dusk?'#a6b7ff':'#e8f3ff');
-  sky.intensity=dusk?1.02:1.65;
-  sun.color.set(dusk?'#ffb27b':'#ffebc9');
-  sun.intensity=dusk?1.2:2.3;
-  sun.position.set(14,dusk?10:26,10);
-  footlights.forEach(l=>l.visible=dusk);
-  $('light').textContent=dusk?'Suasana: senja':'Suasana: siang';
-};
+function setPeriod(q){
+  hour=q;const [name,bg,c,k,x,y,ambient,amount]=periods[q];
+  scene.background=bg;sky.color.set(ambient);sky.intensity=amount;
+  sun.color.set(c);sun.intensity=k;sun.position.set(x,y,10);
+  footlights.forEach(l=>l.visible=q===1||q===2);
+  scene.traverse(o=>{
+    if(o.material?.userData?.window)o.material.emissiveIntensity=[0,.48,1.32,.12][q];
+  });
+  $('light').textContent='Suasana: '+name;
+}
+$('light').onclick=()=>{since=performance.now();setPeriod((hour+1)%4)};
+$('cycle').onclick=()=>{auto=!auto;since=performance.now();$('cycle').textContent='Siklus waktu: '+(auto?'aktif':'mati')};
 
 function mesh(geo, color, x = 0, y = 0, z = 0, parent = scene) {
   const m = new THREE.Mesh(geo, color.isMaterial ? color : new THREE.MeshStandardMaterial({ color }));
@@ -377,8 +387,16 @@ const xz = i => { const k = (i % SIDE) * 2, e = SIDE; return [[e - k, e], [-e, e
 await Promise.race([document.fonts.load('800 72px "Plus Jakarta Sans"').catch(() => {}), new Promise(r => setTimeout(r, 1200))]);
 const board = buildBoard(scene, { TILES, xz, COLORS, icons: PROV_ICON });
 const animateCity=buildCity(scene, mesh, box);
+const animatePeople=life(scene);
 const paint = createGraphics(renderer, scene, camera);
-const draw3d = (t, active) => { animateCity(reduced ? 0 : t); board(t, active); paint(t, active); };
+setPeriod(0);
+portrait(renderer,scene.environment);
+const draw3d = (t,active)=>{
+  if(auto&&t-since>60000){since=t;setPeriod((hour+1)%4)}
+  const dt=reduced?0:t;
+  animatePeople(dt,camera,scene.userData.low);animateCity(dt);
+  board(dt,active);paint(dt,active);
+};
 
 // Punggung kartu dengan bingkai cetak emas.
 for (const [color,x] of [['#a22d3d',-5.4],['#543485',5.4]]) {
@@ -465,17 +483,23 @@ orbit.minDistance = 8;
 orbit.maxDistance = 135;
 $('detail').onchange=()=>{
   const choice=$('detail').value;
+  sample.visible=choice==='pawn';
   if(!choice)return setTourView(false);
   const [x,y,z,dx,dy,dz]={
+    pawn:[3,1,13,1,1.24,3.5],boat:[0,1.63,-2.91,-.6,2.67,-6.43],mask:[5.9,1.61,-3.46,-2,1.15,5.8],music:[-5.7,1.42,-3.36,2.6,1.32,5.3],
+    street:[2,.38,-19.3,4,3.75,7],tile:[4,.16,13,0,5.2,3.4],
     stage:[0,2,8.6,.55,2.65,10.2],gong:[-5.6,1.6,8.5,1.7,1.8,7],
     blade:[5.6,1.6,8.5,-1.7,1.8,7],city:[0,1.6,-8,-1,4,9],
-    hall:[-7,1,-7,4,2.9,6],market:[-9,1,-20.5,3,2.5,9]
+    hall:[-7,1.02,-7,3.85,2.85,2.5],market:[-9,1,-20.5,3,2.5,9]
   }[choice];
   orbit.target.set(x,y,z);
   camera.position.set(dx,dy,dz).multiplyScalar(Math.max(1,.95/camera.aspect)).add(orbit.target);
   orbit.update();
 };
+const sample=new THREE.Group();
+sample.position.set(3,.21,13);sample.visible=false;scene.add(sample);
 function setTourView(top) {
+  sample.visible=false;
   $('detail').value='';
   orbit.minDistance=4;
   orbit.target.set(0, 0, 0);
@@ -490,11 +514,14 @@ $('preview').onclick = () => {
   cinematic = false;
   orbit.enabled = true;
   orbit.enablePan = false;
+  sample.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});sample.clear();
+  const selected=myLook();figure(THREE,mesh,sample,selected.shape,TINTS[selected.color]);
   setTourView(false);
 };
 $('above').onclick = () => setTourView(true);
 $('reset').onclick = () => setTourView(false);
 $('back').onclick = () => {
+  sample.visible=false;
   document.body.classList.replace('explore', 'home');
   $('lobby').hidden = false;
   $('tour').hidden = true;
