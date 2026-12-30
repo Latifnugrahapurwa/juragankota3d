@@ -178,7 +178,7 @@ export const MISSIONS = [
   ["Hidup dari Utang · Lunasi pinjaman dan lampaui aset awal",190,(s,i)=>s.players[i].stats.debtWin],
   ["Pengangguran Kaya · Naikkan kas tiga ronde tanpa membangun",160,(s,i)=>s.players[i].stats.idleWin],
   ["Anak Emas Pemerintah · Terima tiga keuntungan nasional",210,(s,i)=>(s.players[i].stats.national||0)>=3],
-  ["Musuh Dalam Selimut · Kalahkan mantan rekan dagang dalam duel",215,(s,i)=>s.players[i].stats.betrayWin],
+  ["Musuh Dalam Selimut · Kalahkan rekan dagang atau aliansi dalam duel",215,(s,i)=>s.players[i].stats.betrayWin],
 ];
 export function assign(S, i, T) {
   const p = S.players[i],

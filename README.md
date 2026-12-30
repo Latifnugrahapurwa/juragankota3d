@@ -1,12 +1,40 @@
-# Juragan Kota 3D · V12.0 Controlled Chaos
+# Juragan Kota 3D · V12.1 Trust Issues
 
-Ekstrak isi patch di direktori proyek V11.5 yang memuat index.html. Timpa berkas dengan nama sama. Pertahankan seluruh berkas lain termasuk assets/. Jika mulai dari V11, terapkan patch V11.5 dahulu. Deploy ulang lalu semua pemain muat ulang dan buat ruangan baru. V12 menggunakan kanal MQTT terpisah.
+Ekstrak isi ZIP di direktori V12.0 yang berisi index.html. Timpa file dengan nama sama dan pertahankan seluruh file lainnya, termasuk assets/. Deploy ulang dan minta semua pemain memuat ulang halaman. Buat ruang baru karena V12.1 memakai kanal MQTT terpisah.
+
+## Bermain bersama teman
+
+Pilih **Pertemanan Diuji**, **Chaos** atau **Indonesia Tidak Baik-Baik Saja** untuk mengaktifkan kelima opsi. Host bisa mengatur Aliansi, Pengkhianatan, Sabotase, Anonim dan Buronan secara terpisah setelah memilih paket. Anonim membutuhkan Sabotase dan Pengkhianatan membutuhkan Aliansi. Classic tetap tanpa fitur Relasi secara bawaan.
+
+Tekan **Relasi** di dekat indikator giliran. Buka Kota untuk memeriksa reputasi, perjanjian, buronan dan riwayat. Catatan pribadi memuat hasil Intel dan bagi hasil.
+
+### Aliansi
+
+Kirim satu tawaran per ronde saat giliranmu. Penerima dapat menyetujui atau menolak hingga satu putaran meja tanpa menghentikan waktu. Saat diterima, host memeriksa kembali uang, kepemilikan dan biaya pembangunan. Satu pemain hanya boleh punya satu aliansi aktif. Kontrak dagang lama tetap terpisah.
+
+- Pakta Damai memberi 10 poin reputasi bila dituntaskan. Bebas Sewa berlaku sekali per pihak. Perlindungan dapat mencegah satu sabotase per pihak jika tidak menggunakan kartu.
+- Kongsi Bisnis memberi mitra 25% hasil sewa bersih lahan tertentu. Investasi Bersama membagi biaya pembangunan satu tingkat dan memberi 50% sewa bersih kepada mitra. Pengusul tetap memiliki aset. Bagi hasil hanya berlaku selama dua putaran aliansi dan selama properti masih dimiliki pengusul.
+- Pinjaman Pribadi memindahkan Rp100.000 dari pengusul dengan kewajiban Rp110.000. Saat jatuh tempo, keluar, atau laga berakhir, sisa kas dipakai maksimal senilai tagihan. Kekurangan merugikan pemberi pinjaman dan menurunkan reputasi peminjam. Pinjaman tidak bisa diputus lewat pengkhianatan.
+- Pengkhianatan harus dikonfirmasi saat giliran sendiri. Reputasi turun 20, Chaos bertambah 15 poin dasar bila aktif, mitra mendapat kartu pantul dan kejadian tercatat di Kabar Kota serta ringkasan akhir. Misi Musuh Dalam Selimut juga mengenali pasangan aliansi.
+- Reputasi awal 50 dari 100. Bunga pinjaman bank berkurang dua poin persentase mulai 80, dan bertambah dua poin di bawah 20.
+
+### Sabotase dan pertahanan
+
+Setiap pemain mulai dengan tiga kartu serang dan dua kartu respons. Satu kartu setiap jenis diisi ulang per ronde jika ada ruang. Sebelum menyerang, boleh menukar satu set kartu serang sekali per ronde. Serangan dibatasi satu per pengirim dan dua per target per ronde. Ronde terakhir tidak menerima serangan baru.
+
+Pilih target dan kartu melalui Relasi → Sabotase. Tujuh jenis mendukung Anonim. Penyerang tetap diketahui host. Pemain lain tidak menerima kolom identitas pelaku dalam tampilan kasus anonim. Penalti reputasi pelaku anonim dihitung saat terungkap atau pada akhir pertandingan. Pemain masih dapat menebak pelaku, terutama dalam laga berdua. Broker MQTT publik dan host harus dipercaya. Gunakan ruang bersama teman.
+
+Serangan diproses bersama pada ronde berikutnya setelah pemilu dan pengumuman Chaos. Waktu giliran dijeda selama jendela respons delapan detik. Pilih tindakan untuk tiap serangan. Atur respons otomatis dari halaman Bertahan sebelum serangan tiba. Jika tidak ada kartu yang cocok, serangan diteruskan kecuali ada perlindungan aliansi. CCTV juga dapat digunakan setelah kejadian lewat halaman Bertahan. Serangan uang langsung dibatasi 10% kekayaan dan menyisakan sedikitnya Rp1.000 bila kas mencukupi.
+
+### Buronan Nasional
+
+Mulai ronde ketiga, pemilik tiga kawasan lengkap, peraih lima kemenangan duel beruntun, atau pemain yang melampaui ambang kekayaan dapat menjadi buronan selama dua ronde. Ambang empat pemain ke atas 35% kekayaan gabungan. Untuk dua atau tiga pemain gunakan porsi rata-rata ditambah delapan poin persentase agar posisi awal seimbang tidak langsung memicu hadiah. Kalahkan buronan dalam duel untuk Rp150.000. Buronan yang bertahan menerima Rp60.000. Setelah pembayaran, ada jeda dua ronde sebelum buronan berikutnya.
 
 ## Memulai laga
 
 Host memilih Paket di ruang tunggu. Classic mempertahankan aturan awal dan misi acak V11.5. Express memakai 10 ronde, Hardcore memperketat ekonomi dan Chaos mengaktifkan meter serta pilihan misi. Custom menyediakan aturan manual. Pilihan Bahasa mengatur humor secara terpisah. Host dapat mengatur jumlah ronde, modal, sewa, pajak petak, waktu per fase lempar dan aksi, laju Chaos, serta misi. Tempo animasi tetap dapat diganti lewat tombol Tempo.
 
-Enam paket tambahan mengatur kombinasi aturan yang tersedia. Nongkrong Santai dan Family Friendly menurunkan sewa dan pajak. Mabar Sebelum Tidur memakai 10 ronde dan 15 detik per fase. Pertemanan Diuji meningkatkan sewa dan laju Chaos. Kapitalisme Brutal menurunkan modal dan menaikkan sewa. Indonesia Tidak Baik-Baik Saja menggunakan laju ekstrem. Aliansi, sabotase anonim, bounty, party event dan Second Chance belum termasuk V12.0.
+Enam paket tambahan mengatur kombinasi aturan yang tersedia. Nongkrong Santai dan Family Friendly menurunkan sewa dan pajak. Mabar Sebelum Tidur memakai 10 ronde dan 15 detik per fase. Pertemanan Diuji meningkatkan sewa dan laju Chaos. Kapitalisme Brutal menurunkan modal dan menaikkan sewa. Indonesia Tidak Baik-Baik Saja menggunakan laju ekstrem.
 
 ## Cara membaca kota
 

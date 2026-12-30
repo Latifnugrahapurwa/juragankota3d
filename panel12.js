@@ -22,7 +22,8 @@ let lastNews,offered,timeout,initial,previousLevel=0;
 export function display12(s,i,send,T,now,sound){
  const a=s.rules12,c=s.chaos,p=s.players[i],box=$("chaos12"),flash=$("flash12");
  if(!a||!s.market||s.phase==="over"){box.close();flash.hidden=true;return}
- const busy=s.ask||s.duel||s.rescue||s.election||s.auction||s.deal;
+ const blocked=s.ask||s.duel||s.rescue||s.election||s.auction||s.deal;
+ const busy=s.trust?.window||blocked;
  const phase=[s.tc,s.phase,!!busy].join("/");
  if(phase!==initial||busy)box.close();
  initial=phase;
@@ -37,7 +38,7 @@ export function display12(s,i,send,T,now,sound){
  btn.className="meter12";btn.style.setProperty("--heat",(c?.meter||0)+"%");
  btn.title=stages[level]+" · Buka aturan, efek dan misi";
  btn.disabled=!!busy;
- if(c?.text&&lastNews!==c.last&&!busy&&c.until>now()){
+ if(c?.text&&lastNews!==c.last&&!blocked&&c.until>now()){
    lastNews=c.last;
    flash.replaceChildren();flash.hidden=false;
    add(flash,"small","CHAOS   /   "+rarity12[c.tier]+"   /   RONDE "+c.last);
@@ -47,7 +48,7 @@ export function display12(s,i,send,T,now,sound){
    sound("wow");clearTimeout(timeout);
    timeout=setTimeout(()=>flash.hidden=true,Math.max(0,c.until-now()));
  }
- if(busy||!c?.until||c.until<=now())flash.hidden=true;
+ if(blocked||!c?.until||c.until<=now())flash.hidden=true;
  function show(){
    if(busy)return;
    const scroll=box.open?box.scrollTop:0;

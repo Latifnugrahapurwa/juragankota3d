@@ -30,7 +30,7 @@ export default function hud(c, s) {
     .map(Number)
     .filter((i) => s.owner[i] === who);
   const wealth = c.eco.wealth(s, who);
-  const myTurn = me === s.turn && ["act", "roll"].includes(s.phase);
+  const myTurn = !s.trust?.window && me === s.turn && ["act", "roll"].includes(s.phase);
   const info = el("div", "row", "", root);
   const cash = el("div", "cash", "", info);
   const money = el("b", "", p.money == null ? "🔒 Rahasia" : rp(p.money), cash);

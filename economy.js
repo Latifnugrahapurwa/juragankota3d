@@ -91,6 +91,7 @@ export function rules(T) {
   const wealth = (s, p) =>
     s.players[p].money + (s.players[p].invest?100:0) +
     value(s, p) +
+    (s.trust?.pacts||[]).reduce((sum,x)=>sum+(x.k===5?(x.a===p?100:x.b===p?-110:0):0),0) +
     (s.pacts || [])
       .filter((x) => x.kind === 3 && (x.a === p || x.b === p))
       .reduce((n, x) => n + x.stake, 0) -
@@ -138,6 +139,8 @@ export function rules(T) {
           (!l && p != null && count(s, i, p) === size(i) ? 1.6 : 1) *
           (s.half[i] > s.tc ? 0.5 : 1) *
           rentMul(s.news, t.name) *
+          (s.trust?.effects||[]).reduce((v,x)=>x.b===p&&x.tile===i?
+            Math.min(v,x.k===2?0:x.k===1?.7:x.k===0&&l?.6:1):v,1) *
           factors(s, t, p).rent * ((s.rules12?.rent??100)/100) * (s.mod12?.rent??1) *
           (p!=null&&s.mod12?.target===p ? .5:1) * (t.sector==="Wisata"?(s.mod12?.tour??1):1),
       ),

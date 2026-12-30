@@ -504,3 +504,24 @@ dialog.fair::backdrop{background:#041819a8}
 #flash12[hidden]{display:none}
 #status .meter12:disabled{opacity:.68}
 #actions.lobby10 label{padding:3px 6px;background:#ffffff08;border-radius:10px}
+
+/* XII.1 · Relasi */
+.trustButton,#trust121 .chosen121{background:#f6ce82;color:#192d26;font-weight:800;border:1px solid #d2ac68}
+.trustButton{padding:4px 10px;border-radius:30px}
+#trust121{margin:auto;background:linear-gradient(155deg,#173c37,#0c2025);color:#fff5e6;width:min(480px,94vw);max-height:82dvh;overflow:auto;padding:22px;border:1px solid #b89861;box-shadow:0 22px 60px #0009;border-radius:22px;line-height:1.5}
+#trust121::backdrop{background:#071713ad}
+#trust121 .exit121{float:right;position:sticky;top:0;background:#234b46}
+#trust121 h3,#trust121 h2,#trust121 b{color:#ffcf86}
+#trust121 p,#trust121 h3,#trust121 h2,#trust121 label{margin:10px 0}
+#trust121 label{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+#trust121 select{max-width:100%}
+#trust121 button{margin:3px 3px 3px 0;white-space:normal}
+#trust121 nav{clear:both;display:flex;flex-wrap:wrap;padding-top:14px}
+#trust121 article{border:1px solid #ffffff20;border-radius:14px;padding:14px;background:#ffffff08;margin:12px 0}
+#trust121 small{display:block;color:#c7e1d3}
+#trust121 .risk121{background:#79392f;color:#fff4df}
+.rep121{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:10px 0}
+.rep121 meter{width:110px;height:16px}
+.rep121 small{grid-column:1/-1}
+#status:has(.trustButton){pointer-events:auto;z-index:4;flex-wrap:wrap;justify-content:center}
+@media(max-width:700px){.trustButton{padding:3px 7px;min-height:30px;font-size:11px}#trust121{padding:16px}#trust121 nav button{font-size:12px;padding:7px}}

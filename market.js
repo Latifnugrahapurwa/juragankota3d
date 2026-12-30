@@ -86,7 +86,7 @@ export const round = (s) => 1 + Math.floor(s.tc / s.players.length);
 export function interest(s, i) {
   const n = s.news?.id;
   return clamp(
-    15 +
+    15 + (s.trust?.rep[i]>=80?-2:s.trust?.rep[i]<20?2:0) +
       (s.market?.rate || 0) +
       (policy(s) === 2 ? 4 : 0) +
       (n === "naik" ? 4 : n === "turun" ? -4 : n === "gangguan" ? 3 : 0) -

@@ -1,4 +1,5 @@
 import {settings12} from "./panel12.js";
+import {toggles121,reputation} from "./trust.js";
 import {tones} from "./tongkrongan.js";
 import {shareResults} from "./hangout.js";
 import {rp} from "./money.js";
@@ -69,6 +70,11 @@ export function room(root,s,host,me,send){
     box.value=value;box.onchange=()=>change(box.value);
   }
   settings12(root,s,host,select,send);
+  if(s.flags121){
+    const list=Object.entries(toggles121);
+    if(host)for(const [k,label] of list)select(label,[[0,"Mati"],[1,"Aktif"]],+s.flags121[k],v=>send({type:"settings",flag121:k,on:v==="1"}));
+    else add(root,"small","Trust Issues • "+(list.filter(([k])=>s.flags121[k]).map(x=>x[1]).join(" · ")||"Mati"));
+  }
   if(host){
     const set=x=>send({type:"settings",...x});
     select("Ronde",[[10,"10"],[15,"15"],[30,"30"],[12,"Kilat · 12"],[20,"Reguler · 20"],[35,"Maraton · 35"],[0,"Klasik"],["x","Kustom"]],mode(s.limit)==="Kustom"&&![10,15,30].includes(s.limit)?"x":s.limit,v=>{
@@ -108,6 +114,11 @@ function podium(s,T,me){
     const value=p=>key==="rebound"?p.stats.score-p.stats.low:p.stats[key];
     const max=Math.max(...rows.map(value));
     if(max>0)add(dialog,"p",title+" • "+rows.filter(p=>value(p)===max).map(p=>p.name).join(", "));
+  }
+  if(s.trust){
+    add(dialog,"h3","Rekam jejak · Trust Issues");
+    s.players.forEach((p,i)=>add(dialog,"p",p.name+" · "+reputation(s.trust.rep[i])+" ("+s.trust.rep[i]+") • "+(p.stats.kept||0)+" janji ditepati · "+(p.stats.strikes||0)+" sabotase · "+(p.stats.hunts||0)+" buronan ditaklukkan"));
+    for(const text of s.trust.betrayals)add(dialog,"p",text);
   }
   shareResults(dialog,s,me);
   for(const entry of s.market.history)add(dialog,"small",typeof entry==="string"?entry:"R"+entry.round+" · "+entry.text);

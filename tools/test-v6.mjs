@@ -6,6 +6,7 @@ const imports = Object.assign(
   {},
   await import("../market.js"),
   await import("../chaos.js"),
+  await import("../trust.js"),
   await import("../tongkrongan.js"),
   await import("../arena.js"),
   await import("../contracts.js"),
@@ -23,7 +24,7 @@ const run = new Function(
     game.indexOf("const PROV ="),
     game.indexOf("// ---------- Jaringan"),
   ) +
-    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social,chaos}",
+    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social,chaos,trust,finish10}",
 );
 function start(n = 2, settings={}) {
   timers.length = 0;
@@ -871,10 +872,10 @@ for(let id=0;id<imports.events12.length;id++){
 }
 console.log("V12 profiles, 32 events, cooldown, private offers, sealed bidding OK");
 
-{let rounds=0;const runs=Array(7).fill(0);
+{let rounds=0,responses=0;const runs=Array(7).fill(0);
 for (let trial = 0; trial < 35; trial++) {
   const count=2+trial%7;
-  const { S, TILES, act, missions, eco, closeAuction,chaos } = start(count,{profile:2,limit:20});
+  const { S, TILES, act, missions, eco, closeAuction,chaos,trust,view } = start(count,{profile:2,limit:20});
   let last=-1;
   for (let j = 0; j < 600 && S.phase !== "over"; j++) {
     if(S.chaos.pending&&!S.election){delete S.chaos.pending;chaos.fire()}
@@ -882,6 +883,14 @@ for (let trial = 0; trial < 35; trial++) {
       last=S.chaos.last;
       runs[count-2]++;
       now=S.chaos.until+1;
+    }
+    trust.sync();
+    if(S.trust.window){
+      const w=S.trust.window;
+      responses++;
+      now=w.until+1;
+      timers.at(-1).fn();
+      assert.equal(S.trust.window,undefined);
     }
     rounds++;
     const w = S.turn,
@@ -919,6 +928,9 @@ for (let trial = 0; trial < 35; trial++) {
         n: S.duel.n,
       });
     else if (S.phase === "roll") {
+      const b=S.players.findIndex((p,i)=>i!==w&&!p.out);
+      const k=view(w).trustMine.cards.find(k=>!imports.onLot(k));
+      if(k!=null)send("trust121",{op:"strike",b,k,anon:true});
       const tile = eco.assets(S, w).find((i) => eco.allowed(S, i, w));
       if (tile != null && p.money > 450) send("build", { tile });
       send("roll");
@@ -931,5 +943,140 @@ for (let trial = 0; trial < 35; trial++) {
   }
   assert.equal(S.phase,"over","pertandingan "+trial+" terhenti di "+S.phase);
 }
+assert.ok(responses>0);console.log("Sabotage windows",responses);
 console.log("Chaos",rounds,"steps, events across five games per table size",runs.join(","));
 }
+
+// Trust Issues. Exercise the same host dispatcher and filtered seat snapshots as MQTT.
+function table121(){
+ const g=start(4,{profile:7,limit:20});
+ const cmd=(i,op,args={})=>g.act(i,{type:"trust121",op,...args});
+ return {...g,cmd};
+}
+function pact121(g,k){
+ const {S,cmd,view}=g;
+ S.owner[1]=0;
+ cmd(0,"offer",{b:1,k,tile:1});
+ const {id}=view(1).trustMine.offer;
+ assert.equal(view(2).trustMine.offer,undefined);assert.equal(view(-1).trustMine,undefined);
+ cmd(2,"accept",{id});assert.equal(S.trust.pacts.length,0);
+ cmd(1,"accept",{id});assert.equal(S.trust.pacts.length,1);
+ cmd(1,"accept",{id});assert.equal(S.trust.pacts.length,1);
+ return id;
+}
+for(let k=0;k<6;k++){
+ const g=table121(),{S,trust,cmd}=g;
+ const initial=S.players[0].money,id=pact121(g,k);
+ assert.equal(trust.legacy(0,1),false);
+ if(k===1){assert.ok(trust.free(1,0));assert.ok(!trust.free(1,0))}
+ if(k===2||k===4){
+   const old=S.players[1].money;
+   trust.share(0,1,100);assert.equal(S.players[1].money-old,k===2?25:50);
+   if(k===4)assert.equal(S.level[1],1);
+ }
+ if(k===5){
+   assert.equal(S.players[0].money,initial-100);
+   cmd(0,"break",{id});assert.equal(S.trust.pacts.length,1);
+ }
+ S.tc=8;trust.tick();assert.equal(S.trust.pacts.length,0);
+ if(k===5)assert.equal(S.players[0].money,initial+10);
+ assert.ok(S.trust.rep[1]>50);
+}
+{
+ const g=table121(),id=pact121(g,0);
+ g.cmd(0,"break",{id});g.cmd(0,"break",{id});
+ assert.equal(g.S.trust.betrayals.length,1);assert.equal(g.S.trust.rep[0],30);
+ assert.ok(g.S.players[1].ref);assert.equal(g.S.trust.pacts.length,0);
+}
+{
+ const g=table121();pact121(g,5);
+ g.S.players[1].money=20;g.bankrupt(1);
+ assert.equal(g.S.players[1].money,0);assert.equal(g.S.trust.pacts.length,0);
+}
+{
+ const g=table121();g.S.owner[1]=0;
+ g.cmd(0,"offer",{b:1,k:4,tile:1});
+ const id=g.view(1).trustMine.offer.id;
+ g.S.owner[1]=2;g.cmd(1,"accept",{id});
+ assert.equal(g.S.trust.pacts.length,0);assert.equal(g.S.level[1],undefined);
+}
+function strike121(g,k,b=1,source=0){
+ const {S,cmd,view}=g;
+ // Inject deterministic inventory into the host fixture, not a network action.
+ S.turn=source;S.owner[b+2]=b;S.level[b+2]=1;
+ view(source).trustMine.cards.splice(0,3,k);
+ cmd(source,"strike",{b,k,tile:b+2,anon:true});
+ cmd(source,"strike",{b,k,tile:b+2,anon:true});
+ assert.equal(view(source).trustMine.cards.length,0);
+}
+function response121(g){
+ const {S,trust,act,view,watchTurn}=g;
+ S.tc=4;S.turn=0;trust.sync();watchTurn();
+ const w=S.trust.window;
+ assert.equal(S.clock,null);assert.equal(w.until-w.start,8000);
+ act(0,{type:"roll"});assert.equal(S.phase,"roll");
+ assert.equal(view(-1).trustMine,undefined);
+ assert.equal(view(2).trustMine.hits.length,0);
+ now=w.start;
+ const fn=timers.at(-1).fn;
+ return ()=>{now=w.until+1;fn();assert.equal(S.trust.window,undefined);watchTurn();assert.ok(S.clock)};
+}
+for(let k=0;k<10;k++){
+ const g=table121(),{S,view,cmd,trust,eco}=g;
+ strike121(g,k);
+ const end=response121(g),hits=view(1).trustMine.hits;
+ assert.equal(hits.length,1);
+ const anon=[0,1,2,3,4,6,7].includes(k);
+ assert.equal(hits[0].source,anon?null:0);
+ cmd(2,"reply",{id:hits[0].id,k:-1});assert.equal(view(1).trustMine.hits[0].answer,undefined);
+ const cash=S.players[1].money,rent=eco.rent(S,3);end();
+ if(k<3)assert.ok(eco.rent(S,3)<rent);
+ if(k===3)assert.equal(S.trust.rep[1],38);
+ if(k===4)assert.ok(view(0).trustMine.notes[0].includes("Intel"));
+ if(k===5)assert.equal(S.players[1].money,cash-60);
+ if(k===6||k===8){assert.ok(trust.step(1)[k]);assert.ok(!trust.step(1)[k])}
+ if(k===7)assert.ok(S.noBuild[3]>S.tc);
+ if(anon){
+   assert.equal(S.trust.rep[0],50);assert.ok(!S.trust.history[0].includes("P0"));
+   view(1).trustMine.defense.splice(0,2,1);cmd(1,"investigate");
+   assert.equal(S.trust.rep[0],45);assert.ok(S.trust.history[0].includes("P0"));
+ }
+ S.tc=8;trust.advance();if(k===9)assert.equal(S.players[1].money,cash-85);
+}
+for(let k=0;k<6;k++){
+ const g=table121(),{cmd,S,view}=g;
+ strike121(g,k===4?2:k===3?5:3);
+ const end=response121(g);
+ const id=view(1).trustMine.hits[0].id;
+ view(1).trustMine.defense.splice(0,2,k);
+ cmd(1,"reply",{k,id});cmd(1,"reply",{k:-1,id});
+ assert.equal(view(1).trustMine.hits[0].answer,k);
+ const before=S.players[1].money;end();
+ if(k===0)assert.equal(S.trust.rep[1],50);
+ if(k===1)assert.equal(S.trust.rep[0],45);
+ if(k===2)assert.equal(S.trust.rep[0],38);
+ if(k===3)assert.equal(S.players[1].money,before-30);
+ if(k===4)assert.equal(S.trust.effects.length,0);
+ if(k===5)assert.equal(S.trust.rep[1],53);
+}
+{
+ const g=table121();g.view(1).trustMine.defense.splice(0,2,0);
+ g.cmd(1,"auto",{k:0});strike121(g,3);strike121(g,3,1,2);
+ const finish=response121(g);assert.equal(g.view(1).trustMine.hits.length,2);
+ finish();assert.equal(g.S.trust.rep[1],38);
+}
+{
+ const g=table121();pact121(g,3);strike121(g,3,1,2);response121(g)();
+ assert.equal(g.S.trust.rep[1],50);assert.equal(g.S.trust.rep[0],54);
+}
+{
+ const {S,trust}=table121();S.tc=8;S.players[0].stats.streak=5;
+ trust.advance();assert.equal(S.trust.bounty.i,0);
+ const before=S.players[1].money;
+ trust.duel(1,0);trust.duel(1,0);
+ assert.equal(S.players[1].money,before+150);
+ S.tc=16;trust.advance();const cash=S.players[0].money;
+ S.tc=24;trust.advance();assert.equal(S.players[0].money,cash+60);
+}
+assert.equal(start(2).S.trust,undefined);
+console.log("V12.1 six agreements, betrayal, ten attacks, six responses, private views, timers and bounty OK");
