@@ -1,3 +1,4 @@
+import {sound} from "./ambience.js";
 // Animasi presentasi saja: membaca perubahan state, tidak pernah mengubahnya.
 import * as THREE from 'three';
 
@@ -62,10 +63,12 @@ export default function createAnim({ scene, tween:run, mode, xz, houses, marks, 
     const down = [...new Set([...Object.keys(prev.level).filter(i => (s.level[i] || 0) < prev.level[i]),
       ...Object.keys(prev.owner).filter(i => s.owner[i] === undefined)])];
     if (!sold.length && !up.length && !down.length) return;
+    const premium=sold.some(i=>s.lots?.[i]?.price>=275),tower=up.some(i=>s.level[i]===4);
+    if(up.length)sound("build");else if(sold.length)sound("deed");
     setFocus(tilePos(sold[0] ?? up[0] ?? down[0])); // zoom ke petak, lalu kembali ke seluruh papan
-    await tween(1250,()=>{});
-    await Promise.all([...sold.map(i => bought(i, s.owner[i])), ...up.map(built), ...down.map(i => burst(tilePos(i), '#6b6b6b', 30, 1.4))]);
-    await tween(1150,()=>{});
+    await tween(tower?1200:premium?950:150,()=>{});
+    await Promise.all([...sold.map(i => bought(i, s.owner[i])), ...up.map(built), ...down.slice(0,scene.userData.low?1:4).map(i => burst(tilePos(i), '#6b6b6b', 30, 1.4))]);
+    await tween(tower?1150:premium?900:150,()=>{});
     setFocus(null);
   }
   function float(pos, text, color) {

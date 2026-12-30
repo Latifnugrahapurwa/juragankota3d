@@ -684,3 +684,12 @@ dialog.fair::backdrop{background:#041819a8}
 .roster1251 .p{padding-block:10px}
 #book1251 .mini{padding:12px;margin:10px 0}
 @media(max-width:1119px){.playing1251 #chatlog{max-height:90px}}
+
+/* XII.5.2 · Motion Pictures */
+#menu #lens1252{display:block;width:100%;margin-top:5px}
+#menu #mix1252{min-width:0;border:1px solid var(--goldline);border-radius:12px;padding:9px}
+#mix1252 legend{color:var(--gold);font-size:13px}
+#mix1252 label{display:grid;grid-template-columns:1fr 1fr;align-items:center;font-size:12px;gap:4px}
+#mix1252 input{width:100%;padding:0;accent-color:#edc87a;min-height:36px}
+#menu:has(#lens1252) > div{width:min(268px,91vw);max-height:calc(100dvh - 100px)}
+#scene124 small+small{padding-top:5px;color:#9fdfca}

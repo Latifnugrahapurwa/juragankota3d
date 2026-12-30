@@ -1,3 +1,4 @@
+import {plan,shots} from "./motion.js";
 import * as T from "three";
 import {cast,moments} from "./cast.js";
 import {cue,snapshot} from "./chars.js";
@@ -7,7 +8,7 @@ const scripts={
  champion:["Pesta juara",1],return:["Bangkit lagi!",1],out:["Lampu terakhir",7],
  break:["Janji dilanggar",4,2],tower:["Landmark diresmikan",1],chaos:["Kota berguncang",2],
  duel:["Siap beradu",9,9],trade:["Sepakat!",8,8],premium:["Sertifikat baru",5],
- win:["Menang duel",1,2],rent:["Sewa masuk",3],angry:["Kena sabotase",4]
+ windfall:["Sewa besar",3],win:["Menang duel",1,2],rent:["Sewa masuk",3],angry:["Kena sabotase",4]
 };
 export function direction(scene,tokens,mode,xz,plaza,anim){
  const light=new T.PointLight(0xffce70,0,9),pos=new T.Vector3();
@@ -28,8 +29,10 @@ export function direction(scene,tokens,mode,xz,plaza,anim){
  }
  function react(old,s,paid){
    if(!old||s.phase==="lobby"){clear();return}
-   const events=moments(old,s);
-   const ms=mode()===0?3200:1800;
+   const events=plan(moments(old,s),paid,mode()!==0);
+   const ms=events[0]?.ms??(paid.some(v=>Math.abs(v)>=250)?2200:1000);
+   if(event&&s.phase!=="over"&&["duel","trade"].includes(event)&&old.tc!==s.tc)clear();
+   if(!old.rescue&&s.rescue)clear();
    paid.forEach((v,i)=>{if(v)cue(tokens[i],v>0?5:2,ms)});
    for(const {kind,i,j} of events.slice().reverse()){
      const [,a,b]=scripts[kind];cue(tokens[i],a,ms);if(b)cue(tokens[j],b,ms);
@@ -37,8 +40,9 @@ export function direction(scene,tokens,mode,xz,plaza,anim){
    if(!events.length)return;
    const {kind,i,j,tile}=events[0],p=s.players[i],q=s.players[j];
    if(!p||document.hidden)return;
+   if(event&&shots[event][0]>events[0].rank&&performance.now()-start<duration*.75)return;
    if(kind==="return"||kind==="break")sound(kind);
-   if(mode()>=2||kind==="rent"||kind==="angry")return;
+   if(mode()>=2||kind==="rent"||kind==="angry"||s.rescue)return;
    clear();
    const [title,a,b]=scripts[kind];
    if(!scene.userData.low&&kind!=="chaos")portrait(p,a);
@@ -46,9 +50,15 @@ export function direction(scene,tokens,mode,xz,plaza,anim){
    label.textContent=title;
    line.textContent=kind==="champion"?s.log:kind==="chaos"?s.chaos.text.split(" • ")[0]:
      q?p.name+" · "+q.name:p.name+(s.tone&&a===1?" — “"+cast[p.shape][3]+"”":"");
-   label.append(line);banner.append(label);
+   label.append(line);
+   if(events.length>1){
+     const sub=document.createElement("small");
+     sub.textContent=events.slice(1,3).map(x=>scripts[x.kind][0]).join(" · ");
+     label.append(sub);
+   }
+   banner.append(label);
    if(q&&b&&!scene.userData.low)portrait(q,b);
-   banner.hidden=false;
+   banner.style.opacity="0";banner.hidden=false;
    if(banner.showPopover)banner.showPopover();
    timer=setTimeout(clear,ms);
    event=kind;start=performance.now();duration=ms;
@@ -68,7 +78,8 @@ export function direction(scene,tokens,mode,xz,plaza,anim){
    if(mode()>=2){clear();return null}
    const k=Math.min(1,Math.max(0,(t-start)/duration)),f=Math.sin(Math.PI*k);
    light.intensity=event==="out"||event==="chaos"?0:42*f;
-   return {dim:event==="out"?1-.88*f:1,wide:event==="chaos"?f:0,
+   banner.style.opacity=String(Math.min(1,k*10,(1-k)*7));
+   return {rank:shots[event][0],dim:event==="out"?1-.88*f:1,wide:event==="chaos"?f:0,
      target:mode()===0&&event!=="chaos"?pos:null};
  }
  return {react,frame,clear};

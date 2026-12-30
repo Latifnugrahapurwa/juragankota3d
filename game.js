@@ -1,3 +1,5 @@
+import {rollTime,cameraIntent,blockedView} from "./motion.js";
+import {soundscape} from "./ambience.js";
 import {cleanHUD} from "./clean.js";
 import {receipt} from "./receipt.js";
 import {sampleLink,bufferFor,quality,readyClock,keepSeat,allowAction,recordMiss,canPlay} from "./fairplay.js";
@@ -746,7 +748,7 @@ function roll() {
   if (p.jail) {
     if (d[0] !== d[1] && --p.jail > 0) {
       S.ev = { n: ++S.n, d, p: i, steps: 0, from: p.pos,pace:S.pace||1 };
-      if(S.grace)S.landing=Date.now()+5400/S.ev.pace;
+      if(S.grace)S.landing=Date.now()+rollTime(0)/S.ev.pace;
       S.log = `${p.name} masih di penjara.`;
       return nextTurn();
     }
@@ -760,7 +762,7 @@ function roll() {
   S.ev = { n: ++S.n, d, p: i, steps: sum, from,dir };
   if(S.grace){
     S.ev.pace=S.pace||1;
-    S.landing=Date.now()+Math.ceil((6600+490*sum+(crosses?3000:0))/S.ev.pace);
+    S.landing=Date.now()+Math.ceil(rollTime(sum,crosses)/S.ev.pace);
   }
   S.log = "";
   for (let k = 1; k <= sum; k++) {
@@ -1740,6 +1742,7 @@ const draw3d = (t, active) => {
   const dt = reduced ? 0 : t;
   updateCollection(dt, camera);
   const env=condition(painted,hour);
+  soundscape(painted,env,hostNow());
   street(env,scene.userData.low);
   town.draw(hour,scene.userData.low,shot?.dim??1);
   tokens.forEach((g,i)=>tickActor(g,t,camera.position.distanceToSquared(g.position),scene.userData.low,reduced,i===painted?.turn,g.userData.struggling));
@@ -1838,6 +1841,7 @@ const spot = (pos, p) => {
     z + 0.1 + Math.floor(p / 4) * 0.5,
   );
 };
+let towers1252=[];
 const town=districts(scene,TILES,xz,houses,marks);
 function syncScene(s) {
   function removeToken(g){scene.remove(g);disposeFigure(g)}
@@ -1858,10 +1862,12 @@ function syncScene(s) {
     tokens[p].position.copy(spot(pl.pos, p));
   });
   town.sync(s,PC);
+  towers1252=Object.keys(houses).filter(i=>s.level[i]>=2).map(i=>[...xz(+i),s.level[i]]);
   guide11.sync(s);
 }
 
 // ---------- Animasi & kamera sinematik ----------
+let propertyFocus=null;
 let focus = null,
   cinematic = true,
   speed = 1;
@@ -1924,8 +1930,8 @@ async function animate(ev) {
   sound("shake");
   focus = new THREE.Vector3(0, 2, 4.5);
   dice.forEach((d) => (d.visible = true));
-  await pause(650);
-  await tween(1850, (k) =>
+  await pause(300);
+  await tween(1650, (k) =>
     dice.forEach((d, j) => {
       const [rx, ry, rz] = ROT[ev.d[j] - 1],
         spin = (1 - k) ** 2 * 14;
@@ -1935,28 +1941,30 @@ async function animate(ev) {
   );
   $("actions").textContent =
     "Dadu " + ev.d.join(" + ") + " · " + ev.steps + " langkah";
-  await pause(1500);
+  await pause(750);
   const tk = tokens[ev.p];
   if (ev.steps) {
     focus = tk.position;
-    await pause(1100);
+    await pause(400);
   }
   for (let n = 1; n <= ev.steps; n++) {
     const a = spot((ev.from + (ev.dir||1)*(n-1)+N) % N, ev.p),
       b = spot((ev.from + (ev.dir||1)*n+N) % N, ev.p);
     focus = tk.position;
-    await tween(490, (k) => {
-      tk.position.lerpVectors(a, b, k);
-      tk.position.y += Math.sin(k * Math.PI) * 0.82;
+    await tween(320, (k) => {
+      tk.position.lerpVectors(a,b,k*k*(3-2*k));
+      tk.position.y+=4*k*(1-k)*.55;
+      tk.rotation.z=Math.sin(k*Math.PI)*.13*(n%2?1:-1);
     });
+    if(!reduced&&!skip125())sound("step");
     if (ev.salary && (ev.from + (ev.dir||1)*n+N) % N === 0) {
       banner(`💰 Gajian! +${ev.salary}`);
       await coins(-1, ev.p);
-      await tween(900, () => {});
+      await tween(230, () => {});
     }
   }
   if (ev.steps) anim.wave(tk.position.clone(), PC[ev.p], 1.8);
-  await pause(1400);
+  await pause(600);
   dice.forEach((d) => (d.visible = false));
   focus = null;
 }
@@ -2091,6 +2099,23 @@ $("back").onclick = () => {
 const clock = new THREE.Clock(),
   look = new THREE.Vector3(),
   want = new THREE.Vector3();
+const lens=$("lens1252"),center1252=new THREE.Vector3(0,0,2.8);
+let lensMode="smart",pinUntil=0,held=null,lastCut=-Infinity;
+function chooseLens(value,save=true){
+  lens.value=value;if(!lens.value)lens.value="smart";
+  lensMode=lens.value;cinematic=lensMode!=="free";
+  orbit.enabled=!cinematic;orbit.target.copy(look);pinUntil=0;held=null;
+  $("cam").textContent="Kamera · "+lens.selectedOptions[0].textContent;
+  if(save)try{localStorage.setItem("jk-lens1252",lensMode)}catch{}
+}
+lens.onchange=()=>chooseLens(lens.value);
+$("board1252").onclick=()=>{chooseLens("board");$("menu").open=false};
+$("mine1252").onclick=()=>{
+  chooseLens("smart");pinUntil=performance.now()+5200;$("menu").open=false;
+};
+function lensPanel(){
+  $("menu").open=true;lens.focus();lens.scrollIntoView({block:"nearest"});
+}
 let lastLobbyFrame = -Infinity;
 renderer.setAnimationLoop((t) => {
   shot=director?.frame(t);
@@ -2113,19 +2138,36 @@ renderer.setAnimationLoop((t) => {
           : null,
       )
     );
-  const target124=mode124()<2&&(shot?.target||focus);
-  if (target124)
-    want.set(target124.x * 1.1, target124.y + 11, target124.z * 1.1 + 10);
+  const turn=painted?.turn??S.turn;
+  const actor=tokens[turn]?.visible?tokens[turn].position:null;
+  const quiet=reduced||mode124()>=2;
+  let aim=cameraIntent(lensMode,shot,focus||propertyFocus,actor,quiet);
+  if(t<pinUntil)aim=tokens[me]?.visible?tokens[me].position:actor;
+  if(lensMode==="smart"&&aim&&t>=pinUntil){
+    if(!held||t-lastCut>1500||shot?.rank===5){
+      if(!held||held.distanceToSquared(aim)>.05)lastCut=t;
+      held=aim.clone();
+    }
+    aim=held;
+  }
+  if(!aim)held=null;
+  if(lensMode==="smart"&&aim&&focus&&dice[0]?.visible&&t>=pinUntil)aim=null;
+  const target124=aim;
+  const zoom=(lensMode==="watch"?1.75:lensMode==="follow"?.87:1)*Math.max(1,Math.min(1.65,.82/camera.aspect));
+  if(target124){
+    const high=blockedView(target124,towers1252);
+    want.set(target124.x,target124.y+(high?17:15)*zoom,target124.z+(high?2:8)*zoom);
+  }
   else {
-    const a = reduced ? 0 : Math.sin(t / 11000) * 0.09,
-      d = 51 * (1+.16*(shot?.wide||0)) * Math.min(2.3, Math.max(1, 1.5 / camera.aspect));
+    const a=quiet||lensMode!=="film"?0:Math.sin(t/15000)*.045,
+      d = 51 * (1+.16*(quiet||lensMode==="board"?0:shot?.wide||0)) * Math.min(2.3, Math.max(1, 1.5 / camera.aspect));
     want.set(Math.sin(a) * d * 0.55, d * 0.83, Math.cos(a) * d * 0.55);
   }
   const dt = Math.min(0.05, clock.getDelta());
-  camera.position.lerp(want, 1 - Math.exp(-1.55 * speed * dt));
+  camera.position.lerp(want,reduced?1:1-Math.exp(-2.65*dt));
   look.lerp(
-    target124 || new THREE.Vector3(0, 0, 2.8),
-    1 - Math.exp(-2.25 * speed * dt),
+    target124 || center1252,
+    reduced?1:1-Math.exp(-3.2*dt),
   );
   camera.lookAt(look);
   draw3d(
@@ -2135,14 +2177,7 @@ renderer.setAnimationLoop((t) => {
       : null,
   );
 });
-$("cam").onclick = () => {
-  cinematic = !cinematic;
-  orbit.enabled = !cinematic;
-  orbit.target.copy(look);
-  $("cam").textContent =
-    "Kamera: " + (cinematic ? "sinematik" : "bebas (geser)");
-};
-
+$("cam").onclick=lensPanel;
 // ---------- Antarmuka ----------
 const anim = createAnim({
   mode:mode124,
@@ -2154,7 +2189,7 @@ const anim = createAnim({
   invalidate:town.invalidate,
   PC,
   setFocus: (v) => {
-    focus = v;
+    propertyFocus=v;
   },
 });
 director=direction(scene,tokens,mode124,xz,2*SIDE,anim);
@@ -2178,14 +2213,14 @@ let queue = Promise.resolve(),
 const anchor = (i) =>
   i < 0 ? new THREE.Vector3(0, 1, 0) : tokens[i].position.clone().setY(1.4);
 const coinGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.08, 20);
-function coins(a, b) {
+function coins(a, b,large=false) {
   if(mode124()>=2)return Promise.resolve();
   const from = anchor(a),
     to = anchor(b);
   return Promise.all(
     [0, 1, 2, 3, 4].map((n) => {
       const c = mesh(coinGeo, "#f2b134");
-      return tween((1450 + n * 155)*(mode124()===1?.62:1), (k) => {
+      return tween(((large?1700:670)+n*(large?110:75))*(mode124()===1?.62:1), (k) => {
         c.position.lerpVectors(from, to, k);
         c.position.y += Math.sin(k * Math.PI) * 3;
         c.rotation.x = k * 12;
@@ -2226,6 +2261,10 @@ function receive(state) {
       if(release>performance.now())await new Promise(done=>setTimeout(done,release-performance.now()));
       if(epoch!==epoch125||skip125()||s.serial!==latest125)return;
       chat(s.chat,send,club.muted);
+      if(first){
+        let saved="smart";try{saved=localStorage.getItem("jk-lens1252")||saved}catch{}
+        chooseLens(saved,false);
+      }
       document.body.classList.remove("home");
       camera.clearViewOffset();
       $("lobby").hidden = true;
@@ -2251,7 +2290,7 @@ function receive(state) {
             `${s.players[s.ev.p].name} melempar dadu...`;
           const pace=s.ev.pace||1;
           const left=Math.max(1,s.landing-hostNow());
-          const normal=(6600+490*s.ev.steps+(s.ev.salary?3000:0))/pace;
+          const normal=rollTime(s.ev.steps,!!s.ev.salary)/pace;
           sharedSpeed=pace*Math.min(2,Math.max(1,normal/left));
           try{await animate(s.ev)}finally{sharedSpeed=0}
           const remaining=base+s.landing-performance.now();
@@ -2272,7 +2311,7 @@ function receive(state) {
         deck.querySelector("b").textContent =
           "Mengocok kartu " + ["Nasib", "Siasat"][s.ask.deck];
         deck.hidden = false;
-        await pause(2100);
+        await pause(1750);
         deck.hidden = true;
       }
       if(skip125()||epoch!==epoch125)return;
@@ -2282,7 +2321,12 @@ function receive(state) {
         i === s.ev?.p && s.ev.n !== paidEv ? v - (s.ev.salary || 0) : v,
       );
       const urgent=s.resync125||timed||s.party||s.trust?.window;
-      if(!first&&!s.resync125)director.react(prevState,s,paid);
+      if(s.resync125)director.clear();
+      else if(!first){
+        if(s.auction?.n&&prevState?.auction?.n!==s.auction.n)sound("gavel");
+        if(prevState?.auction&&!s.auction)sound("register");
+        director.react(prevState,s,paid);
+      }
       paidEv = s.ev?.n;
       const lose = paid.flatMap((v, i) => (v < 0 ? [i] : [])),
         gain = paid.flatMap((v, i) => (v > 0 ? [i] : []));
@@ -2316,7 +2360,7 @@ function receive(state) {
         if(!urgent&&!s.clock)await anim.changes(prevState, s);
         else if(!urgent&&s.clock){
           const prev=prevState;
-          if(lose.length||gain.length)void coins(lose[0]??-1,gain[0]??-1);
+          if(lose.length||gain.length)void coins(lose[0]??-1,gain[0]??-1,paid.some(v=>Math.abs(v)>=250));
           if(!visualBusy125){
             visualBusy125=true;
             anim.changes(prev,s).finally(()=>visualBusy125=false);

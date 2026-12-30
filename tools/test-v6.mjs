@@ -6,6 +6,7 @@ const imports = Object.assign(
   {},
   await import("../market.js"),
   await import("../fairplay.js"),
+  await import("../motion.js"),
   await import("../chaos.js"),
   await import("../trust.js"),
   await import("../party.js"),

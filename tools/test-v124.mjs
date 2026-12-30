@@ -26,7 +26,7 @@ for(const [kind,expected,text] of [["trade","trade","Adi dan Ali sepakat berdaga
 // Lightweight scene graph double, no GPU required.
 class Node{
  children=[];userData={};visible=true;
- vector(){return {set(x,y,z){assert.ok([x,y,z].every(Number.isFinite));Object.assign(this,{x,y,z})},setScalar(){}}}
+ vector(){return {x:0,y:0,z:0,set(x,y,z){assert.ok([x,y,z].every(Number.isFinite));Object.assign(this,{x,y,z})},setScalar(){}}}
  position=this.vector();rotation=this.vector();scale=this.vector();
  add(...nodes){this.children.push(...nodes)}
  traverse(f){f(this);this.children.forEach(c=>c.traverse(f))}
@@ -50,6 +50,7 @@ cast.forEach((_,id)=>{
  });
  rig.tickActor(g,0,2500,true,false,false,false);assert.equal(a.detail.visible,false);
  rig.cue(g,1,3000);rig.tickActor(g,performance.now(),2500,true,false,false,false);assert.ok(a.detail.visible);
+ a.until=0;a.next=0;rig.tickActor(g,((21-(id*3)%21)+1)*1000,1,false,false,false,false);assert.equal(a.prop.visible,id>=8&&id!==13);
  rig.disposeFigure(g);assert.equal(g.children.length,0);
 });
 console.log("V12.4 · 13 event cases and 180 pose combinations OK (mock scene)");

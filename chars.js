@@ -177,6 +177,29 @@ export function figure(_,unused,root,id,color){
    for(let j=-4;j<=4;j++)o(gold,j*.031,.161+j*j*.006,.173,.013);
    o(gold,0,.126,.174,.058,.062,.014);box(ink,0,.128,.193,.037,.037,.011,.785);break;
  }
+ // Properti kecil untuk gerak khas, satu mesh tambahan saat dipakai.
+ const prop=pivot(arm[1],0,-.21,.11);node=prop;
+ if(id===8){
+   build(new T.CylinderGeometry(.058,.04,.108,16),ivory,0,0,.043,Math.PI/2);
+   build(new T.CylinderGeometry(.051,.051,.008,16),"#753c19",0,0,.097,Math.PI/2);
+   build(new T.TorusGeometry(.03,.009,6,14),gold,.06,0,.05,Math.PI/2);
+ }else if(id===9||id===11){
+   box(ink,0,0,.076,.246,.025,.219);box("#9de1d6",0,.016,.076,.209,.006,.18);
+   if(id===11)box("#47505a",0,-.086,-.021,.246,.17,.014);
+   else rod(gold,.08,.027,.058,.007,.18,.22);
+ }else if(id===12){
+   build(new T.TorusGeometry(.058,.008,6,16),gold,0,0,.06);
+   for(let j=-1;j<=1;j++){rod(gold,j*.028,-.086,.06,.009,.104,j*.2);box(gold,j*.028,-.127,.06,.035,.014,.014)}
+ }else if(id===14){
+   build(new T.CylinderGeometry(.101,.052,.077,16),"#b24f40",0,0,.06,Math.PI/2);
+   for(let j=-2;j<=2;j++)build(new T.TorusGeometry(.053,.007,5,14),"#ffda7e",.008*j,0,.103+.003*j);
+ }else if(id===15){
+   for(let j=-2;j<=2;j++)box(j%2?"#86c596":"#f3cd78",j*.032,0,.063,.092,.007,.174,.17*j);
+ }else if([10,16,17].includes(id)){
+   box(ink,0,0,.05,.108,.023,.189);
+   for(let j=-2;j<=2;j++)box(id===17?"#ff7363":"#66ddba",j*.018,.013,.045,.012,.004,.086-.023*j);
+ }
+ prop.visible=false;
  node=far;
  build(new T.CylinderGeometry(.3,.35,.13,12),color,0,.08,0);
  build(new T.CylinderGeometry(.14,.235,.405,12),color,0,.377,0);
@@ -190,7 +213,7 @@ export function figure(_,unused,root,id,color){
    bin.forEach(a=>a.dispose());
  }
  root.scale.setScalar(1.1);far.visible=false;
- root.userData.actor={id,detail,far,body,head,arm,legs,expression,brows,mouth,cash,phone,action:0,until:0,started:0};
+ root.userData.actor={id,detail,far,body,head,arm,legs,expression,brows,mouth,cash,phone,prop,action:0,until:0,started:0};
  poseActor(root,0,0);
 }
 
@@ -220,11 +243,38 @@ export function tickActor(root,t,d2,low,still,active,struggling){
  const a=root.userData.actor;if(!a||!root.visible)return;
  if(t<a.next)return;
  a.next=t+(low?83:42);
- const acting=t<a.until,near=active||acting||d2<(low?484:1296);
+ const acting=t<a.until;
+ const idle=!still&&!active&&!acting&&!struggling&&(t/1000+a.id*3)%21<3.6;
+ const near=active||acting||d2<(low?484:1296)||(!low&&idle);
  a.detail.visible=near;a.far.visible=!near;
  if(!near)return;
  const time=t/1000;
- poseActor(root,acting?a.action:struggling?7:!still&&!active&&(time+a.id*3)%19<3?6:0,still?1:time,still?0:1);
+ const joints=[a.body.rotation,a.head.rotation,a.arm[0].rotation,a.arm[1].rotation,a.legs.rotation];
+ const prev=joints.map(v=>[v.x||0,v.y||0,v.z||0]),height=a.body.position.y;
+ poseActor(root,acting?a.action:struggling?7:idle&&a.id<8?6:0,still?1:time,still?0:1);
+ a.prop.visible=idle&&a.id>=8&&a.id!==13;
+ if(idle&&a.id>=8){
+   const w=Math.sin(time*cast[a.id][4]*4),left=a.arm[0].rotation,right=a.arm[1].rotation;
+   a.head.rotation.x=.22;
+   right.set(-1.34,0,-.36);
+   switch(a.id){
+     case 8:right.x=-1.76+.19*w;a.head.rotation.x=.1*w;break;
+     case 9:left.set(-1.4,.18*w,.48);break;
+     case 10:a.head.rotation.y=.31+.09*w;break;
+     case 11:left.set(-1.15+.12*w,0,.45);break;
+     case 12:right.z=.3*w;a.head.rotation.z=-.12*w;break;
+     case 13:right.set(-.48,0,2.88+.14*w);a.head.rotation.x=-.07;break;
+     case 14:left.set(-1.52+.4*w,0,.28);a.head.rotation.x=.27+.12*w;break;
+     case 15:right.set(-1.66,.55*w,.43);break;
+     case 16:right.set(-2.15,.42,.53);a.head.rotation.set(-.18,.48,.16*w);break;
+     case 17:left.set(-.7,0,2.65);a.head.rotation.y=.22*w;break;
+   }
+ }
+ // Amortisasi gerakan sendi dengan waktu nyata, independen dari FPS.
+ const blend=still?1:1-Math.exp(-Math.min(120,t-(a.lastFrame??t-100))/115);
+ a.lastFrame=t;
+ joints.forEach((v,j)=>{const [x,y,z]=prev[j];v.set(x+(v.x-x)*blend,y+(v.y-y)*blend,z+(v.z-z)*blend)});
+ a.body.position.y=height+(a.body.position.y-height)*blend;
 }
 export let snapshot=()=>null;
 export function portrait(renderer,env){

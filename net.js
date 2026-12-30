@@ -8,7 +8,7 @@ export default class Peer {
     this.isHost = !!id;
     this.id = id || 'c' + Math.random().toString(36).slice(2, 10);
     this.conns = {};
-    const base = 'jk3d-v1250/' + this.id;
+    const base = 'jk3d-v1252/' + this.id;
     if (this.isHost) this.start(base + '/h', base + '/all', { t: 'bye' });
     else setTimeout(() => this.emit('open'), 0);
   }
@@ -27,7 +27,7 @@ export default class Peer {
   stop(){globalThis.removeEventListener?.("pagehide",this.hide);clearTimeout(this.timer);this.link=null;this.mq?.end(true)}
   drop() { const k = this.link; this.link = null; clearTimeout(this.timer); k?.emit('close'); }
   connect(hostId) {
-    const base = 'jk3d-v1250/' + hostId, me = this.id;
+    const base = 'jk3d-v1252/' + hostId, me = this.id;
     this.link = this.conn(d => this.pub(base + '/h', { t: 'd', from: me, d }));
     this.ready = () => this.pub(base + '/h', { t: 'join', from: me });
     this.start(`${base}/c/${me}`, base + '/h', { t: 'bye', from: me }, base + '/all');
@@ -43,8 +43,8 @@ export default class Peer {
     }
     let k = this.conns[m.from];
     if (m.t === 'join') {
-      if(k){this.pub(`jk3d-v1250/${this.id}/c/${m.from}`,{t:"ok"});return}
-      const to = `jk3d-v1250/${this.id}/c/${m.from}`;
+      if(k){this.pub(`jk3d-v1252/${this.id}/c/${m.from}`,{t:"ok"});return}
+      const to = `jk3d-v1252/${this.id}/c/${m.from}`;
       k = this.conns[m.from] = this.conn(d => this.pub(to, { t: 'd', d }));
       k.release=()=>{if(this.conns[m.from]===k)delete this.conns[m.from]};
       this.emit('connection', k);

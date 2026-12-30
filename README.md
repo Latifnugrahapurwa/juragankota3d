@@ -1,6 +1,22 @@
-# Juragan Kota 3D · V12.5.1 Clean & Clear
+# Juragan Kota 3D · V12.5.2 Motion Pictures
 
-Ekstrak isi patch di direktori V12.5.0 yang berisi index.html. Timpa berkas bernama sama, pertahankan aset lama, deploy ulang dan muat ulang semua perangkat sebelum membuat ruangan baru. Protokol jaringan tetap kompatibel dengan V12.5.0.
+Ekstrak isi ZIP di folder V12.5.1 yang berisi index.html. Timpa file bernama sama dan pertahankan aset lama termasuk assets/bangkit.mp3. Deploy ulang dan muat ulang semua perangkat. Buat ruangan baru karena jadwal lemparan berubah dan kanal MQTT kini memakai jk3d-v1252.
+
+## Kamera
+
+Buka Pengaturan atau pilih Kamera dari Menu. Cerdas mempertahankan orientasi papan dan menyorot peristiwa penting. Seluruh papan menjaga sudut tetap. Ikuti pion aktif mengikuti giliran dari dekat. Sinematik juga mengikuti dadu dan pembangunan. Bebas menyerahkan kendali kepada pemain. Penonton mengikuti pertandingan dari jarak lebih jauh. Cari pion saya memberi sorotan 5,2 detik lalu kembali ke Cerdas. Pilihan disimpan per perangkat. Minimal dan Gerakan terbatas mematikan sorotan otomatis.
+
+## Animasi
+
+Tempo Santai menggunakan lemparan 1,65 detik dan gerak 0,32 detik per petak. Tujuh langkah tanpa gaji dijadwalkan 5,94 detik termasuk jeda baca. Perangkat yang terlambat dapat mempercepat presentasi. Adegan bersamaan diurutkan menurut prioritas dan durasi. Sorotan kemenangan berlangsung 8,2 detik dalam mode Penuh. Sepuluh karakter modern memiliki gerak santai khas saat menunggu. Kualitas rendah membatasi detail pion jauh.
+
+## Audio
+
+Ketuk layar untuk memulai suara. Atur volume utama serta musik, lingkungan, efek dan notifikasi. Dua berkas lokal score1252.mp3 dan fx1252.mp3 berisi potongan musik instrumental dan suasana orisinal. Tujuh tema 12 detik diulang sesuai fase dengan transisi volume. Musik bangkit V12.4 tetap dipakai. Jika suara tidak dimuat, periksa kedua berkas di assets dan izin audio browser. Waktu pertandingan tetap berjalan.
+
+## Pengujian V12.5.2
+
+Jalankan node tools/test-motion1252.mjs, node tools/test-v124.mjs, node tools/test-v6.mjs, node tools/test-network125.mjs dan node tools/test-clean1251.mjs dengan Node.js 24. Simulasi tidak mengukur FPS, pengalaman kamera, atau sinkronisasi lewat jaringan fisik. Uji putaran bergaji pada dua perangkat dengan mode kamera berbeda, pergantian tab, suara bisu, kontrol bebas, dan pengurangan gerakan sistem.
 
 ## Panel permainan
 
