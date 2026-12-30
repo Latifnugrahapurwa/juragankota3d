@@ -1,6 +1,20 @@
-# Juragan Kota 3D · V6
+# Juragan Kota 3D · V7
 
 Game dagang properti 3D, 2-8 pemain beda perangkat, plus penonton.
+
+## Memasang pembaruan V7
+
+Ekstrak isi ZIP pembaruan di direktori sumber V6 yang berisi index.html. Timpa file bernama sama dan pertahankan seluruh file lainnya, termasuk assets/. Jangan gabungkan ruangan V6 dan V7. Mulai ulang sesi dan muat ulang halaman di seluruh perangkat.
+
+## Kartu dan perdagangan
+
+- 60 Nasib dan 60 Siasat. Setiap undian memilih tingkat Common 55%, Rare 30%, Epic 12% atau Legendary 3%, lalu memilih acak dari tingkat tersebut. Kartu dapat berulang.
+- Simpan sampai tiga Siasat. Satu kartu simpan bisa dimainkan tiap giliran. Tukar Jalur hanya sesudah melempar. Efek perlindungan harus diaktifkan sebelum serangan. Satpam didahulukan sebelum Putar Balik.
+- Dagang menerima satu penawaran awal setiap giliran. Uang dimasukkan dalam ribuan rupiah. Aset termasuk bangunan ikut berpindah, tanah gadai dikecualikan. Satu kartu dapat disertakan tiap pihak. Untuk meminta kartu, tawar balik setelah pemilik menyertakannya. Kartu yang ditawarkan diketahui meja.
+- Penawar dapat menarik tawaran. Penerima langsung dapat menolak atau merevisi hingga tiga revisi total. Waktu 45 detik per revisi. Tawaran terbuka dimenangkan penerima valid pertama, atau berubah menjadi tawaran langsung saat ditawar balik.
+- Bebas sewa berlaku sekali di tanah pemberi. Bagi hasil memberi 25% dari sewa berbayar berikut yang diterima pemberi. Janji kedaluwarsa setelah empat ronde. Jika ada beberapa janji sejenis, yang tertua diselesaikan dulu.
+- Investasi berdua mengunci 100 atau 200 per pemain selama dua ronde, lalu mengembalikan 75%, 110% atau 150% dengan peluang sama. Modal mitra yang bertahan dikembalikan bila pasangannya gugur. Panel riwayat menampilkan perjanjian aktif dan 16 catatan terakhir.
+- Jalankan `node tools/test-v6.mjs` dengan Node 24 untuk regresi aturan V6 dan pengujian V7.
 
 ## Deploy
 1. Unggah semua berkas dan direktori ke root repo, termasuk **assets/**, **collection.js** dan **index.html**. Nama file peka huruf besar/kecil. Aset GLB, HDR dan WebP dilayani sebagai file statis.
@@ -35,7 +49,7 @@ Sambungan lewat broker publik broker.emqx.io (tanpa jaminan layanan). Harga prov
 
 
 ## Pratinjau dan kualitas
-Untuk source, jalankan `python -m http.server 8000` di direktori ini dan buka http://localhost:8000/ dengan WebGL aktif. Source menggunakan Three.js dan MQTT dari jsDelivr. Versi HTML mandiri dibundel terpisah dan bisa dibuka langsung. Mode Jelajahi papan tidak memerlukan broker.
+Untuk source, jalankan `python -m http.server 8000` di direktori ini dan buka http://localhost:8000/ dengan WebGL aktif. Source menggunakan Three.js dan MQTT dari jsDelivr. Paket pembaruan tidak mengubah HTML mandiri V6. Mode Jelajahi papan tidak memerlukan broker.
 
 Gunakan Pengaturan → Grafis untuk berganti Hemat, Seimbang atau Tinggi. Tinggi mengaktifkan pantulan planar kolam dan bloom. Seimbang memakai pencahayaan HDR lingkungan, normal map, bayangan 1536 dan LOD. Grafik Hemat membatasi DPR, pejalan kaki dan vegetasi. Pilihan lama yang tersimpan di browser tetap berlaku.
 

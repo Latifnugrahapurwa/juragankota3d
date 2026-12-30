@@ -1,3 +1,6 @@
+import { pool, rank, rarity } from "./expansion.js";
+import { contracts } from "./contracts.js";
+import { center } from "./center.js";
 import { loadCollection, furnish, environment } from "./collection.js";
 import { life } from "./life.js";
 import { portrait } from "./chars.js";
@@ -113,14 +116,19 @@ let S = {
   boost: {},
   share: {},
   trap: {},
+  trapEnd: {},
   noBuild: {},
   debt: [],
   pledge: {},
   paid: {},
+  pacts: [],
+  ledger: [],
+  promo: {},
 };
 let pending = null,
   asked = false;
 const P = (i) => S.players[i];
+const exchange = contracts(S, TILES, settle, broadcast, setTimeout);
 const eco = rules(TILES),
   rent = (i) => eco.rent(S, i),
   buildCost = (i) => eco.cost(S, i),
@@ -182,6 +190,7 @@ const move = (i, n) => {
     }
     S.debt = S.debt.filter((d) => d.from !== i || (pay(i, d.to, d.amt), false));
   }
+  if (S.ask && i === S.turn) S.ask.moved = true;
   p.pos = (p.pos + n) % N;
 };
 const CHOICE_MS = 45000,
@@ -213,8 +222,17 @@ const pickFoe = (f) => {
       P(b).name,
       () => {
         if (
-          P(b).ref &&
+          (P(b).guard || P(b).ref) &&
           [
+            "Perang harga",
+            "Rebut pelanggan",
+            "Biaya izin",
+            "Inspeksi mendadak",
+            "Sengketa merek",
+            "Audit toko",
+            "Lisensi dagang",
+            "Denda monopoli",
+            "Sengketa royalti",
             "Sengketa lahan",
             "Sabotase",
             "Gosip berhantu",
@@ -232,6 +250,11 @@ const pickFoe = (f) => {
             "Bagi rata",
           ].includes(S.ask.title)
         ) {
+          if (P(b).guard) {
+            P(b).guard = 0;
+            say("Serangan diblokir.");
+            return;
+          }
           P(b).ref = 0;
           say("Serangan dipantulkan!");
           f(b, a);
@@ -258,7 +281,7 @@ const DECKS = decks({
   even: () => die() % 2 === 0,
   tier: (v, ...x) => x[Math.ceil(v / 2) - 1],
   until: (r) => S.tc + r * S.players.length,
-  rich: (i) => foes(i).sort((x, y) => P(y).money - P(x).money)[0],
+  rich: (i) => foes(i).sort((x, y) => wealth(y) - wealth(x))[0],
 });
 function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) {
@@ -267,24 +290,86 @@ function shuffle(a) {
   }
   return a;
 }
-const bags = [[], []];
-function draw(deck) {
-  if (!bags[deck].length) bags[deck] = shuffle([...DECKS[deck].keys()]);
-  const [title, desc, options] = DECKS[deck][bags[deck].pop()];
+function present(deck, id, stored = false) {
+  const [title, desc, options] = DECKS[deck][id],
+    who = S.turn,
+    p = P(who);
   track();
-  P(S.turn).cards = (P(S.turn).cards || 0) + 1;
+  if (!stored) p.cards = (p.cards || 0) + 1;
   S.phase = "card";
-  S.ask = { deck, title, desc };
-  ask(S.turn, options(S.turn));
+  S.ask = { deck, title, desc, rarity: rarity[rank(id)], stored };
+  const choices = options(who);
+  if (deck === 1 && !stored) {
+    if (p.hand.length < 3)
+      choices.unshift([
+        "Simpan untuk nanti",
+        () => {
+          p.hand.push(id);
+          say("Masuk inventaris.");
+        },
+      ]);
+    else
+      choices.push([
+        "Ganti kartu tersimpan",
+        () =>
+          ask(who, [
+            ["Batal dan buang kartu baru", () => {}],
+            ...p.hand.map((x, k) => [
+              "Ganti " + DECKS[1][x][0],
+              () => (p.hand[k] = id),
+            ]),
+          ]),
+      ]);
+  }
+  ask(who, choices);
+}
+function draw(deck) {
+  const ids = pool();
+  present(deck, ids[Math.floor(Math.random() * ids.length)]);
+}
+function playCard(i, a) {
+  const p = P(i);
+  if (a.id === 3 && S.phase === "roll") return;
+  if (
+    i !== S.turn ||
+    p.out ||
+    !["roll", "act"].includes(S.phase) ||
+    a.tc !== S.tc ||
+    p.used === S.tc ||
+    !Number.isInteger(a.slot) ||
+    p.hand[a.slot] !== a.id ||
+    a.id == null
+  )
+    return;
+  p.used = S.tc;
+  S.back = S.phase;
+  S.log = "";
+  present(1, p.hand.splice(a.slot, 1)[0], true);
 }
 function choose(o) {
+  if (!Number.isInteger(o)) return;
   const f = pending?.[o];
   if (!f) return;
   pending = null;
   asked = false;
-  say(`${P(S.ask.who).name} memilih ${S.ask.labels[o]}.`);
-  const title = S.ask.title;
+  say(
+    P(S.ask.who).name +
+      " memilih " +
+      (S.ask.labels[o].startsWith("Ganti ")
+        ? "mengganti kartu"
+        : S.ask.labels[o]) +
+      ".",
+  );
+  const q = S.ask;
+  const hidden =
+    q.deck === 1 &&
+    !q.stored &&
+    (q.labels[o].startsWith("Simpan untuk") ||
+      (q.labels.some((x) => x.startsWith("Ganti ")) &&
+        q.labels[o].startsWith("Ganti ")));
+  const title = hidden ? "Inventaris Siasat" : q.title;
   f();
+  const moved = q.moved;
   if (!asked) {
     S.result = {
       n: ++S.n,
@@ -297,6 +382,7 @@ function choose(o) {
     S.phase = S.back || "act";
     S.back = null;
     if (
+      moved &&
       ["Dikejar anjing", "Salah naik angkot", "Mudik", "Tukar jalur"].includes(
         title,
       )
@@ -306,7 +392,7 @@ function choose(o) {
   }
 }
 function settle() {
-  if (S.ask || S.duel || S.auction || S.phase === "over") return;
+  if (S.deal || S.ask || S.duel || S.auction || S.phase === "over") return;
   const who = S.players.findIndex((p) => !p.out && p.money < 0);
   if (who >= 0) {
     if (S.rescue?.who === who) return;
@@ -479,10 +565,13 @@ function nextTurn() {
     break;
   }
   S.phase = "roll";
+  exchange.mature();
   news();
 }
 function bankrupt(i) {
   P(i).out = true;
+  exchange.remove(i);
+  P(i).hand = [];
   S.debt = S.debt.filter((d) => d.from !== i && d.to !== i);
   for (const m of [S.share, S.trap])
     for (const k in m) if (m[k] === i) delete m[k];
@@ -522,7 +611,7 @@ function roll() {
   S.log = "";
   for (let k = 1; k <= sum; k++) {
     const x = (from + k) % N,
-      o = S.trap[x];
+      o = S.trapEnd[x] > S.tc ? S.trap[x] : undefined;
     if (o !== undefined && o !== i) {
       pay(i, o, 60);
       delete S.trap[x];
@@ -555,54 +644,28 @@ function land(i, fromCard = false) {
   if (!fromCard && t.type === "card" && foes(i).length) draw(t.deck);
   else settle();
 }
-function offer(a, { to, give, take, money }) {
-  const free = (t, o) =>
-    t === -1 || (S.owner[t] === o && !S.level[t] && !S.pledge[t]);
-  if (
-    !Number.isInteger(money) ||
-    !Number.isInteger(give) ||
-    !Number.isInteger(take) ||
-    !P(to) ||
-    to === a ||
-    P(to).out ||
-    !free(give, a) ||
-    !free(take, to) ||
-    !(money >= 0 && money <= P(a).money)
-  )
-    return;
-  const name = (t) => (t === -1 ? "tanpa tanah" : TILES[t].name);
-  track();
-  S.back = S.phase;
-  S.phase = "card";
-  S.ask = {
-    deck: 1,
-    label: "Pertukaran",
-    title: "Tawaran tukar",
-    desc: `${P(a).name} memberi ${name(give)} + ${money}, meminta ${name(take)}.`,
-  };
-  ask(to, [
-    ["Tolak", () => say("Tawaran ditolak.")],
-    [
-      "Terima",
-      () => {
-        if (give >= 0) S.owner[give] = to;
-        if (take >= 0) S.owner[take] = a;
-        pay(a, to, money);
-        say("Pertukaran berhasil.");
-      },
-    ],
-  ]);
-}
 const REVEAL_MS = 8500;
 let secret = [];
 function duel(i, o, pos) {
-  const key = o + "-" + i,
-    r = Math.min(600, rent(pos) * (S.boost[key] ? 2 : 1));
-  if (!r) {
+  const key = o + "-" + i;
+  let r = Math.min(
+    600,
+    Math.round(
+      rent(pos) * (S.boost[key] ? 1.5 : 1) * (S.promo[pos] === o ? 1.5 : 1),
+    ),
+  );
+  if (!r || exchange.consume(1, o, i)) {
     say("Bebas sewa.");
     return settle();
   }
   delete S.boost[key];
+  delete S.promo[pos];
+  if (P(i).rebate) {
+    P(i).rebate = 0;
+    r = Math.max(0, r - 60);
+    say("Kupon sewa digunakan.");
+    if (!r) return settle();
+  }
   S.phase = "duel";
   secret = [];
   S.duel = {
@@ -632,6 +695,12 @@ function endDuel(v) {
   if (v) {
     pay(a, b, v);
     say(`Sewa ${v} dibayar ke ${P(b).name}.`);
+    const part = exchange.consume(2, b, a);
+    if (part) {
+      const fee = Math.floor(v / 4);
+      pay(b, part.b, fee);
+      say("Bagi hasil " + fee + " untuk " + P(part.b).name + ".");
+    }
     if (x !== undefined) {
       pay(b, x, Math.round(v / 2));
       delete S.share[pos];
@@ -775,6 +844,13 @@ function leave(seat) {
   p.pid = null;
   if (p.out || S.phase === "over") return;
   const theirTurn = S.turn === seat;
+  if (
+    S.deal &&
+    (S.deal.from === seat ||
+      S.deal.to === seat ||
+      S.players.filter((p) => !p.out).length <= 2)
+  )
+    exchange.close("Tawaran dibatalkan.");
   if (S.auction || S.rescue) {
     bankrupt(seat);
     if (S.auction?.seller === seat) closeAuction();
@@ -812,19 +888,39 @@ function addChat(name, text) {
 }
 const view = (seat) => ({
   ...S,
+  ask:
+    S.ask?.deck === 1 &&
+    !S.ask.label &&
+    !S.ask.stored &&
+    S.ask.who !== seat &&
+    S.ask.labels.some(
+      (l) => l.startsWith("Simpan untuk") || l.startsWith("Ganti "),
+    )
+      ? {
+          ...S.ask,
+          title: "Kartu tertutup",
+          desc: "Menunggu keputusan pemilik kartu.",
+          labels: [],
+          rarity: "Rahasia",
+        }
+      : S.ask,
   sentAt: Date.now(),
   players: S.players.map(
-    ({ pid, last, mission, history, tax, money, ...p }, i) =>
+    ({ pid, last, mission, history, tax, money, hand, ...p }, i) =>
       i === seat
-        ? { ...p, mission, history, tax, money }
+        ? { ...p, mission, history, tax, money, hand }
         : S.phase === "over"
           ? { ...p, money }
           : { ...p, money: null },
   ),
 });
 function act(who, a) {
+  if (S.deal && a.type !== "deal" && a.type !== "chat") return;
   if (S.auction || S.rescue || a.type === "bank" || a.type === "bid")
     return finance(who, a);
+  if (a.type === "deal") return exchange.submit(who, a);
+  if (S.deal) return;
+  if (a.type === "play") return playCard(who, a);
   if (a.type === "duel") return duelAct(who, a);
   if (a.type === "reroll") return reroll(who, a.yes);
   if (a.type === "chat") return addChat(P(who)?.name || "Penonton", a.text);
@@ -832,6 +928,7 @@ function act(who, a) {
     if (who === 0 && S.phase === "lobby" && S.players.length > 1) {
       S.phase = "roll";
       S.players.forEach((p, i) => {
+        p.hand = [];
         p.money = terms(S.players.length)[0];
         p.last = p.money;
         assign(S, i, TILES);
@@ -877,7 +974,6 @@ function act(who, a) {
     if (TILES[i].type === "city" && S.owner[i] === undefined) auction(i);
     else nextTurn();
   }
-  if (a.type === "trade" && ["roll", "act"].includes(S.phase)) offer(who, a);
 }
 
 // ---------- Jaringan (PeerJS, host sebagai wasit) ----------
@@ -917,7 +1013,7 @@ const addPlayer = (name, l = {}) => {
 };
 picker();
 function broadcast() {
-  if (!S.rescue && !S.auction) missions();
+  if (!S.deal && !S.rescue && !S.auction) missions();
   S.players.forEach((p) => {
     p.d = p.money - (p.last ?? p.money);
     p.last = p.money;
@@ -931,7 +1027,7 @@ $("host").onclick = () => {
   code = Math.random().toString(36).slice(2, 7).padEnd(5, "x").toUpperCase();
   setReady(false);
   $("msg").textContent = "Menyambungkan...";
-  const peer = new Peer("juragankota6-" + code);
+  const peer = new Peer("juragankota7-" + code);
   peer.on("error", (e) => {
     $("msg").textContent =
       "Gagal: " + e.type + ". Muat ulang untuk mencoba lagi.";
@@ -970,6 +1066,8 @@ $("host").onclick = () => {
       conns = conns.filter((x) => x !== c);
       if (c.seat >= 0 && S.phase !== "over") {
         P(c.seat).away = 1;
+        if (S.deal && [S.deal.from, S.deal.to].includes(c.seat))
+          exchange.close("Tawaran dibatalkan.");
         S.log = `${P(c.seat).name} terputus.`;
         if (S.turn === c.seat && ["roll", "act"].includes(S.phase)) nextTurn();
       }
@@ -991,7 +1089,7 @@ function join(watch) {
     setReady(true);
   });
   peer.on("open", () => {
-    hostConn = peer.connect("juragankota6-" + code, { reliable: true });
+    hostConn = peer.connect("juragankota7-" + code, { reliable: true });
     hostConn.on("open", () =>
       hostConn.send({
         type: "hello",
@@ -1695,7 +1793,7 @@ function banner(t) {
 }
 function receive(state) {
   const s = structuredClone(state);
-  const timed = s.auction || s.rescue || s.ask || s.duel;
+  const timed = s.deal || s.auction || s.rescue || s.ask || s.duel;
   if (timed)
     s.localEnd = performance.now() + Math.max(0, timed.until - s.sentAt);
   chat(s.chat, send);
@@ -1712,10 +1810,12 @@ function receive(state) {
           false;
       $("hud").inert = true;
       $("sheet").inert = true;
-      if (s.auction || s.rescue || s.ask || s.duel) $("guide").close();
+      if (s.auction || s.rescue || s.ask || s.duel || s.deal)
+        $("guide").close();
       if (!s.ask) $("card").hidden = true;
       if (!s.duel) $("duel").hidden = true;
-      if (s.ask || s.duel || s.ev?.n !== lastEv) $("result").hidden = true;
+      if (s.deal || s.ask || s.duel || s.ev?.n !== lastEv)
+        $("result").hidden = true;
       if (s.ev && s.ev.n !== lastEv) {
         lastEv = s.ev.n;
         if (!first && tokens[s.ev.p]) {
@@ -1728,6 +1828,7 @@ function receive(state) {
       if (
         s.ask &&
         !s.ask.label &&
+        !s.ask.stored &&
         s.ask.title !== cardTitle &&
         !reduced &&
         s.localEnd - performance.now() > 12000
@@ -1849,6 +1950,8 @@ function info(s, tile) {
   });
 }
 const hudCtx = {
+  center,
+  deck: DECKS[1],
   TILES,
   COLORS,
   PC,
@@ -1961,6 +2064,7 @@ function ui(s, diff) {
   info(s);
   hud(hudCtx, s);
   market(hudCtx, s);
+  center.sync(hudCtx, s);
   peristiwa(s);
   if (s.ask || s.duel) deadline = s.localEnd;
   fx.duel(hudCtx, s);
@@ -2009,7 +2113,11 @@ function ui(s, diff) {
     card.className =
       "panel deck" + q.deck + (q.title !== cardTitle ? " flip" : "");
     cardTitle = q.title;
-    add("small", q.label || ["Nasib", "Siasat"][q.deck], card);
+    add(
+      "small",
+      q.label || ["Nasib", "Siasat"][q.deck] + " · " + q.rarity,
+      card,
+    );
     add(
       "div",
       CARD_ICON[q.title] || (q.title === "Pemilu" ? "🗳️" : "🔁"),

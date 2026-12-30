@@ -84,7 +84,10 @@ export function rules(T) {
     assets(s, p).reduce((a, i) => a + stake(s, i) - (s.pledge[i] || 0), 0);
   const wealth = (s, p) =>
     s.players[p].money +
-    value(s, p) -
+    value(s, p) +
+    (s.pacts || [])
+      .filter((x) => x.kind === 3 && (x.a === p || x.b === p))
+      .reduce((n, x) => n + x.stake, 0) -
     (s.players[p].loan?.due || 0) -
     s.debt.filter((d) => d.from === p).reduce((n, d) => n + d.amt, 0);
   const count = (s, i, p) =>
@@ -152,6 +155,7 @@ export function rules(T) {
   }
   return {
     assets,
+    stake,
     value,
     wealth,
     allowed,

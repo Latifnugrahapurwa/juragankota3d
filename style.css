@@ -226,3 +226,19 @@ body{min-height:100dvh}
 #guide h2,#guide h3{color:var(--gold);margin:12px 0 6px}
 #guide form{position:sticky;top:0;float:right}
 #guide p{line-height:1.6}
+#center{margin:auto;background:linear-gradient(145deg,#153e38,#081f22);color:#fff8e4;border:1px solid #dbb864;border-radius:20px;padding:22px;width:min(635px,95vw);max-height:88dvh;overflow:auto;box-shadow:0 18px 50px #0008}
+#center::backdrop{background:#041a1aa6}
+#center header{border-bottom:1px solid #daba7455;padding-bottom:12px;margin-bottom:14px}
+#center header button,#center time{float:right}
+#center h2,#center time,#center strong{color:#ffdc8c}
+#center small,#center label{display:block;color:#d3e8dd;margin:6px 0}
+#center h2{font:700 26px Georgia,serif}
+#center p{margin:8px 0;font-size:13px;line-height:1.55}
+#center article{background:#ffffff09;border:1px solid #daba7438;padding:13px;border-radius:12px;margin:8px 0;overflow-wrap:anywhere}
+#center .sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#center input[type=checkbox]{width:17px;height:17px;accent-color:#edc977;vertical-align:middle;margin-right:4px}
+#center input[type=number],#center select{width:100%;margin-top:6px;padding:9px;border:1px solid #76938a;border-radius:8px;color:#fffcf5;background:#0c2627}
+#center button{margin:4px;padding:9px 13px}
+#center button:first-of-type{color:#192d2d;background:#f4cf81}
+#center time{position:sticky;top:0;background:#102e2c;padding:6px}
+@media(max-width:560px){#center{padding:14px}#center .sides{grid-template-columns:1fr;gap:0}.bar{display:grid;grid-template-columns:repeat(6,1fr)}.bar button,.bar button.main{min-width:0;padding:6px 1px}}

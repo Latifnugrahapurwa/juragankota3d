@@ -111,14 +111,16 @@ export default function hud(c, s) {
       },
       "main",
     );
-  btn("Tukar", "swap", myTurn, () => {
-    sheet = sheet === "trade" ? null : "trade";
-    draw();
-  });
+  btn("Dagang", "swap", true, () =>
+    c.center.open(myTurn && s.lastDeal !== s.tc ? "edit" : "ledger"),
+  );
   btn("Bank", "bank", myTurn, () => {
     sheet = "bank";
     draw();
   });
+  btn("Kartu " + (p.hand?.length || 0), "cart", me >= 0 && !p.out, () =>
+    c.center.open("hand"),
+  );
   btn("Kamera", "map", true, () => $("cam").click());
   if (!myTurn) sheet = null;
 
@@ -144,60 +146,11 @@ export default function hud(c, s) {
           close();
         };
       });
-    } else {
-      el("h2", "", "Tawarkan pertukaran", box);
-      const pick = (label, options) => {
-        el("small", "", label, box);
-        const q = el("select", "", "", box);
-        options.forEach(([v, t]) => {
-          el("option", "", t, q).value = v;
-        });
-        return q;
-      };
-      const land = (o) => [
-        [-1, "Tidak ada"],
-        ...Object.keys(state.owner)
-          .map(Number)
-          .filter(
-            (i) => state.owner[i] === o && !state.level[i] && !state.pledge[i],
-          )
-          .map((i) => [i, c.TILES[i].name]),
-      ];
-      const to = pick(
-        "Kepada",
-        state.players
-          .map((x, i) => [i, x.name])
-          .filter(([i]) => i !== me && !state.players[i].out),
-      );
-      const give = pick("Tanah yang kamu beri", land(me)),
-        take = pick("Tanah yang kamu minta", land(+to.value));
-      to.onchange = () => {
-        take.innerHTML = "";
-        land(+to.value).forEach(([v, t]) => {
-          el("option", "", t, take).value = v;
-        });
-      };
-      const money = pick(
-        "Uang tambahan darimu",
-        [0, 50, 100, 200, 300, 500]
-          .filter((m) => m <= p.money)
-          .map((m) => [m, rp(m)]),
-      );
-      el("button", "main", "Kirim tawaran", box).onclick = () => {
-        c.send({
-          type: "trade",
-          to: +to.value,
-          give: +give.value,
-          take: +take.value,
-          money: +money.value || 0,
-        });
-        close();
-      };
     }
     el("button", "", "Batal", box).onclick = close;
   }
   // formulir tukar yang sedang diisi tidak digambar ulang
-  if (!(sheet === "trade" && !box.hidden)) draw();
+  draw();
 }
 addEventListener("keydown", (e) => {
   if (/INPUT|SELECT|BUTTON/.test(e.target.tagName)) return;
