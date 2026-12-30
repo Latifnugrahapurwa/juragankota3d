@@ -1,3 +1,4 @@
+import {cast} from "./cast.js";
 // Panel kendali bawah: uang, posisi, aset, dan tombol aksi.
 import {crisis123} from "./revival.js";
 import { rp, duit } from "./money.js";
@@ -31,7 +32,7 @@ export default function hud(c, s) {
     .map(Number)
     .filter((i) => s.owner[i] === who);
   const wealth = c.eco.wealth(s, who);
-  const myTurn = !s.party && !s.trust?.window && me === s.turn && ["act", "roll"].includes(s.phase);
+  const myTurn = !s.deal&&!s.duel&&!s.ask&&!s.election&&!s.auction&&!s.rescue&&!s.party && !s.trust?.window && me === s.turn && ["act", "roll"].includes(s.phase);
   const info = el("div", "row", "", root);
   const cash = el("div", "cash", "", info);
   const money = el("b", "", p.money == null ? "🔒 Rahasia" : rp(p.money), cash);
@@ -57,7 +58,7 @@ export default function hud(c, s) {
   const face = el(
     "div",
     "face",
-    ["♟️", "🚗", "🐱", "🐔", "🤖", "👒", "⛵", "🚀"][p.shape],
+    cast[p.shape]?.[1]||"JK",
     info,
   );
   face.style.background = c.PC[who];
@@ -68,6 +69,10 @@ export default function hud(c, s) {
   const btn = (label, ic, on, fn, cls = "") => {
     if(!on)return;
     const b = el("button", cls, "", bar);
+    const tool={hammer:"build",map:"camera",bank:"bank"}[ic]||
+      (label==="Beli"?"buy":label.startsWith("Kartu")?"hand":label==="Dagang"?"trade":"");
+    if(tool)b.dataset.tool=tool;
+    if(["camera","bank","trade","hand"].includes(tool)&&!label.includes("Bantuan"))b.classList.add("secondary1251");
     b.innerHTML = icon(ic);
     b.append(label);
     b.disabled = !on;
@@ -81,7 +86,7 @@ export default function hud(c, s) {
       s.phase === "act" &&
       here.type === "city" &&
       s.owner[p.pos] === undefined && s.chaos?.lot!==p.pos,
-    () => c.showHere(),
+    () => p.money>=c.eco.buy(s,here,me)?c.send({type:"buy"}):c.showHere(),
   );
   const buildable = myTurn
     ? mine.filter(
@@ -110,7 +115,7 @@ export default function hud(c, s) {
       "dice",
       myTurn && s.phase === "roll",
       (e) => {
-        e.target.disabled = true;
+        e.currentTarget.disabled = true;
         c.send({ type: "roll" });
       },
       "main",
@@ -156,11 +161,3 @@ export default function hud(c, s) {
   // formulir tukar yang sedang diisi tidak digambar ulang
   draw();
 }
-addEventListener("keydown", (e) => {
-  if (/INPUT|SELECT|BUTTON/.test(e.target.tagName)) return;
-  const k = { Space: "main", KeyB: 0, KeyG: 1, KeyT: 3 }[e.code],
-    bar = document.querySelector("#hud .bar");
-  if (k === undefined || !bar) return;
-  e.preventDefault();
-  (k === "main" ? bar.querySelector(".main") : bar.children[k])?.click();
-});

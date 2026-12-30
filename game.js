@@ -1,3 +1,5 @@
+import {cleanHUD} from "./clean.js";
+import {receipt} from "./receipt.js";
 import {sampleLink,bufferFor,quality,readyClock,keepSeat,allowAction,recordMiss,canPlay} from "./fairplay.js";
 import {socialHost,flavor} from "./tongkrongan.js";
 import {hangout} from "./hangout.js";
@@ -1268,9 +1270,14 @@ function snapshot125(c){
 function online125(on){
   offline125=!on;
   $("hud").inert=$("sheet").inert=!on;
-  if(!on){epoch125++;pending125.clear();director?.clear()}
+  if(!on){review1251?.valid();epoch125++;pending125.clear();director?.clear()}
 }
+let review1251;
 function send(a){
+  if(!offline125&&review1251?.review(a))return;
+  return dispatch1251(a);
+}
+function dispatch1251(a){
   if(offline125&&a.type!=="leave")return;
   if(!["chat","social"].includes(a.type))idleSince125=Date.now();
   if(a.type==="social")return isHost?relay(me,a):hostConn.send(a);
@@ -2359,7 +2366,7 @@ function info(s, tile) {
     key = s.ev?.n + ":" + i;
   el.hidden = !(
     tile !== undefined ||
-    (s.phase === "act" && !s.ask && t?.type === "city" && closedInfo !== key)
+    (s.phase === "act" && !s.ask && !s.duel && !s.deal && !s.rescue && t?.type === "city" && closedInfo !== key && (s.turn===me||!matchMedia("(max-width:780px)").matches))
   );
   if (el.hidden) return;
   const o = s.owner[i],
@@ -2434,6 +2441,8 @@ const hudCtx = {
   },
 };
 const economyPanel = marketUI(hudCtx, regions);
+const layout1251=cleanHUD(hudCtx);
+review1251=receipt(()=>({s:painted,i:me,offline:offline125}),dispatch1251,eco,TILES);
 function ui(s, diff) {
   if (!isHost) S = s;
   const badge = (p) =>
@@ -2526,6 +2535,7 @@ function ui(s, diff) {
   showTrust(s,me,send,TILES,eco,hostNow,sound);
   showParty(s,me,send,TILES,eco,hostNow,sound);
   showCitizen(s,me,send);
+  layout1251(s);review1251.valid();
   if (!q) cardTitle = "";
   if (s.phase === "lobby") {
     if(s.players.some(p=>p.away))add("div","Menunggu pemain tersambung kembali (maks. 15 detik).");

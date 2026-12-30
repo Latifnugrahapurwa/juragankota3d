@@ -1366,3 +1366,39 @@ console.log("V12.3 all four paths, 5 aid actions, cooldown, elimination, citizen
  assert.equal(h.S.chat.filter(x=>x.text===a.text).length,1);
  console.log("V12.5.0 host + client handlers, seat recovery, balance, privacy and duplicate chat OK");
 }
+
+// V12.5.1 — projections must use the host's economy and leave the state untouched.
+{
+ const {quote1251,receipt}=await import("../receipt.js");
+ const {S,eco,TILES,act}=start(3);
+ const p=S.players[0];p.pos=1;p.coupon=true;S.phase="act";
+ const review=a=>{const before=structuredClone(S),q=quote1251(S,0,a,eco,TILES);assert.deepEqual(S,before);return q};
+ function check(a){
+   const q=review(a);assert.ok(q&&!q.blocked);
+   act(0,a);assert.equal(p.money,q.after,a.op||a.type);
+ }
+ const buy={type:"buy"};
+ assert.ok(review(buy).rows.some(([k])=>k==="Potongan kupon"));
+ check(buy);check({type:"build",tile:1});
+ check({type:"bank",op:"sell",tile:1});
+ S.tc+=6;
+ check({type:"bank",op:"pledge",tile:1});check({type:"bank",op:"redeem",tile:1});
+ check({type:"bank",op:"loan",amount:400});check({type:"bank",op:"repay"});
+ const side=cash=>({tiles:[],card:-1,cash,clause:0});
+ const trade={type:"deal",op:"send",give:side(100),take:side(50),fund:25};
+ assert.equal(review(trade).after,p.money-75);
+ S.deal={...trade,n:1};assert.equal(review({type:"deal",op:"accept"}).after,p.money+25);S.deal=null;
+ S.duel={rent:90};assert.equal(review({type:"duel",op:"challenge",mode:2}).after,p.money-180);S.duel=null;
+ assert.equal(quote1251(S,-1,buy,eco,TILES),null);
+ const el=()=>({dataset:{},append(){},replaceChildren(){}});
+ const nodes={},box={showModal(){this.open=true},close(){this.open=false},querySelector:k=>nodes[k]??=el()};
+ const doc=globalThis.document,interval=globalThis.setInterval;
+ globalThis.setInterval=()=>{};globalThis.document={getElementById:()=>box,createElement:el};
+ const sent=[],r=receipt(()=>({s:S,i:0}),a=>sent.push(a),eco,TILES);
+ const loan={type:"bank",op:"loan",amount:200};
+ r.review(loan);box.close();assert.equal(sent.length,0);
+ r.review(loan);p.money-=10;nodes[".main"].onclick();assert.equal(sent.length,0);
+ r.review(loan);nodes[".main"].onclick();nodes[".main"].onclick();assert.deepEqual(sent,[loan]);
+ globalThis.document=doc;globalThis.setInterval=interval;
+ console.log("V12.5.1 price parity, trade, extreme duel, cancellation, stale and duplicate confirmation OK");
+}

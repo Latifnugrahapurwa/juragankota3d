@@ -1,6 +1,7 @@
+import {events12} from "./chaos.js";
 import {paths123} from "./revival.js";
 import {settings12} from "./panel12.js";
-import {toggles121,reputation} from "./trust.js";
+import {toggles121,reputation,attacks,agreements} from "./trust.js";
 import {tones} from "./tongkrongan.js";
 import {shareResults} from "./hangout.js";
 import {rp} from "./money.js";
@@ -48,7 +49,24 @@ export function effects(s,i,T){
     if(s.trap[k]===i)left(s.trapEnd[k],t.name+" • parkir liar");
     if(s.share[k]===i)list.push(t.name+" • terima 50% sewa · 1×");
   });
+  if(Object.keys(s.mod12||{}).length&&s.chaos){
+    const event=events12[s.chaos.id];
+    if(event)list.push("Chaos • "+(s.chaos.last<round(s)?"Diskon tanah 15%":event[0]+" · "+event[1])+" · akhir ronde");
+  }
+  for(const x of s.trust?.effects||[])if(x.b===i&&x.end>round(s)){
+    const loc=x.tile!=null&&T[x.tile]?T[x.tile].name+" · ":"";
+    const detail=x.k===9?"Tagihan hingga "+rp(x.amount):attacks[x.k][1].split(" selama")[0];
+    list.push("Sabotase • "+attacks[x.k][0]+" · "+loc+detail+" · "+(x.end-round(s))+" ronde");
+  }
+  for(const x of s.trust?.pacts||[])if(x.a===i||x.b===i)
+    left(x.end,agreements[x.k][0]+" • "+s.players[x.a===i?x.b:x.a].name);
   return list;
+}
+export function effectStyle(v){
+  if(/^(Sabotase|Penjara|Lewati|Kredit|Utang|Investor •|Pembangunan dibekukan|Perjalanan)|gadai hingga|dilarang|sewa separuh/.test(v))return ["bad","−"];
+  if(/Satpam|Perisai|Kebal|Asuransi|Perlindungan|Putar balik|Orang dalam/.test(v))return ["guard","◇"];
+  if(/Chaos|Kemampuan|Investasi|Kembali lewat|Jaga kas/.test(v))return ["special","✦"];
+  return ["good","+"];
 }
 export function chart(parent,arr){
   if(arr.length<2)return;
@@ -176,7 +194,11 @@ export function dashboard(s,me,T,send,latency){
   const button=add(tools,"button","Efek · "+list.length,()=>{
     panel("Efek aktif");
     add(dialog,"p",list.length?"Sisa giliran meja berkurang setiap kali giliran berpindah.":"Belum ada efek pribadi.");
-    list.forEach(v=>add(dialog,"article",v));
+    list.forEach(v=>{
+      const [tag,mark]=effectStyle(v),last=/ · (1 giliran meja|1 ronde|akhir ronde)$/.test(v);
+      const line=add(dialog,"article",mark+" "+v+(last?" · Segera berakhir":""));
+      line.dataset.kind=last?"ending":tag;
+    });
     if(role){
       add(dialog,"h3",professions[role][0]);
       add(dialog,"p",professions[role][1]);
@@ -191,6 +213,6 @@ export function dashboard(s,me,T,send,latency){
     for(const x of [s.market?.local,s.market?.region,s.news])if(x)add(dialog,"p",[x.name,x.title,x.desc,x.rent?"Sewa "+x.rent+"%":"",x.build?"Bangun "+x.build+"%":""].filter(Boolean).join(" · "));
     const policy=policies[s.market?.policy];if(policy)add(dialog,"p",policy.join(" · "));
   });
-  button.className=list.length?"active10":"";
+  button.className="effects1251"+(list.length?" active10":"");
   if(list.length)button.title=list.join("\n");
 }

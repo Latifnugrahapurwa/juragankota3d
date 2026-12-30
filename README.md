@@ -1,6 +1,24 @@
-# Juragan Kota 3D · V12.5.0 Fair Play
+# Juragan Kota 3D · V12.5.1 Clean & Clear
 
-Ekstrak patch ke direktori V12.4 yang berisi index.html. Timpa file yang sama dan pertahankan seluruh aset lama. Deploy ulang, muat ulang semua perangkat, lalu buat ruang baru. Kanal MQTT jk3d-v1250 terpisah dari V12.4.
+Ekstrak isi patch di direktori V12.5.0 yang berisi index.html. Timpa berkas bernama sama, pertahankan aset lama, deploy ulang dan muat ulang semua perangkat sebelum membuat ruangan baru. Protokol jaringan tetap kompatibel dengan V12.5.0.
+
+## Panel permainan
+
+Menu membuka kisi aksi kontekstual. Di layar kecil, pilih Pemain untuk melihat daftar kursi dan jaringan. Pilih Aset untuk memeriksa sewa, harga pasar, status gadai dan membuka petak. Misi & kartu aktif memuat misi rahasia serta kartu yang sedang bekerja. Siasat membuka kartu di tangan. Tekan indikator efek untuk melihat daftar lengkap, profesi dan kondisi pasar.
+
+Saat fokus di papan, tekan Tab untuk menu, B untuk beli, G untuk bangun, T untuk dagang, K untuk Siasat dan Spasi untuk aksi utama. Tutup panel properti atau lembar tindakan sebelum memakai pintasan aksi. Tab tetap berfungsi normal dalam formulir dan dialog.
+
+Warna hijau menandai keuntungan, merah kerugian, biru perlindungan, ungu efek khusus dan kuning efek yang segera berakhir. Tanda dan teks melengkapi warna. Durasi dalam giliran meja berkurang setiap kali giliran berpindah.
+
+## Konfirmasi
+
+Pratinjau menampilkan saldo sebelum dan sesudah transaksi. Kas tersisa hingga 10% modal awal ditandai kritis, hingga 25% berisiko. Pinjaman besar, penjualan tingkat, gadai, tawaran timpang dan duel ekstrem juga memicu peringatan. Estimasi balik modal mengabaikan perubahan harga, biaya perawatan, perjanjian dan hasil duel. Saat lelang, lihat sisa kas pada setiap tombol tawar. Tawaran langsung terkirim saat ditekan.
+
+Waktu tetap berjalan dalam dialog. Jika nilai transaksi atau fase berubah, periksa ulang sebelum mengirim. Hasil akhir mengikuti validasi host.
+
+## Pengujian V12.5.1
+
+Jalankan node tools/test-clean1251.mjs dan node tools/test-v6.mjs di Node.js 24. Untuk pengujian visual, periksa layar portrait dan landscape, termasuk saat keyboard ponsel terbuka dan saat dua pemain bernegosiasi.
 
 ## Waktu bermain dan koneksi
 

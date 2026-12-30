@@ -13,6 +13,7 @@ function put(box, tag, label, fn) {
     e.onclick = () => {
       e.disabled = true;
       fn();
+      if(document.getElementById("receipt1251")?.open)e.disabled=false;
     };
   return e;
 }
@@ -169,7 +170,7 @@ export function market(c, s) {
     return;
   }
   for (const v of [a.min, a.min + 20, a.min + 50])
-    put(panel, "button", "Tawar " + rp(v), () =>
+    put(panel, "button", "Tawar " + rp(v)+" · sisa "+rp(p.money-v), () =>
       c.send({ type: "bid", amount: v, n: a.n }),
     ).disabled = v > p.money;
 }

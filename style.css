@@ -574,3 +574,113 @@ dialog.fair::backdrop{background:#041819a8}
 #fair125 button{pointer-events:auto;background:#ffde92;color:#142e2b}
 #notice125{background:#102f2ef5;color:#fff1c4;border:1px solid #ddb373;padding:10px 16px;border-radius:16px;font-size:13px;text-align:center}
 #hud.waiting125 .bar button.main{opacity:.55;pointer-events:none}
+
+/* XII.5.1 — Akses cepat dan lembar transaksi */
+.playing1251 .secondary1251,.playing1251 #quick11,.playing1251 #open115{display:none!important}
+.playing1251 #hud{width:min(1100px,97vw);bottom:max(12px,env(safe-area-inset-bottom));border:1px solid #bca46a88;background:linear-gradient(115deg,#103c37f7,#071e20f7);border-radius:20px;gap:10px;padding:10px 14px;z-index:4}
+.playing1251 #hud .row{flex:1 1 auto;min-width:0}
+.playing1251 .face{border-radius:16px;color:white;font-size:14px;font-weight:800;text-shadow:0 1px 4px #000;display:grid;place-items:center}
+.playing1251 .pos{min-width:0;max-width:185px}
+.playing1251 .pos small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.playing1251 #hud .bar{gap:6px;justify-content:flex-end;align-items:center}
+.playing1251 #hud .bar button{flex-direction:row;min-height:46px;border-radius:14px;gap:6px}
+.playing1251 #hud .bar .main{min-width:102px}
+.playing1251 #hud .bar [data-tool=buy]{background:#a3f4c6;color:#0a3227}
+.playing1251 .wheelBtn1251{background:#23534b;border-color:#98dec6;color:#c1f9de}
+.playing1251 #hud .bar .effects1251{max-width:148px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.playing1251 #menu{z-index:12}
+.playing1251 #sheet,.playing1251 #info,.playing1251 #card,.playing1251 #duel{z-index:9}
+.playing1251 #status{border-radius:16px;max-width:min(550px,55vw);background:#092826f5;font-size:13px;white-space:normal;animation:none}
+.playing1251 #status.mine{box-shadow:0 0 0 2px #ffd57970,0 8px 22px #0004}
+.playing1251 #status time{border-radius:9px;padding:5px 8px;background:#ffffff13;white-space:nowrap}
+.playing1251 #status time.warn10{background:#842d34;color:white}
+.playing1251 #actions:not(.lobby10){bottom:98px}
+.playing1251 #news{top:80px}
+.playing1251 #players{border-radius:18px;background:#092626ed}
+.playing1251 #players .turn,.roster1251 .turn{border-color:#f3cf82;background:#fed27118}
+.clean1251{margin:auto;padding:24px;max-height:88dvh;width:min(490px,94vw);background:linear-gradient(145deg,#113e36,#091f22 65%);color:#f9f3dd;border:1px solid #b89b62;border-radius:24px;box-shadow:0 22px 90px #0008;overflow:auto;overscroll-behavior:contain}
+.clean1251::backdrop{background:#03171cb3}
+.clean1251>small{font-size:10px;font-weight:800;color:#edc987;letter-spacing:.13em}
+.clean1251 h2{margin:6px 0 20px;font:700 26px/1.2 Georgia,serif}
+.clean1251 footer{margin-top:14px;color:#b7cec7;font-size:12px}
+.clean1251 form:first-child{float:right}
+.clean1251 button{min-height:44px}
+#wheel1251 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#wheel1251 nav button{display:flex;flex-direction:column;min-height:78px;padding:6px 3px;font-size:12px}
+#wheel1251 nav b{font:24px/1.1 Georgia;color:#ffdb95}
+#book1251 section>button{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin-top:8px;text-align:left}
+#book1251 section small{color:#b8ddd3}
+#receipt1251 dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-bottom:14px}
+#receipt1251 dt,#receipt1251 dd{border-bottom:1px solid #ffffff20;padding:8px 0;overflow-wrap:anywhere}
+#receipt1251 dd{text-align:right;font-weight:700}
+#receipt1251 dd:last-child{color:#ffdf9d;font-size:17px}
+#receipt1251 p{margin-top:10px;font-size:13px}
+#receipt1251 form{display:flex;gap:8px;margin-top:16px}
+#receipt1251 .main{flex:1}
+#receipt1251 .main:hover{background:#ffdc8e}
+#receipt1251 [data-risk=Aman],[data-kind=good]{--tone:#9df3be}
+#receipt1251 [data-risk=Kritis],[data-kind=bad]{--tone:#ffaaa1}
+#receipt1251 [data-risk=Berisiko],[data-kind=ending]{--tone:#ffe28e}
+[data-kind=guard]{--tone:#a2dcff}
+[data-kind=special]{--tone:#dfb8ff}
+#receipt1251 strong,#hud button[data-kind],#detail10 article[data-kind]{color:var(--tone);border-left:3px solid var(--tone);padding-left:10px}
+@media(min-width:1120px){
+ .playing1251 #menu{left:auto;right:14px;top:12px}
+ .playing1251 #menu summary{margin-left:auto}
+ .playing1251 #players{left:14px;right:auto;top:76px;max-height:calc(100dvh - 205px)}
+ .playing1251 #chat{top:74px;right:14px;left:auto}
+}
+@media(max-width:1119px){
+ .playing1251 #hud{display:grid;grid-template-columns:1fr;width:min(730px,98vw);padding:8px;gap:6px}
+ .playing1251 #hud .row{width:100%;display:flex;justify-content:space-between}
+ .playing1251 #hud .pos{flex:1;max-width:none}
+ .playing1251 #hud .bar{width:100%;flex-wrap:nowrap;overflow:auto;justify-content:flex-start}
+ .playing1251 #hud .bar button{flex:1 0 auto;min-width:55px;font-size:12px;padding:6px 9px}
+ .playing1251 #hud .bar .main{order:0;min-width:78px}
+ .playing1251 #hud .bar .wheelBtn1251{order:-3;position:sticky;left:0;z-index:1}
+ .playing1251 #hud .bar .effects1251{order:2;max-width:120px}
+ .playing1251 #actions:not(.lobby10){bottom:140px}
+ .playing1251 #players,.playing1251 #title{display:none}
+ .playing1251 #menu{left:8px;top:8px;right:auto}
+ .playing1251 #status{max-width:68vw;top:8px;gap:5px;padding:5px 9px}
+ .playing1251 #chat{top:69px;right:8px;left:auto;width:min(230px,40vw)}
+ .playing1251 #news{top:76px;left:8px;translate:none;width:44vw}
+ .playing1251 #news:hover{translate:none}
+}
+@media(max-width:780px){
+ .playing1251 #status,.playing1251 #status:has(.meter12){left:auto;right:6px;translate:none;max-width:calc(100vw - 70px);font-size:12px;top:6px;justify-content:center;flex-wrap:wrap}
+ .playing1251 #menu summary{font-size:0;min-height:44px;padding:8px}
+ .playing1251 #menu summary:before{content:"⚙";font-size:20px}
+ .playing1251 #chat,.playing1251 #news{top:100px}
+ .playing1251 #hud .cash b{font-size:17px}
+ .playing1251 #hud .cash{min-width:112px}
+ .playing1251 #hud .face{width:36px;height:36px}
+ .playing1251 #hud .bar .wheelBtn1251{order:1}
+ .playing1251 #hud .bar{flex-wrap:wrap;gap:4px}
+ .playing1251 #hud .bar button{padding:5px;min-width:44px;min-height:44px}
+ .playing1251 #hud .bar .effects1251{max-width:110px}
+ .playing1251 #actions:not(.lobby10){bottom:184px}
+ .clean1251{padding:16px}
+}
+@media(max-height:510px){
+ .playing1251 #hud{display:flex;flex-direction:row;bottom:4px;gap:4px}
+ .playing1251 #hud .row{width:auto;flex:0 0 auto}
+ .playing1251 #hud .pos,.playing1251 #hud .face{display:none}
+ .playing1251 #hud .bar{flex-wrap:nowrap;overflow:auto}
+ .playing1251 #hud .bar .wheelBtn1251{order:-4}
+ .playing1251 #actions:not(.lobby10){bottom:82px}
+ .playing1251 #news,.playing1251 #chat{top:72px}
+}
+#receipt1251 time{float:right;font-weight:800;color:#ffe099}
+.playing1251 #info:not([hidden])~#hud{z-index:4}
+@media(max-width:780px){
+ .playing1251 #menu[open]~#chat{display:none}
+ .playing1251 #info dl{font-size:13px}
+ .playing1251 #info button{min-height:44px}
+ .playing1251 #info:not([hidden])~#hud{visibility:hidden}
+}
+.playing1251 #kartu,.playing1251 #tanah{display:none}
+.roster1251 .p small,.playing1251 #players .p small{white-space:normal;line-height:1.35}
+.roster1251 .p{padding-block:10px}
+#book1251 .mini{padding:12px;margin:10px 0}
+@media(max-width:1119px){.playing1251 #chatlog{max-height:90px}}
