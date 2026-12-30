@@ -1,6 +1,22 @@
-# Juragan Kota 3D · V12.4 Main Character Energy
+# Juragan Kota 3D · V12.5.0 Fair Play
 
-Ekstrak isi ZIP ke folder V12.3 yang memuat index.html. Timpa berkas bernama sama dan pertahankan aset lainnya. Deploy ulang, muat ulang semua perangkat, lalu buat ruangan baru. Kanal MQTT V12.4 terpisah dari V12.3.
+Ekstrak patch ke direktori V12.4 yang berisi index.html. Timpa file yang sama dan pertahankan seluruh aset lama. Deploy ulang, muat ulang semua perangkat, lalu buat ruang baru. Kanal MQTT jk3d-v1250 terpisah dari V12.4.
+
+## Waktu bermain dan koneksi
+
+- Host memakai RTT dan variasi latensi untuk mengatur jeda presentasi bersama 450–1.250 ms. Fase lempar dan aksi menunggu konfirmasi tampilan pemain aktif maksimal 2,1 detik tambahan. Jika konfirmasi tidak tiba, jam tetap berjalan. Timer khusus duel, pesta, kartu dan lelang memakai tenggat masing-masing.
+- Tampilan lama diringkas saat fase berganti. Transfer dan pembangunan pada fase bergiliran tidak perlu selesai sebelum HUD dapat dipakai. Jeda menunjukkan fase belum dibuka. Lima detik terakhir memicu peringatan.
+- Host mengonfirmasi penerimaan aksi dan menolak nomor urut berulang. Konfirmasi penerimaan tidak menjamin transaksi sah. Hasil akhir mengikuti aturan host. Chat dibatasi satu per 650 ms, tawaran dagang dan undangan pesta masing-masing satu per 4 detik.
+- Centang Selesai otomatis di Pengaturan untuk mengakhiri fase aksi setelah 12 detik diam jika tidak ada tanah kosong untuk diputuskan. Ketuk layar atau tekan tombol sebelum waktu habis untuk menunda. Pilihan ini mati secara bawaan. Tenggat host tetap berlaku.
+- Dua giliran terlewat memicu AFK. Fase lempar dan aksi berikutnya memakai timer enam detik. Otomatisasi hanya melempar dadu dan mengakhiri giliran. Tombol Saya kembali memulihkan kendali. Keputusan khusus tetap mengikuti aturan yang sudah ada.
+
+## Jika koneksi terganggu
+
+Biarkan tab pemain terbuka. Setelah lima percobaan otomatis, tersedia tombol coba lagi. Identitas kursi menggunakan sesi tab dan kode ruang. Pemain aktif mendapat tambahan maksimal 12 detik sekali per jam giliran bila hampir kehabisan waktu. Kursi lobi ditahan 15 detik. Saat bermain, pemain yang masih terputus dapat dilewati. Bergabung kembali mengambil kondisi terkini termasuk keputusan yang belum kedaluwarsa. Timer tidak berhenti selama gangguan. Jangan tutup tab host. Penyimpanan permanen dan migrasi host belum tersedia.
+
+## Verifikasi
+
+Gunakan Node.js 24 untuk menjalankan node tools/test-v6.mjs, node tools/test-v124.mjs dan node tools/test-network125.mjs. Uji koneksi memakai transport simulasi. Untuk uji lapangan, mainkan dua hingga delapan perangkat, putuskan jaringan klien saat membeli dan saat duel, lalu periksa saldo, kartu privat, timer dan identitas kursi. Bandingkan waktu tombol aktif pada host dan klien dengan jaringan stabil dan latensi tinggi.
 
 ## Karakter dan adegan
 

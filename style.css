@@ -570,3 +570,7 @@ dialog.fair::backdrop{background:#041819a8}
 #scene124 small{display:block;font:12px/1.5 sans-serif;color:#fff4dc;max-width:220px;overflow-wrap:anywhere}
 #scene124 canvas{width:min(18vw,90px);height:auto;transform:scaleX(-1)}
 #scene124 canvas:last-child{transform:none}
+#fair125{position:fixed;z-index:11000;top:18vh;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:6px;width:min(92vw,420px);pointer-events:none}
+#fair125 button{pointer-events:auto;background:#ffde92;color:#142e2b}
+#notice125{background:#102f2ef5;color:#fff1c4;border:1px solid #ddb373;padding:10px 16px;border-radius:16px;font-size:13px;text-align:center}
+#hud.waiting125 .bar button.main{opacity:.55;pointer-events:none}

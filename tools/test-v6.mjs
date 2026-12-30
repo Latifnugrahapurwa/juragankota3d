@@ -5,6 +5,7 @@ const game = readFileSync(new URL("../game.js", import.meta.url), "utf8");
 const imports = Object.assign(
   {},
   await import("../market.js"),
+  await import("../fairplay.js"),
   await import("../chaos.js"),
   await import("../trust.js"),
   await import("../party.js"),
@@ -696,7 +697,7 @@ console.log("V10 rules OK");
 // Reuse actual pong and presentation logic against a clock with a known offset.
 {
   const pong=game.slice(game.indexOf("if(m.pong10)"),game.indexOf("if(!m.S||"));
-  const timing=game.slice(game.indexOf("const s = structuredClone(state)"), game.indexOf("queue = queue\n    .then"));
+  const timing=game.slice(game.indexOf("const s = structuredClone(state)"), game.indexOf("latest125=s.serial;"));
   const sync=new Function("m","state","Date","performance",`
     let rtt=0,offset=0;
     (function(){${pong}})();
@@ -1282,3 +1283,86 @@ for(const op of ["extend","mission","shield","discount","suit"]){
  assert.equal(p.citizen.title,"Peramal Nusantara");assert.equal(S.players[2].stats.favorites,1);
 }
 console.log("V12.3 all four paths, 5 aid actions, cooldown, elimination, citizens and prediction privacy OK");
+
+// V12.5.0 — host timers, reconnect grace, duplicate delivery, delayed decisions
+{
+ const {readyClock,keepSeat,canPlay,allowAction,sampleLink,bufferFor,recordMiss}=imports;
+ for(const lag of [20,125,450,900]){
+   const {S,watchTurn}=start(3);
+   S.grace=1100;S.sync125=true;watchTurn();
+   const c=S.clock,ms=c.until-c.start,latest=c.start,t=timers.at(-1);
+   const link=sampleLink(sampleLink(null,lag*2),lag*2+20);
+   assert.ok(link.jitter>0);
+   const buffer=bufferFor([null,link]);assert.ok(buffer>=450&&buffer<=1250);
+   assert.equal(readyClock(c,c.id+1,now,buffer),false);
+   assert.ok(readyClock(c,c.id,now+lag*2,buffer));
+   assert.equal(c.until-c.start,ms);assert.ok(c.start<=latest);
+   assert.equal(readyClock(c,c.id,now,buffer),false);
+   const a={type:"roll",turn10:S.tc,phase10:S.phase,clock125:c.id};
+   assert.ok(!canPlay(S,0,a,c.start-1));assert.ok(canPlay(S,0,a,c.start));
+   assert.ok(!canPlay(S,0,a,c.until));
+   now=c.until-2000;
+   assert.ok(keepSeat(c,now));assert.ok(!keepSeat(c,now));
+   t.fn();assert.ok(!S.ev);now=c.until;t.fn();assert.ok(S.ev);
+ }
+ const g=start();g.S.sync125=true;g.watchTurn();
+ const deadline=g.S.clock.until;
+ now=g.S.clock.start+1;assert.ok(!readyClock(g.S.clock,g.S.clock.id,now,450));
+ now=deadline;timers.at(-1).fn();assert.ok(g.S.ev);
+ const a=start(),p=a.S.players[0];
+ recordMiss(p,1);recordMiss(p,1);assert.equal(p.misses,1);recordMiss(p,3);
+ a.watchTurn();assert.equal(a.S.clock.until-a.S.clock.start,6000);
+ a.act(0,{type:"back125"});assert.equal(p.misses,0);assert.ok(a.S.clock.until-now>=15000);
+ const c={},offer={type:"deal",op:"send",seq:1};
+ assert.ok(allowAction(c,offer,now));assert.ok(!allowAction(c,offer,now));
+ assert.ok(!allowAction(c,{...offer,seq:2},now+200));
+ assert.ok(allowAction(c,{...offer,seq:3},now+4000));
+ console.log("V12.5.0 clock bounds, ready, timeout, reconnect grace, AFK, cooldown and dedup OK");
+}
+
+// Exercise the actual host and join handlers with a virtual transport.
+{
+ const peers=[],later=[],ids=new Map();
+ class Events {
+   events={};on(k,f){this.events[k]=f}
+   emit(k,v){return this.events[k]?.(v)}
+ }
+ class Peer extends Events{
+   constructor(id){super();peers.push(this);if(id)ids.set(id,this)}
+   stop(){}
+   connect(id){
+     const client=new Events(),server=new Events();
+     this.client=client;this.server=server;
+     server.send=x=>client.emit("data",structuredClone(x));
+     client.send=x=>server.emit("data",structuredClone(x));
+     ids.get(id).emit("connection",server);return client;
+   }
+ }
+ function make(){
+   const ids={},document={getElementById:id=>ids[id]??={value:"Test"}};
+   const params={...imports,Peer,document,setReady(){},picker(){},myLook:()=>({shape:8,color:1}),
+    TINTS:["red","blue","green"],SHAPES:Array(18).fill(true),selectedJob:()=>0,
+    setInterval(){},clearInterval(){},setTimeout:(fn,ms)=>later.push({fn,ms}),ballotBox:async()=>({}),speed:1,epoch125:0,director:null};
+   return Function(...Object.keys(params),game.slice(game.indexOf("const PROV ="),game.indexOf("// ---------- Adegan 3D"))+
+    ';function receive(x){painted=structuredClone(x)};return {S,send,join,$,read:()=>({painted,me,code,offline125})}')(...Object.values(params));
+ }
+ const h=make(),c=make();
+ await h.$("host").onclick();peers[0].emit("open");
+ c.$("code").value=h.read().code;c.join(false);
+ const connect=()=>{const p=peers.at(-1);p.emit("open");p.client.emit("open");return p};
+ const old=connect();assert.equal(c.read().me,1);assert.equal(h.S.players.length,2);
+ h.send({type:"start"});assert.equal(h.S.phase,"roll");
+ assert.equal(c.read().painted.players[0].money,null);
+ const balance=h.S.players[1].money;
+ old.server.emit("close");old.client.emit("close");
+ assert.ok(h.S.players[1].away);assert.ok(c.read().offline125);
+ later.at(-1).fn();const fresh=connect();
+ assert.equal(c.read().me,1);assert.ok(!h.S.players[1].away);assert.equal(h.S.players.length,2);
+ assert.equal(c.read().painted.players[1].money,balance);
+ assert.ok(c.read().painted.resync125);assert.ok(!c.read().offline125);
+ old.server.emit("close");assert.ok(!h.S.players[1].away);
+ const a={type:"chat",text:"Tes ulang",seq:100};
+ await fresh.client.send(a);await fresh.client.send(a);
+ assert.equal(h.S.chat.filter(x=>x.text===a.text).length,1);
+ console.log("V12.5.0 host + client handlers, seat recovery, balance, privacy and duplicate chat OK");
+}
