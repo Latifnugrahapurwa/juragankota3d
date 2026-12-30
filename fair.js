@@ -1,6 +1,7 @@
+import {play122} from "./pasar-ui.js";
 import {
   games,
-  hands,
+  hands,tug122,
   modes,
   prices,
   puzzle,
@@ -25,14 +26,14 @@ const button = (p, text, fn) => {
   return b;
 };
 const reduced = matchMedia("(prefers-reduced-motion:reduce)").matches;
-const icons = ["✋", "⚄", "🔵", "🥥", "🦟", "🏁", "〰", "◉"];
+const icons = ["✋", "⚄", "🔵", "🥥", "🦟", "🏁", "〰", "◉","🍘","🌴","👣","⚖","🌀","🧾"];
 function menu(root, choose) {
   const grid = make(root, "div", "", "fairGrid");
   games.forEach(([name], i) =>
     button(grid, icons[i] + "  " + name, () => choose(i)),
   );
 }
-function play(root, g, q, k, send) {
+export function play(root, g, q, k, send) {
   const box = make(root, "section", "", "arena8");
   const controls = make(box, "div", "", "playfield");
   let done = false;
@@ -42,6 +43,7 @@ function play(root, g, q, k, send) {
     controls.inert = true;
     send(v);
   }
+  if(g>=8)return play122(controls,g,q,finish);
   if (g === 0)
     hands.forEach((h, i) =>
       button(controls, ["🐘", "🧑", "🐜"][i] + " " + h, () => finish([i])),
@@ -144,7 +146,7 @@ function play(root, g, q, k, send) {
       field = make(controls, "div", "", g === 4 ? "bugs" : "gauge");
     let race,
       token,
-      progress = 0,
+      stamina=6,progress = 0,
       pad,
       marker,
       target,
@@ -154,11 +156,16 @@ function play(root, g, q, k, send) {
     const period = g === 4 ? 1350 : 1650;
     const hit = (v) => {
       if (round < 0 || round >= 6 || values[round] != null || now < 0) return;
+      if(g===6){
+        const cost=v>=101?2:1;
+        if(stamina<cost)return;
+        stamina-=cost;
+      }
       values[round] = v;
       const points =
         g === 4
           ? Number(v === q.bugs[round])
-          : Math.max(0, 50 - Math.abs(v - (g === 5 ? 50 : q.marks[round])));
+          : g===6?tug122(v,q.marks[round]):Math.max(0,50-Math.abs(v-50));
       progress += points;
       if (token) {
         token.style.left = 6 + (87 * progress) / 300 + "%";
@@ -174,7 +181,7 @@ function play(root, g, q, k, send) {
       }
       info.textContent =
         "+" + points + " · Total " + progress + " · " + (round + 1) + "/6";
-      if (round === 5)
+      if (round === 5||stamina===0)
         finish(Array.from({ length: 6 }, (_, j) => values[j] ?? -1));
     };
     if (g === 4)
@@ -187,6 +194,19 @@ function play(root, g, q, k, send) {
       target = make(field, "i", "", "goldZone");
       marker = make(field, "i", "", "needle");
       button(controls, g === 5 ? "Lompat" : "Tarik", () => hit(now));
+      if(g===6){
+        const hard=button(controls,"Tarik kuat · 2",()=>hit(now+101));
+        button(controls,"Istirahat",()=>{
+          if(round<0||round>=6||values[round]!=null)return;
+          values[round]=-1;info.textContent="Istirahat · stamina "+stamina;
+        });
+        const label=make(controls,"small","");
+        function energy(){
+          label.textContent="Stamina "+stamina+"/6";hard.disabled=stamina<2;
+          if(!done&&box.isConnected)setTimeout(energy,150);
+        }
+        energy();
+      }
     }
     info.textContent = "Bersiap…";
     function frame(t) {
@@ -429,7 +449,7 @@ export function duel(c, s) {
     const choices = make(root, "div");
     function choose() {
       choices.replaceChildren();
-      make(choices, "h3", "Atau pilih duel");
+      make(choices, "h3", "Duel Sewa · pilih risiko");
       const selectGame=(game)=>{
         choices.replaceChildren();
         headingIn();

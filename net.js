@@ -8,7 +8,7 @@ export default class Peer {
     this.isHost = !!id;
     this.id = id || 'c' + Math.random().toString(36).slice(2, 10);
     this.conns = {};
-    const base = 'jk3d-v121/' + this.id;
+    const base = 'jk3d-v122/' + this.id;
     if (this.isHost) this.start(base + '/h', base + '/all', { t: 'bye' });
     else setTimeout(() => this.emit('open'), 0);
   }
@@ -25,7 +25,7 @@ export default class Peer {
   conn(send) { const ev = emitter(); return { on: ev.on, emit: ev.emit, send }; }
   drop() { const k = this.link; this.link = null; clearTimeout(this.timer); k?.emit('close'); }
   connect(hostId) {
-    const base = 'jk3d-v121/' + hostId, me = this.id;
+    const base = 'jk3d-v122/' + hostId, me = this.id;
     this.link = this.conn(d => this.pub(base + '/h', { t: 'd', from: me, d }));
     this.ready = () => this.pub(base + '/h', { t: 'join', from: me });
     this.start(`${base}/c/${me}`, base + '/h', { t: 'bye', from: me }, base + '/all');
@@ -41,7 +41,7 @@ export default class Peer {
     }
     let k = this.conns[m.from];
     if (m.t === 'join') {
-      const to = `jk3d-v121/${this.id}/c/${m.from}`;
+      const to = `jk3d-v122/${this.id}/c/${m.from}`;
       k = this.conns[m.from] = this.conn(d => this.pub(to, { t: 'd', d }));
       this.emit('connection', k);
       this.pub(to, { t: 'ok' });

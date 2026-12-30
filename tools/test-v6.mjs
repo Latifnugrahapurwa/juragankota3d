@@ -7,6 +7,7 @@ const imports = Object.assign(
   await import("../market.js"),
   await import("../chaos.js"),
   await import("../trust.js"),
+  await import("../party.js"),
   await import("../tongkrongan.js"),
   await import("../arena.js"),
   await import("../contracts.js"),
@@ -24,7 +25,7 @@ const run = new Function(
     game.indexOf("const PROV ="),
     game.indexOf("// ---------- Jaringan"),
   ) +
-    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social,chaos,trust,finish10}",
+    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social,chaos,trust,finish10,party}",
 );
 function start(n = 2, settings={}) {
   timers.length = 0;
@@ -875,7 +876,7 @@ console.log("V12 profiles, 32 events, cooldown, private offers, sealed bidding O
 {let rounds=0,responses=0;const runs=Array(7).fill(0);
 for (let trial = 0; trial < 35; trial++) {
   const count=2+trial%7;
-  const { S, TILES, act, missions, eco, closeAuction,chaos,trust,view } = start(count,{profile:2,limit:20});
+  const { S, TILES, act, missions, eco, closeAuction,chaos,trust,view,party } = start(count,{profile:2,limit:20});
   let last=-1;
   for (let j = 0; j < 600 && S.phase !== "over"; j++) {
     if(S.chaos.pending&&!S.election){delete S.chaos.pending;chaos.fire()}
@@ -891,6 +892,17 @@ for (let trial = 0; trial < 35; trial++) {
       now=w.until+1;
       timers.at(-1).fn();
       assert.equal(S.trust.window,undefined);
+    }
+    party.sync();
+    if(S.party){
+      const d=S.party;
+      now=d.start;
+      for(const i of d.seats){
+        const v=d.event===3?imports.npc(d.game,view(i).party.q):d.event===4?Number(S.players[i].money>=d.cost):d.event===2?0:d.seats.find(j=>j!==i);
+        act(i,{type:"party122",op:"submit",n:d.n,v});
+      }
+      assert.equal(d.phase,"result");
+      now=d.until+1;timers.at(-1).fn();assert.ok(!S.party);
     }
     rounds++;
     const w = S.turn,
@@ -1080,3 +1092,112 @@ for(let k=0;k<6;k++){
 }
 assert.equal(start(2).S.trust,undefined);
 console.log("V12.1 six agreements, betrayal, ten attacks, six responses, private views, timers and bounty OK");
+
+// V12.2 • waktu virtual, pilihan per kursi, hadiah dan kelanjutan giliran.
+assert.equal(imports.games.length,14);
+for(let game=8;game<14;game++){
+  const {S,send,duel,view}=match();
+  duel(0,1,1);send(0,"challenge",{mode:1,game});send(1,"ready");
+  const d=S.duel;
+  assert.equal(d.game,game);
+  send(0,"answer",{input:[999]});assert.ok(!d.picked[0]);
+  for(const j of [0,1])send(j,"answer",{input:imports.npc(game,view(j).duel.q)});
+  assert.equal(d.stage,"result");expire();
+  assert.equal(S.phase,"act");
+}
+function table122(n=4){
+ const g=start(n,{profile:2,every122:2,property122:true});
+ const {S,act}=g;
+ const cmd=(i,op,args={})=>act(i,{type:"party122",op,n:S.party?.n,...args});
+ return {...g,cmd};
+}
+function timeout122(s){
+ now=s.party.until+1;timers.at(-1).fn();
+}
+for(let kind=0;kind<=5;kind++){
+ const {S,watchTurn,cmd,act,view,party}=table122();
+ S.grace=1100;
+ S.revenge122={0:1};S.owner={1:0,2:0,3:1,5:1};
+ const seats=kind===5?[0,1,2,3]:[0,1];
+ const money=S.players.map(p=>p.money);
+ watchTurn();now=S.clock.start+5000;const left=S.clock.until-now;
+ cmd(0,"invite",{kind,seats,game:kind===5?10:0,stake:50,plots:[1,3]});
+ watchTurn();assert.equal(S.clock,null);
+ const d=S.party;assert.equal(d.phase,"invite");
+ cmd(1,"accept");assert.deepEqual(d.ready,[0]);now=d.start;
+ act(0,{type:"roll"});assert.equal(S.phase,"roll");
+ for(const j of seats.slice(1))cmd(j,"accept");
+ assert.equal(d.phase,"play");
+ assert.equal(view(-1).party.q,undefined);
+ const q=view(0).party.q;assert.equal(q.dice[1],null);
+ cmd(0,"submit",{v:[0]});assert.equal(d.sent.length,0);
+ now=d.start;
+ for(const j of seats){
+   const v=kind===5?(j%2?Array(6).fill(-1):q.marks):[j?1:0];
+   cmd(j,"submit",{v});cmd(j,"submit",{v});
+ }
+ assert.equal(d.phase,"result");
+ if(!kind)assert.deepEqual(S.players.map(p=>p.money),money);
+ if(kind===1){assert.equal(S.players[0].money,money[0]+50);assert.equal(S.players[1].money,money[1]-50)}
+ if(kind===2){assert.equal(S.owner[3],0);assert.equal(S.owner[1],0)}
+ if(kind===3)assert.equal(S.players[0].money,money[0]+75);
+ if(kind===4)assert.ok(S.players[0].money>money[0]);
+ if(kind===5)for(const i of [0,2])assert.equal(S.players[i].money,money[i]+40);
+ timeout122(S);assert.equal(S.party,undefined);party.sync();watchTurn();
+ assert.equal(S.clock.until-S.clock.start,left);
+}
+{
+ const {S,cmd,party}=table122();
+ S.owner={1:0,2:1,3:1};
+ cmd(0,"invite",{kind:2,seats:[0,1],game:0,plots:[1,2]});assert.ok(!S.party);
+ cmd(0,"invite",{kind:5,seats:[0,1,2,1],game:5});assert.ok(!S.party);
+ cmd(0,"invite",{kind:1,seats:[0,1],game:1,stake:9999});assert.ok(!S.party);
+ cmd(0,"invite",{kind:0,seats:[0,1],game:1});
+ cmd(1,"decline");assert.equal(S.party.phase,"result");timeout122(S);
+ S.tc=4;cmd(0,"invite",{kind:0,seats:[0,1],game:1});cmd(1,"accept");party.drop(1,false);
+ assert.equal(S.party.phase,"result");timeout122(S);
+ S.tc=8;cmd(0,"invite",{kind:0,seats:[0,1],game:1});timeout122(S);
+ assert.equal(S.party.phase,"result");timeout122(S);assert.ok(!S.party);
+}
+for(let size=2;size<=8;size++){
+ const {S,party,cmd,view,eco}=table122(size);
+ const seen=new Set();
+ for(let r=2;r<=14;r+=2){
+   S.tc=(r-1)*size;party.advance();
+   S.trust.window={};party.sync();assert.ok(!S.party);delete S.trust.window;
+   S.chaos.until=now+5000;party.sync();
+   const d=S.party;assert.ok(d);seen.add(d.event);
+   assert.ok(d.start>=S.chaos.until);
+   now=d.start;
+   const total=S.players.reduce((a,p,i)=>a+eco.wealth(S,i),0);
+   for(const i of d.seats){
+     if(i===0){
+       cmd(i,"submit",{v:9999});assert.ok(!d.sent.length);
+     }
+     const v=d.event===3?imports.npc(d.game,view(i).party.q):d.event===4?1:d.event===2?i+1:(i+1)%size;
+     cmd(i,"submit",{v});
+     if(i===0){
+       const masked=view(1).party;
+       assert.equal(masked.answers,undefined);assert.equal(masked.prize,undefined);
+       assert.equal(masked.details,undefined);assert.deepEqual(d.sent,[0]);
+     }
+   }
+   assert.equal(d.phase,"result");
+   if(d.event===4)assert.equal(S.players.reduce((a,p,i)=>a+eco.wealth(S,i),0),total);
+   timeout122(S);party.sync();assert.ok(!S.party);
+ }
+ party.finish();assert.ok(!S.arisan);
+ assert.equal(seen.size,5);
+}
+console.log("V12.2 all 14 games, 6 invitations, 5 festivals, seats 2-8, hidden answers, timing, transfers OK");
+{
+ const q=imports.puzzle(),hard=q.marks.map(x=>x+101);
+ assert.equal(imports.score(6,q,hard,0),null);
+ assert.equal(imports.score(6,q,[...hard.slice(0,3),-1,-1,-1],0)[0],210);
+ assert.equal(imports.score(6,q,q.marks,0)[0],300);
+ const {S,party,cmd}=table122();S.owner={1:0,2:0,3:1,5:1};
+ cmd(0,"invite",{kind:2,game:0,seats:[0,1],plots:[1,3]});cmd(1,"accept");
+ now=S.party.start;cmd(0,"submit",{v:[0]});timeout122(S);
+ assert.equal(S.owner[3],1);assert.equal(S.owner[1],0);assert.equal(S.party.phase,"result");
+ timeout122(S);party.finish();
+}

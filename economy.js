@@ -90,7 +90,7 @@ export function rules(T) {
     assets(s, p).reduce((a, i) => a + stake(s, i) - (s.pledge[i] || 0), 0);
   const wealth = (s, p) =>
     s.players[p].money + (s.players[p].invest?100:0) +
-    value(s, p) +
+    value(s, p) + (s.arisan?.order.includes(p)?s.arisan.amount:0) +
     (s.trust?.pacts||[]).reduce((sum,x)=>sum+(x.k===5?(x.a===p?100:x.b===p?-110:0):0),0) +
     (s.pacts || [])
       .filter((x) => x.kind === 3 && (x.a === p || x.b === p))

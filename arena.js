@@ -1,7 +1,8 @@
+import {additions,grade122,bot122} from "./pasar-games.js";
 // Host menyimpan pilihan sampai hasil dibuka. Satuan uang ribuan rupiah.
 export const games = [
   [
-    "Suit Indonesia",
+    "Suit Jawa",
     "Gajah mengalahkan manusia, manusia mengalahkan semut, semut mengalahkan gajah.",
   ],
   [
@@ -26,13 +27,14 @@ export const games = [
   ],
   [
     "Tarik Tambang",
-    "Tarik saat jarum masuk zona emas. Sasarannya bergeser setiap tarikan.",
+    "Tarik di zona emas. Stamina cukup untuk enam tarikan biasa atau tiga tarikan kuat. Tarikan kuat memberi bonus 20 poin.",
   ],
   [
     "Congklak Kilat",
     "Pilih lubang, lalu sebar biji ke kanan. Biji di lumbung bernilai satu. Berakhir di lubang kosong merebut biji di seberang. Tiga langkah.",
   ],
 ];
+games.push(...additions);
 export const modes = ["Ringan", "Standar", "Ekstrem"];
 export const hands = ["Gajah", "Manusia", "Semut"];
 export const prices = (r, k) => [
@@ -85,9 +87,13 @@ export function shot([angle, power]) {
   const a = (angle * Math.PI) / 180;
   return [50 + Math.sin(a) * power, 92 - Math.cos(a) * power];
 }
+export function tug122(x,target){
+  return x<0?0:Math.max(0,50-Math.abs(x%101-target))+(x>=101?20:0);
+}
 export function score(g, q, input, k) {
   if (!Array.isArray(input) || input.length > 6) return null;
   const [v] = input;
+  if(g>=8)return grade122(g,q,input);
   if (g === 0) return int(v, 3) ? [v, hands[v]] : null;
   if (g === 1) {
     if (!int(v, 2)) return null;
@@ -105,7 +111,13 @@ export function score(g, q, input, k) {
     return [n, n + " poin"];
   }
   if (g === 3) return int(v, 3) ? [+(v === cup(q)), "Gelas " + (v + 1)] : null;
-  if (g >= 4 && g <= 6) {
+  if(g===6){
+    if(input.length!==6||!input.every(v=>v===-1||int(v,202)))return null;
+    if(input.reduce((a,v)=>a+(v<0?0:v>=101?2:1),0)>6)return null;
+    const points=input.reduce((a,x,j)=>a+tug122(x,q.marks[j]),0);
+    return [points,points+" / 300"];
+  }
+  if (g >= 4 && g <= 5) {
     if (
       input.length !== 6 ||
       !input.every((x) => int(x, g === 4 ? 9 : 101) || x === -1)
@@ -139,6 +151,7 @@ export function score(g, q, input, k) {
   return null;
 }
 export function npc(g, q) {
+  if(g>=8)return bot122(g,q);
   if (g === 0) return [rand(3)];
   if (g === 1) return [+(q.dice[1] < 4)];
   if (g === 2) return [rand(41) - 20, 45 + rand(36)];

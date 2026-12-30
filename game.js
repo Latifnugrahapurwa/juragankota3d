@@ -5,6 +5,8 @@ import {districts} from "./districts.js";
 import {condition,boulevard} from "./street.js";
 import {dashboard,room,chart} from "./definitive.js";
 import {trustSettings,trustHost} from "./trust.js";
+import {partyHost,setParty} from "./party.js";
+import {showParty} from "./party-ui.js";
 import {showTrust} from "./trust-ui.js";
 import {configure,controller12} from "./chaos.js";
 import {display12} from "./panel12.js";
@@ -150,6 +152,7 @@ const eco = rules(TILES),
   wealth = (i) => eco.wealth(S, i);
 const chaos=controller12(S,TILES,eco,social);
 const trust=trustHost(S,TILES,eco,chaos,social,broadcast,setTimeout,id=>DECKS[1][id]?.[0]||"Kartu");
+const party=partyHost(S,TILES,eco,trust,chaos,social,setTimeout,broadcast);
 const say = (t) => {
   S.log += " " + t;
 };
@@ -622,7 +625,7 @@ function snapshot(final=false){
   });
 }
 function finish10(){
-  chaos.close();trust.finish();
+  party.finish();chaos.close();trust.finish();
   snapshot(true);
   S.phase="over"; S.ask=null;
   S.ranking=S.players.map((p,i)=>i).sort((a,b)=>Number(!!P(a).out)-Number(!!P(b).out)||P(b).stats.score-P(a).stats.score||P(b).money-P(a).money);
@@ -645,7 +648,7 @@ function nextTurn() {
         const gain=[-25,15,50][Math.floor(Math.random()*3)];
         x.money+=100+gain; x.stats.profit+=gain; x.invest=0;
       }
-      chaos.advance();trust.advance();
+      party.advance();chaos.advance();trust.advance();
       if(S.limit && round(S)>S.limit)return finish10();
       snapshot();
     }
@@ -670,7 +673,7 @@ function nextTurn() {
 }
 function bankrupt(i) {
   if(!P(i).out){chaos.add(20,i);social.publish("out",i,P(i).name+" gugur.")}
-  trust.drop(i);P(i).out = true;
+  party.drop(i,true);trust.drop(i);P(i).out = true;
   exchange.remove(i);
   P(i).hand = [];
   S.debt = S.debt.filter((d) => d.from !== i && d.to !== i);
@@ -823,7 +826,7 @@ function endDuel(v) {
     chaos.add(10,a);social.link("duel",a,b);
     if(S.duel.outcome){
       const [w,l]=S.duel.outcome===1?[a,b]:[b,a],win=P(w).stats,loss=P(l).stats;
-      trust.duel(w,l);
+      (S.revenge122??={})[l]=w;delete S.revenge122[w];trust.duel(w,l);
       if(win.partners?.[l])win.betrayWin=true;win.duels++;win.streak=(win.streak||0)+1;loss.streak=0;loss.lost=(loss.lost||0)+1;
       social.link("loss",l,w);
       social.publish("duel",w,P(w).name+" mengalahkan "+P(l).name+".",win.streak===5?"LIMA KALI BERUNTUN!":"");
@@ -934,7 +937,7 @@ function addChat(name, text, seat=-1) {
   ].slice(-100);
 }
 const view = (seat) => ({
-  ...S, trustMine:trust.view(seat),recent:undefined, sealed12:chaos.mine(seat),
+  ...S, party:party.view(seat),trustMine:trust.view(seat),recent:undefined, sealed12:chaos.mine(seat),
   election: business.view(seat),
   duel:
     S.duel?.stage === "play"
@@ -990,11 +993,12 @@ function ability(i){
   p.cool=r+5;S.log=p.name+" memakai kemampuan profesi.";
 }
 function watchTurn(){
-  const eligible=!S.trust?.window&&["act","roll"].includes(S.phase)&&!S.duel&&!S.ask&&!S.deal&&!S.election&&!S.auction&&!S.rescue;
+  const eligible=!S.party&&!S.trust?.window&&["act","roll"].includes(S.phase)&&!S.duel&&!S.ask&&!S.deal&&!S.election&&!S.auction&&!S.rescue;
   if(!eligible){S.clock=null;return}
   const key=S.tc+"-"+S.phase;
   if(S.clock?.key===key)return;
-  const duration=S.rules12.seconds*1000||(S.phase==="roll"?30000:25000);
+  const duration=S.remaining122||S.rules12.seconds*1000||(S.phase==="roll"?30000:25000);
+  delete S.remaining122;
   const start=Math.max(Date.now(),S.landing||0,S.chaos?.until||0)+(S.grace||0);
   const clock=S.clock={key,start,until:start+duration};
   function expire(){
@@ -1015,13 +1019,15 @@ function act(who, a) {
   if(S.phase==="over")return;
   if(S.phase==="lobby"&&!["settings","professions","chat","start"].includes(a.type))return;
   if(a.type==="settings" && who===0 && S.phase==="lobby"){
-    configure(S,a);trustSettings(S,a);
+    configure(S,a);trustSettings(S,a);setParty(S,a);
     if(Number.isInteger(a.limit)&&(a.limit===0||a.limit>=5&&a.limit<=100)) S.limit=a.limit;
     if(["Draft","Acak","Bebas"].includes(a.format))S.format=a.format;
     if(Number.isInteger(a.tone)&&a.tone>=0&&a.tone<4)S.tone=a.tone;
     if(typeof a.unique==="boolean")S.unique=a.unique;
     return;
   }
+  if(a.type==="party122")return party.act(who,a);
+  if(S.party&&a.type!=="chat")return;
   if(a.type==="trust121")return trust.command(who,a);
   if(S.trust?.window&&a.type!=="chat")return;
   if(a.type==="bid12")return chaos.bid(who,a);
@@ -1158,8 +1164,9 @@ function broadcast() {
   S.serial=++serial;
   S.grace=1100; S.pace=speed;
   if(S.chaos?.pending&&!S.election){delete S.chaos.pending;chaos.fire()}
-  trust.sync();watchTurn();
-  if (!S.election && !S.deal && !S.rescue && !S.auction) missions();
+  if(!S.party)trust.sync();
+  party.sync();watchTurn();
+  if (!S.party && !S.election && !S.deal && !S.rescue && !S.auction) missions();
   S.players.forEach((p) => {
     p.d = p.money - (p.last ?? p.money);
     p.last = p.money;
@@ -1264,7 +1271,7 @@ $("host").onclick = async () => {
     c.on("close", () => {
       conns = conns.filter((x) => x !== c);
       if (c.seat >= 0 && S.phase !== "over") {
-        P(c.seat).away = 1;
+        P(c.seat).away = 1;party.drop(c.seat,false);
         business.remove(c.seat);
         if (S.deal && [S.deal.from, S.deal.to].includes(c.seat))
           exchange.close("Tawaran dibatalkan.");
@@ -2291,6 +2298,7 @@ function ui(s, diff) {
   dashboard(s,me,TILES,send,isHost?"Host · jeda bersama":rtt?"Bolak-balik "+rtt+" ms":"Mengukur jaringan…");
   display12(s,me,send,TILES,hostNow,sound);
   showTrust(s,me,send,TILES,eco,hostNow,sound);
+  showParty(s,me,send,TILES,eco,hostNow,sound);
   if (!q) cardTitle = "";
   if (s.phase === "lobby") {
     add("div", `Bagikan kode ${code}. ${s.players.length}/8 pemain.`);

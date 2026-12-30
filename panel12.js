@@ -23,7 +23,7 @@ export function display12(s,i,send,T,now,sound){
  const a=s.rules12,c=s.chaos,p=s.players[i],box=$("chaos12"),flash=$("flash12");
  if(!a||!s.market||s.phase==="over"){box.close();flash.hidden=true;return}
  const blocked=s.ask||s.duel||s.rescue||s.election||s.auction||s.deal;
- const busy=s.trust?.window||blocked;
+ const busy=s.party||s.trust?.window||blocked;
  const phase=[s.tc,s.phase,!!busy].join("/");
  if(phase!==initial||busy)box.close();
  initial=phase;

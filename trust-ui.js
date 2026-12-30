@@ -20,7 +20,7 @@ export function showTrust(s,i,send,T,e,now,sound){
  clearInterval(timer);
  if(!t||s.phase==="over"){dlg.close();return}
  const w=t.window,r=round(s),name=j=>s.players[j].name;
- const locked=s.ask||s.duel||s.auction||s.rescue||s.election||s.deal;
+ const locked=s.party||s.ask||s.duel||s.auction||s.rescue||s.election||s.deal;
  const key=[s.tc,s.phase,!!locked,w?.id].join(":");
  if(lastPhase!==key||locked)dlg.close();
  lastPhase=key;

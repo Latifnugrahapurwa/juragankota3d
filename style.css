@@ -525,3 +525,28 @@ dialog.fair::backdrop{background:#041819a8}
 .rep121 small{grid-column:1/-1}
 #status:has(.trustButton){pointer-events:auto;z-index:4;flex-wrap:wrap;justify-content:center}
 @media(max-width:700px){.trustButton{padding:3px 7px;min-height:30px;font-size:11px}#trust121{padding:16px}#trust121 nav button{font-size:12px;padding:7px}}
+
+/* XII.2 · Alun-Alun Nusantara */
+#status:has(.partyBtn){pointer-events:auto;z-index:4;flex-wrap:wrap;justify-content:center}
+.partyBtn,#party122 .go122{background:#ffc86a;color:#142c29;border:1px solid #ffd797;font-weight:800}
+.partyBtn{padding:4px 10px;min-height:30px;border-radius:30px}
+#party122{margin:auto;top:0;max-height:86dvh;overflow:auto;padding:20px;border-top:4px solid #f4b953;line-height:1.5}
+#party122 header{display:flex;align-items:center;justify-content:space-between;color:#a2e8c9;letter-spacing:.06em}
+#party122 time{font-weight:800;font-variant-numeric:tabular-nums}
+#party122 article{padding:12px;border:1px solid #f7cb7838;border-radius:15px;background:#ffffff08;margin:10px 0}
+#party122 article label{display:flex;align-items:center;gap:6px;justify-content:space-between;margin:8px 0;flex-wrap:wrap}
+#party122 select{max-width:100%}
+#party122 .exit122{float:right}
+#party122 input[type=range]{accent-color:#ffd47e;display:block;width:92%;margin:15px auto}
+.pasar122{padding:10px 2px;display:grid;justify-items:center;gap:8px}
+.pasar122 label{width:100%}
+.pasar122 input[type=number]{width:min(100%,210px);padding:10px}
+.track122{width:90%;position:relative;height:54px;border-radius:14px;background:linear-gradient(90deg,#753d36,#2a675b,#753d36);margin:10px 0}
+.track122 i,.track122 b{position:absolute;top:50%;transform:translate(-50%,-50%);left:50%}
+.track122 i{width:14%;height:100%;background:#ffc45a88;border-inline:2px solid #ffd989}
+.track122 b{font-size:32px}
+.menu122{width:100%;padding:8px;background:#f8e4bf;color:#2a231b;border-radius:12px;font-weight:bold}
+.disk122{position:relative;font-size:58px;line-height:1.2;color:#ffd47e;animation:spin122 var(--speed,1s) linear infinite}
+@keyframes spin122{to{transform:rotate3d(.2,1,.25,360deg)}}
+@media(prefers-reduced-motion:reduce){.disk122{animation:none}}
+@media(max-width:700px){.partyBtn{padding:3px 7px;font-size:11px}#party122{padding:14px}#status:has(.partyBtn){gap:3px;border-radius:15px}}

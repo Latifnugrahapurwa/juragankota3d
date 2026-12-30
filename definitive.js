@@ -70,6 +70,13 @@ export function room(root,s,host,me,send){
     box.value=value;box.onchange=()=>change(box.value);
   }
   settings12(root,s,host,select,send);
+  if(s.fun){
+    if(host){
+      select("Pesta",[[0,"Mati"],...[2,3,4,5].map(n=>[n,"Tiap "+n+" ronde"])],s.fun.every,v=>send({type:"settings",every122:+v}));
+      for(const [k,title] of [["duels","Duel undangan"],["property","Taruhan lahan"]])
+        select(title,[[0,"Mati"],[1,"Aktif"]],+s.fun[k],v=>send({type:"settings",[k+"122"]:v==="1"}));
+    }else add(root,"small","Pesta "+(s.fun.every?"tiap "+s.fun.every+" ronde":"mati")+" • Undangan "+(s.fun.duels?"aktif":"mati")+" • Taruhan lahan "+(s.fun.duels&&s.fun.property?"aktif":"mati"));
+  }
   if(s.flags121){
     const list=Object.entries(toggles121);
     if(host)for(const [k,label] of list)select(label,[[0,"Mati"],[1,"Aktif"]],+s.flags121[k],v=>send({type:"settings",flag121:k,on:v==="1"}));
@@ -105,6 +112,7 @@ function podium(s,T,me){
     const a=p.stats;
     add(box,"h3",(p.out?"Gugur":i+1+".")+" "+p.name+" · "+rp(a.score));
     chart(box,a.path);
+    if(a.partyWins||a.fests)add(box,"p",(a.partyWins||0)+" kemenangan duel undangan · "+(a.fests||0)+" juara 17-an");
     add(box,"p",a.lands+" tanah · sewa "+rp(a.rent)+" · pajak "+rp(a.tax)+" · perawatan "+rp(a.upkeep));
     const best=Object.entries(a.byTile).sort((a,b)=>b[1]-a[1])[0];
     if(best)add(box,"p","Sewa terbanyak • "+T[best[0]].name+" · "+rp(best[1]));
@@ -119,6 +127,10 @@ function podium(s,T,me){
     add(dialog,"h3","Rekam jejak · Trust Issues");
     s.players.forEach((p,i)=>add(dialog,"p",p.name+" · "+reputation(s.trust.rep[i])+" ("+s.trust.rep[i]+") • "+(p.stats.kept||0)+" janji ditepati · "+(p.stats.strikes||0)+" sabotase · "+(p.stats.hunts||0)+" buronan ditaklukkan"));
     for(const text of s.trust.betrayals)add(dialog,"p",text);
+  }
+  if(s.partyLog?.length){
+    add(dialog,"h3","Sorotan Alun-Alun");
+    for(const text of s.partyLog)add(dialog,"p",text);
   }
   shareResults(dialog,s,me);
   for(const entry of s.market.history)add(dialog,"small",typeof entry==="string"?entry:"R"+entry.round+" · "+entry.text);

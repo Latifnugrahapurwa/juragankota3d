@@ -1,6 +1,27 @@
-# Juragan Kota 3D · V12.1 Trust Issues
+# Juragan Kota 3D · V12.2 Party Never Ends
 
-Ekstrak isi ZIP di direktori V12.0 yang berisi index.html. Timpa file dengan nama sama dan pertahankan seluruh file lainnya, termasuk assets/. Deploy ulang dan minta semua pemain memuat ulang halaman. Buat ruang baru karena V12.1 memakai kanal MQTT terpisah.
+Ekstrak ZIP di direktori V12.1 yang berisi index.html. Timpa file bernama sama dan pertahankan semua file lain termasuk assets/. Deploy ulang, muat ulang semua perangkat lalu buat ruang baru. V12.2 memakai kanal MQTT terpisah.
+
+## Pesta dan Duel V3
+
+Host mengatur frekuensi Pesta (mati, 2, 3, 4 atau 5 ronde), Duel undangan, dan Taruhan lahan di lobi. Paket Pertemanan Diuji memakai interval tiga ronde dan mengaktifkan semua jenis duel. Pilih paket dahulu sebelum menyesuaikan aturan. Classic mematikan pesta berkala dan taruhan lahan secara bawaan.
+
+- Tekan **Pesta** saat giliranmu sebelum lempar dadu. Satu undangan tersedia untuk seluruh meja per ronde. Undangan memberi 15 detik untuk menyetujui atau menolak. Setelah semua setuju, pemain mendapat hitung mundur dan 20 detik bermain. Giliran berlanjut dengan sisa waktu sebelumnya. Seri, respons tidak lengkap, penolakan atau terputus sebelum hasil tidak memindahkan taruhan.
+- Persahabatan tanpa taruhan. Adu Modal memakai Rp25.000, Rp50.000 atau Rp100.000 uang permainan. Duel Properti memberikan lahan pihak yang kalah kepada pemenang. Kedua pihak harus memiliki lebih dari satu properti. Pilih lahan kosong yang bebas gadai, kunci transaksi, dan komitmen bagi hasil yang terkait. Perhatikan selisih harga lahan saat menerima.
+- Balas Dendam tersedia setelah kalah duel perorangan dan memberi pemenang Rp75.000 dari bank. Hadiah Misteri memberi Rp25.000–Rp100.000. Tim 2 lawan 2 memakai jumlah skor dua pemain, dengan bonus sinkronisasi khusus Bakiak dan Rp40.000 untuk tiap pemenang. Duel Sewa tetap muncul saat mendarat di properti lawan.
+- Gunakan Latihan Alun-Alun untuk mencoba 14 permainan. Enam tambahan mencakup Makan Kerupuk, Panjat Pinang, Bakiak, Egrang, Gasing, dan Tebak Harga Warung. Harga bersifat fiktif. Suit Indonesia memakai nama Suit Jawa. Dalam Tarik Tambang, gunakan enam stamina untuk tarikan biasa atau kuat. Istirahat melewatkan satu kesempatan.
+- Waktu respons tidak dihitung sebagai skor. Perangkat mengirim hasil input, kemudian host menghitung skor. Pengaturan Acak, Draft dan Bebas berlaku pada Duel Sewa. Pengirim undangan memilih permainan yang dilihat semua peserta sebelum menerima.
+
+## Acara bersama
+
+Semua pemain aktif diundang saat interval ronde tercapai. Acara menunggu pemilu, pengumuman Chaos dan respons sabotase. Hasil muncul otomatis setelah semua menjawab atau waktu berakhir. Penonton dapat mengikuti hasil.
+
+- Pemilu Dadakan memberi Wali Kota Sehari Rp60.000. Siapa Paling Mungkin memberi gelar kosmetik dua ronde. Keduanya melarang memilih diri sendiri dan mengundi hasil seri.
+- Lelang Misterius menutup nominal dari pemain lain. Pemenang membayar tawaran tertinggi hingga Rp150.000 dan menerima isi kotak Rp20.000–Rp200.000.
+- Festival 17 Agustus membagi hadiah Rp120.000 di antara skor tertinggi, minimal dua peserta menyelesaikan permainan.
+- Arisan Nasional bersifat sukarela. Setoran di muka Rp25.000 kali jumlah peserta aktual. Syarat masuk memakai jumlah maksimal peserta. Setiap ronde satu peserta menurut urutan undian menerima kembali setorannya dan kupon sewa hingga Rp60.000 yang tidak menumpuk. Dana terkunci tetap masuk kekayaan bersih dan dikembalikan bila pertandingan berakhir lebih awal.
+
+Host mengetahui pilihan pemain. Broker MQTT publik dan host harus dipercaya. Gunakan bersama teman. Jalankan `node tools/test-v6.mjs` di proyek lengkap untuk simulasi.
 
 ## Bermain bersama teman
 
