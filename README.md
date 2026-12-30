@@ -1,10 +1,25 @@
-# Juragan Kota 3D · V11.5
+# Juragan Kota 3D · V12.0 Controlled Chaos
 
-Game dagang properti 3D, 2-8 pemain beda perangkat, plus penonton.
+Ekstrak isi patch di direktori proyek V11.5 yang memuat index.html. Timpa berkas dengan nama sama. Pertahankan seluruh berkas lain termasuk assets/. Jika mulai dari V11, terapkan patch V11.5 dahulu. Deploy ulang lalu semua pemain muat ulang dan buat ruangan baru. V12 menggunakan kanal MQTT terpisah.
 
-## Memasang pembaruan V11.5
+## Memulai laga
 
-Ekstrak isi ZIP pembaruan di direktori sumber V11 yang berisi index.html. Timpa file bernama sama dan pertahankan seluruh file lainnya, termasuk assets/. Jangan gabungkan ruangan V11 dan V11.5. Mulai ulang sesi dan muat ulang halaman di seluruh perangkat.
+Host memilih Paket di ruang tunggu. Classic mempertahankan aturan awal dan misi acak V11.5. Express memakai 10 ronde, Hardcore memperketat ekonomi dan Chaos mengaktifkan meter serta pilihan misi. Custom menyediakan aturan manual. Pilihan Bahasa mengatur humor secara terpisah. Host dapat mengatur jumlah ronde, modal, sewa, pajak petak, waktu per fase lempar dan aksi, laju Chaos, serta misi. Tempo animasi tetap dapat diganti lewat tombol Tempo.
+
+Enam paket tambahan mengatur kombinasi aturan yang tersedia. Nongkrong Santai dan Family Friendly menurunkan sewa dan pajak. Mabar Sebelum Tidur memakai 10 ronde dan 15 detik per fase. Pertemanan Diuji meningkatkan sewa dan laju Chaos. Kapitalisme Brutal menurunkan modal dan menaikkan sewa. Indonesia Tidak Baik-Baik Saja menggunakan laju ekstrem. Aliansi, sabotase anonim, bounty, party event dan Second Chance belum termasuk V12.0.
+
+## Cara membaca kota
+
+- Tekan ⚡ di bilah giliran untuk melihat keadaan, riwayat, misi, dan katalog seluruh 32 kejadian. Tanpa Chaos, gunakan tombol Misi saat opsi dua misi aktif.
+- Poin dasar berasal dari pembelian (+2), bangunan (+3), pinjaman (+4), serangan kartu bertarget (+8), duel (+10), melengkapi kawasan dengan pembelian langsung (+12) dan bangkrut (+20). Setiap pergantian ronde, kota mendapat 22 dikurangi 1,5 kali jumlah pemain aktif. Seluruh kenaikan memakai pengali laju.
+- Setelah meter penuh, event menunggu awal ronde berikutnya yang tersedia. Pemilu selesai lebih dahulu. Jeda baca sekitar 6,5 detik mendahului waktu aksi. Setelah satu event ada satu ronde tenang. Event yang sama tidak muncul berturut-turut. Jarak dua Legendary minimal lima ronde.
+- Potongan uang langsung dibatasi 15% kekayaan bersih dengan sisa kas sedikitnya Rp1.000. Batas ini tidak berlaku untuk transaksi sukarela, utang atau sewa. Kudeta hanya dapat menukar lahan bernilai sama yang belum dibangun, tidak digadaikan dan bukan lahan terakhir. Modifier berlaku satu ronde kecuali koreksi Bubble pada ronde berikutnya. Takdir Terbalik mengubah lintasan dadu, perpindahan khusus kartu tetap mengikuti kartu.
+- Pasar Gelap menerima satu tawaran per pemain lewat ⚡ dalam ribuan rupiah. Tertinggi yang mampu membayar saat penutupan menang. Seri diundi. Host memproses semua nominal. Tampilan pemain lain dan penonton tidak menerima nominal lawan melalui snapshot. Broker MQTT publik dan host tetap harus dipercaya. Gunakan ruangan bersama teman.
+- Pilih satu dari dua misi berbeda sebelum melempar dadu. Misi pertama otomatis diambil jika dilewati. Satu pergantian manual per laga. Sepuluh misi baru memberi tambahan Satpam yang tidak menumpuk. Musuh Dalam Selimut memakai riwayat perdagangan. Hadiah uang, kupon dan perlindungan yang sudah diterima mengikuti aturan inventaris.
+
+## Pengujian
+
+Jalankan `node tools/test-v6.mjs` dengan Node.js 24 di proyek lengkap. Untuk uji jaringan, buat ruangan di dua perangkat dengan versi sama. Periksa bahwa masing-masing hanya melihat misi dan tawarannya sendiri, lalu periksa waktu pergantian ronde saat pemilu dan event Chaos berdekatan.
 
 ## Tongkrongan Update
 

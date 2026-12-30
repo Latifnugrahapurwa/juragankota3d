@@ -4,6 +4,8 @@ import {atlas} from "./atlas.js";
 import {districts} from "./districts.js";
 import {condition,boulevard} from "./street.js";
 import {dashboard,room,chart} from "./definitive.js";
+import {configure,controller12} from "./chaos.js";
+import {display12} from "./panel12.js";
 import {sound} from "./ambience.js";
 import { ballotBox, sealVote } from "./ballot.js";
 import {
@@ -144,6 +146,7 @@ const eco = rules(TILES),
   buildCost = (i) => eco.cost(S, i),
   gaji = () => eco.salary(S, S.turn),
   wealth = (i) => eco.wealth(S, i);
+const chaos=controller12(S,TILES,eco,social);
 const say = (t) => {
   S.log += " " + t;
 };
@@ -199,7 +202,7 @@ const jail = (i) => {
 };
 const move = (i, n) => {
   const p = P(i);
-  if (p.pos + n >= N) {
+  if (p.pos + n >= N || (n<0&&p.pos>0&&p.pos+n<=0)) {
     const fee=owned(i).reduce((v,t)=>v+Math.round(TILES[t].price*[0,.01,.02,.03,.05][S.level[t]||0]),0);
     p.money += eco.salary(S, i)-fee;
     p.stats.upkeep+=fee;social.publish("pay",i,p.name+" melewati Mulai.");
@@ -212,16 +215,16 @@ const move = (i, n) => {
       say("Pameran investasi cair " + v + ".");
     }
     p.laps = (p.laps || 0) + 1;
-    if (p.laps % 3 === 0 && p.mission) p.reroll = true;
+    if (p.laps % 3 === 0 && p.mission&&S.rules12.quests!==2) p.reroll = true;
     if (p.loan && p.laps >= p.loan.lap) {
       say("Pelunasan bank " + p.loan.due + ".");
       p.money -= p.loan.due;
-      p.loan = null;
+      p.loan = null;p.stats.repaid=true;
     }
     S.debt = S.debt.filter((d) => d.from !== i || (pay(i, d.to, d.amt), false));
   }
   if (S.ask && i === S.turn) S.ask.moved = true;
-  p.pos = (p.pos + n) % N;
+  p.pos = (p.pos + n + N) % N;
 };
 const CHOICE_MS = 45000;
 function ask(who, opts) {
@@ -250,7 +253,7 @@ const pickFoe = (f) => {
     foes(a).map((b) => [
       P(b).name,
       () => {
-        if(S.ask.deck===1&&["Perang harga","Rebut pelanggan","Biaya izin","Inspeksi mendadak","Sengketa merek","Audit toko","Lisensi dagang","Denda monopoli","Sengketa royalti","Sengketa lahan","Sabotase","Gosip berhantu","Tukar jalur","Calo tanah","Pinjam nama","Demo warga","Copet pasar","Surat kaleng","Penggusuran","Endorse paksa","Salah alamat","Penagih utang","Tutup akses","Bagi rata"].includes(S.ask.title))social.link("attack",a,b);
+        if(S.ask.deck===1&&["Perang harga","Rebut pelanggan","Biaya izin","Inspeksi mendadak","Sengketa merek","Audit toko","Lisensi dagang","Denda monopoli","Sengketa royalti","Sengketa lahan","Sabotase","Gosip berhantu","Tukar jalur","Calo tanah","Pinjam nama","Demo warga","Copet pasar","Surat kaleng","Penggusuran","Endorse paksa","Salah alamat","Penagih utang","Tutup akses","Bagi rata"].includes(S.ask.title)){social.link("attack",a,b);chaos.add(8,a)}
         if (
           (P(b).guard || P(b).ref) &&
           [
@@ -499,7 +502,7 @@ function closeAuction() {
     (a.seller < 0 || S.owner[a.i] === a.seller)
   ) {
     pay(a.leader, a.seller, a.bid);
-    S.owner[a.i] = a.leader;social.publish("auction",a.leader,P(a.leader).name+" memenangkan lelang "+TILES[a.i].name+".");
+    S.owner[a.i] = a.leader;P(a.leader).stats.auctions=(P(a.leader).stats.auctions||0)+1;chaos.add(2,a.leader);social.publish("auction",a.leader,P(a.leader).name+" memenangkan lelang "+TILES[a.i].name+".");
     S.lots[a.i]={price:a.bid,tc:S.tc,unlock:S.tc+S.players.length};
     activity(S, TILES[a.i], 2);
     S.log =
@@ -548,14 +551,14 @@ function finance(w, a) {
     return;
   const own = Number.isInteger(i) && S.owner[i] === w;
   let msg;
-  if (a.op === "loan" && !p.loan && [200, 400, 600].includes(a.amount)) {
-    p.stats.loans=(p.stats.loans||0)+1;social.publish("loan",w,p.name+" mengambil pinjaman bank.");
+  if (a.op === "loan" && (!S.mod12?.bank||r) && !p.loan && [200, 400, 600].includes(a.amount)) {
+    chaos.add(4,w);p.stats.loans=(p.stats.loans||0)+1;social.publish("loan",w,p.name+" mengambil pinjaman bank.");
     p.loan = { due: eco.due(S, w, a.amount), lap: (p.laps || 0) + 2 };
     p.money += a.amount;
     msg = "menerima pinjaman " + a.amount;
   } else if (a.op === "repay" && p.loan && p.money >= p.loan.due) {
     p.money -= p.loan.due;
-    p.loan = null;
+    p.loan = null;p.stats.repaid=true;
     msg = "melunasi pinjaman";
   } else if (a.op === "sell" && own && S.level[i]) {
     p.money += eco.sale(S, i);
@@ -599,6 +602,12 @@ function snapshot(final=false){
     if(!p.stats)return;
     const v=eco.wealth(S,i);
     if(!p.out){p.stats.jump=Math.max(p.stats.jump||0,v-p.stats.path.at(-1));if(p.money<400)p.stats.broke=(p.stats.broke||0)+1}
+    if(S.rules12.quests===2){
+      const a=p.stats;
+      if(a.built){a.idle=0;a.startCash=p.money}
+      else if((a.idle=(a.idle||0)+1)>=3&&p.money>(a.startCash??a.path[0]))a.idleWin=true;
+      a.built=false;
+    }
     p.stats.path.push(v);
     if(p.stats.path.length>100)p.stats.path.shift();
     p.stats.low=Math.min(p.stats.low,v);
@@ -610,6 +619,7 @@ function snapshot(final=false){
   });
 }
 function finish10(){
+  chaos.close();
   snapshot(true);
   S.phase="over"; S.ask=null;
   S.ranking=S.players.map((p,i)=>i).sort((a,b)=>Number(!!P(a).out)-Number(!!P(b).out)||P(b).stats.score-P(a).stats.score||P(b).money-P(a).money);
@@ -632,6 +642,7 @@ function nextTurn() {
         const gain=[-25,15,50][Math.floor(Math.random()*3)];
         x.money+=100+gain; x.stats.profit+=gain; x.invest=0;
       }
+      chaos.advance();
       if(S.limit && round(S)>S.limit)return finish10();
       snapshot();
     }
@@ -648,9 +659,14 @@ function nextTurn() {
   S.phase = "roll";
   exchange.mature();
   news();
+  if(S.chaos&&S.chaos.turnRound!==round(S)){
+    S.chaos.turnRound=round(S);
+    if(S.election)S.chaos.pending=true;
+    else chaos.fire();
+  }
 }
 function bankrupt(i) {
-  if(!P(i).out)social.publish("out",i,P(i).name+" gugur.");
+  if(!P(i).out){chaos.add(20,i);social.publish("out",i,P(i).name+" gugur.")}
   P(i).out = true;
   exchange.remove(i);
   P(i).hand = [];
@@ -677,6 +693,8 @@ function bankrupt(i) {
   }
 }
 function roll() {
+  const active=P(S.turn);
+  if(active.offers?.length){active.mission=active.offers[0];delete active.offers}
   const i = S.turn,
     p = P(i),
     d = [1, 2].map(() => 1 + Math.floor(Math.random() * 6));
@@ -690,15 +708,18 @@ function roll() {
     p.jail = 0;
   }
   const from = p.pos,
-    sum = S.slow > S.tc ? Math.ceil((d[0] + d[1]) / 2) : d[0] + d[1];
-  S.ev = { n: ++S.n, d, p: i, steps: sum, from };
+    raw = S.slow > S.tc ? Math.ceil((d[0] + d[1]) / 2) : d[0] + d[1];
+  const m=S.mod12||{},dir=m.reverse?-1:1,
+    sum=Math.min(m.cap||14,m.rain?Math.ceil(raw*2/3):raw+(m.extra||0)),
+    crosses=dir===1?from+sum>=N:from>0&&from<=sum;
+  S.ev = { n: ++S.n, d, p: i, steps: sum, from,dir };
   if(S.grace){
     S.ev.pace=S.pace||1;
-    S.landing=Date.now()+Math.ceil((6600+490*sum+(from+sum>=N?3000:0))/S.ev.pace);
+    S.landing=Date.now()+Math.ceil((6600+490*sum+(crosses?3000:0))/S.ev.pace);
   }
   S.log = "";
   for (let k = 1; k <= sum; k++) {
-    const x = (from + k) % N,
+    const x = (from + dir*k + N) % N,
       o = S.trapEnd[x] > S.tc ? S.trap[x] : undefined;
     if (o !== undefined && o !== i) {
       pay(i, o, 60);
@@ -706,8 +727,8 @@ function roll() {
       say("Kena parkir liar 60.");
     }
   }
-  if (from + sum >= N) S.ev.salary = gaji();
-  move(i, sum);
+  if (crosses) S.ev.salary = gaji();
+  move(i, dir*sum);
   land(i);
 }
 function land(i, fromCard = false) {
@@ -776,7 +797,7 @@ function endDuel(v) {
   if (v) {
     P(b).stats.rent+=v;
     P(a).stats.visits=(P(a).stats.visits||0)+1;P(a).stats.spent=(P(a).stats.spent||0)+v;
-    social.link("rent",a,b);
+    (P(b).stats.clients??={})[a]=true;social.link("rent",a,b);
     social.publish("rent",b,P(a).name+" membayar sewa "+TILES[pos].name+" ke "+P(b).name+".",v>=500?"NUMPANG LEWAT, TURUN KASTA":"");
     P(b).stats.byTile[pos]=(P(b).stats.byTile[pos]||0)+v;
     if(TILES[pos].sector==="Wisata")P(b).stats.tourism+=v;
@@ -794,10 +815,10 @@ function endDuel(v) {
     }
   }
   if(S.duel.outcome!=null){
-    social.link("duel",a,b);
+    chaos.add(10,a);social.link("duel",a,b);
     if(S.duel.outcome){
       const [w,l]=S.duel.outcome===1?[a,b]:[b,a],win=P(w).stats,loss=P(l).stats;
-      win.duels++;win.streak=(win.streak||0)+1;loss.streak=0;loss.lost=(loss.lost||0)+1;
+      if(win.partners?.[l])win.betrayWin=true;win.duels++;win.streak=(win.streak||0)+1;loss.streak=0;loss.lost=(loss.lost||0)+1;
       social.link("loss",l,w);
       social.publish("duel",w,P(w).name+" mengalahkan "+P(l).name+".",win.streak===5?"LIMA KALI BERUNTUN!":"");
     }else{P(a).stats.streak=P(b).stats.streak=0}
@@ -825,9 +846,19 @@ function news() {
 function missions() {
   if (S.phase === "lobby" || S.phase === "over") return;
   S.players.forEach((p, i) => {
+    const a=p.stats;
+    if(a&&S.rules12.quests===2&&!p.out){
+      if(a.repaid&&!p.loan&&eco.wealth(S,i)>a.path[0])a.debtWin=true;
+      const live=S.players.filter(x=>!x.out);
+      if(a.lastCash&&live.length>=3&&live.filter(x=>x.money>p.money).length<2)a.rebound=true;
+      if(live.length>=3&&live.every(x=>x===p||x.money>p.money))a.lastCash=true;
+    }
     const m = p.mission;
     if (!m || p.out || !MISSIONS[m.id][2](S, i, TILES, m.base)) return;
     p.money += MISSIONS[m.id][1];
+    p.reroll=false;
+    p.stats.completed=(p.stats.completed||0)+1;
+    if(m.id>=18)p.guard=true;
     say(`${p.name} menyelesaikan misi rahasia (+${MISSIONS[m.id][1]})!`);
     p.history.push(m.id);
     assign(S, i, TILES);
@@ -897,7 +928,7 @@ function addChat(name, text, seat=-1) {
   ].slice(-100);
 }
 const view = (seat) => ({
-  ...S, recent:undefined,
+  ...S, recent:undefined, sealed12:chaos.mine(seat),
   election: business.view(seat),
   duel:
     S.duel?.stage === "play"
@@ -929,9 +960,9 @@ const view = (seat) => ({
       : S.ask,
   sentAt: Date.now(),
   players: S.players.map(
-    ({ pid, last, mission, history, tax, money, hand, stats, ...p }, i) =>
+    ({ pid, last, offers, mission, history, tax, money, hand, stats, ...p }, i) =>
       i === seat
-        ? { ...p, mission, history, tax, money, hand,stats }
+        ? { ...p, offers, mission, history, tax, money, hand,stats }
         : S.phase === "over"
           ? { ...p, money,stats }
           : { ...p, money: null },
@@ -957,8 +988,8 @@ function watchTurn(){
   if(!eligible){S.clock=null;return}
   const key=S.tc+"-"+S.phase;
   if(S.clock?.key===key)return;
-  const duration=S.phase==="roll"?30000:25000;
-  const start=Math.max(Date.now(),S.landing||0)+(S.grace||0);
+  const duration=S.rules12.seconds*1000||(S.phase==="roll"?30000:25000);
+  const start=Math.max(Date.now(),S.landing||0,S.chaos?.until||0)+(S.grace||0);
   const clock=S.clock={key,start,until:start+duration};
   function expire(){
     if(clock!==S.clock||key!==S.tc+"-"+S.phase)return;
@@ -978,12 +1009,26 @@ function act(who, a) {
   if(S.phase==="over")return;
   if(S.phase==="lobby"&&!["settings","professions","chat","start"].includes(a.type))return;
   if(a.type==="settings" && who===0 && S.phase==="lobby"){
+    configure(S,a);
     if(Number.isInteger(a.limit)&&(a.limit===0||a.limit>=5&&a.limit<=100)) S.limit=a.limit;
     if(["Draft","Acak","Bebas"].includes(a.format))S.format=a.format;
     if(Number.isInteger(a.tone)&&a.tone>=0&&a.tone<4)S.tone=a.tone;
     if(typeof a.unique==="boolean")S.unique=a.unique;
     return;
   }
+  if(a.type==="bid12")return chaos.bid(who,a);
+  if(a.type==="mission12"){
+    if(S.ask||S.auction||S.rescue||S.duel||S.election||S.deal)return;
+    const p=P(who);
+    if(p&&!p.out&&p.offers?.length&&p.offerId===a.id&&[0,1].includes(a.index)&&p.offers[a.index]){
+      p.mission=p.offers[a.index];delete p.offers;
+    }else if(p&&!p.out&&p.mission&&a.replace===true&&!p.changed12&&S.rules12.quests===2&&p.offerId===a.id){
+      p.changed12=true;p.reroll=false;p.history.push(p.mission.id);assign(S,who,TILES);
+    }
+    return;
+  }
+  if(S.chaos?.until>Date.now()&&a.type!=="chat")return;
+  if(S.mod12?.freeze&&a.type==="deal")return;
   if (a.type === "vote") return business.vote(who, a);
   if (S.election && a.type !== "chat") return;
   if (a.type === "professions" && who === 0 && S.phase === "lobby") {
@@ -1004,10 +1049,10 @@ function act(who, a) {
       const chosen=S.players.map(p=>p.job).filter(Boolean);
       if(S.professions!==false && S.unique && new Set(chosen).size!==chosen.length){S.log="Profesi sama. Ganti profesi atau nonaktifkan opsi unik.";return}
       S.phase = "roll";
-      S.market = initMarket();
+      S.market = initMarket();chaos.init();
       S.players.forEach((p, i) => {
         p.hand = [];
-        p.money = terms(S.players.length)[0];
+        p.money = Math.round(terms(S.players.length)[0]*S.rules12.capital/100);
         p.stats={path:[p.money],low:p.money,upkeep:0,duels:0,trades:0,tax:0,rent:0,tourism:0,profit:0,byTile:{}};
         p.last = p.money;
         assign(S, i, TILES);
@@ -1028,7 +1073,7 @@ function act(who, a) {
     a.type === "buy" &&
     S.phase === "act" &&
     TILES[i].type === "city" &&
-    S.owner[i] === undefined &&
+    S.owner[i] === undefined && S.chaos?.lot!==i &&
     p.money >= eco.buy(S, TILES[i])
   ) {
     S.lots[i]={price:eco.buy(S,TILES[i])};
@@ -1037,7 +1082,7 @@ function act(who, a) {
     activity(S, TILES[i], 2);
     S.log = `${p.name} membeli ${TILES[i].name}.`;
     const full=TILES.every((t,k)=>t.group!==TILES[i].group||S.owner[k]===who);
-    social.publish("buy",who,S.log+(full?" Menguasai "+regions[TILES[i].group][0]+".":""),full?"SATU KAWASAN DIKUASAI":"");
+    chaos.add(2+(full?12:0),who);social.publish("buy",who,S.log+(full?" Menguasai "+regions[TILES[i].group][0]+".":""),full?"SATU KAWASAN DIKUASAI":"");
   }
   if (
     a.type === "build" &&
@@ -1051,13 +1096,13 @@ function act(who, a) {
     (S.paid[a.tile] ??= [])[S.level[a.tile] || 0] = buildCost(a.tile);
     p.money -= buildCost(a.tile);
     activity(S, TILES[a.tile], 2);
-    p.builder=false; p.discount = 0;
+    p.stats.built=true;p.builder=false; p.discount = 0;
     S.level[a.tile] = (S.level[a.tile] || 0) + 1;
     S.log = `${p.name} membangun di ${TILES[a.tile].name}.`;
-    social.publish("build",who,S.log,S.level[a.tile]===4?"LANDMARK BARU":"");
+    chaos.add(3,who);social.publish("build",who,S.log,S.level[a.tile]===4?"LANDMARK BARU":"");
   }
   if(S.phase==="act"){
-    if(a.type==="auction" && TILES[i].type==="city" && S.owner[i]===undefined) auction(i);
+    if(a.type==="auction" && S.chaos?.lot!==i && TILES[i].type==="city" && S.owner[i]===undefined) auction(i);
     if(a.type==="end") nextTurn();
   }
 }
@@ -1104,6 +1149,7 @@ const hostNow=()=>Date.now()+(isHost?0:offset);
 function broadcast() {
   S.serial=++serial;
   S.grace=1100; S.pace=speed;
+  if(S.chaos?.pending&&!S.election){delete S.chaos.pending;chaos.fire()}
   watchTurn();
   if (!S.election && !S.deal && !S.rescue && !S.auction) missions();
   S.players.forEach((p) => {
@@ -1681,14 +1727,14 @@ async function animate(ev) {
     await pause(1100);
   }
   for (let n = 1; n <= ev.steps; n++) {
-    const a = spot((ev.from + n - 1) % N, ev.p),
-      b = spot((ev.from + n) % N, ev.p);
+    const a = spot((ev.from + (ev.dir||1)*(n-1)+N) % N, ev.p),
+      b = spot((ev.from + (ev.dir||1)*n+N) % N, ev.p);
     focus = tk.position;
     await tween(490, (k) => {
       tk.position.lerpVectors(a, b, k);
       tk.position.y += Math.sin(k * Math.PI) * 0.82;
     });
-    if (ev.salary && (ev.from + n) % N === 0) {
+    if (ev.salary && (ev.from + (ev.dir||1)*n+N) % N === 0) {
       banner(`💰 Gajian! +${ev.salary}`);
       await coins(-1, ev.p);
       await tween(900, () => {});
@@ -1947,7 +1993,7 @@ function receive(state) {
   if (timed)
     s.localEnd = base + timed.until - 550;
   if(s.duel?.go)s.localGo=base+s.duel.go;
-  if(s.clock)s.localTurn=base+s.clock.until-550;
+  if(s.clock){s.localTurn=base+s.clock.until-550;s.localStart12=base+s.clock.start-550}
   const release=performance.now()+delay;
   queue = queue
     .then(async () => {
@@ -2084,7 +2130,7 @@ function info(s, tile) {
     ["Rerata penilaian",eco.average(s,i)],
     ...(s.lots[i]?[["Harga perolehan",s.lots[i].price],["Selisih pasar",eco.quote(s,i)-s.lots[i].price]]:[]),
     ["Potensi gadai tanah",eco.advance(i,s)],
-    ...(o===undefined?[]:[["Likuidasi bangunan + gadai",Array.from({length:lv},(_,l)=>Math.floor((s.paid[i]?.[l]??Math.round(t.price*[.4,.5,.65,.85][l]))/2)).reduce((a,b)=>a+b,0)+(s.pledge[i]||eco.locked(s,i)?0:eco.advance(i,s))]]),
+    ...(o===undefined?[]:[["Likuidasi bangunan + gadai",Array.from({length:lv},(_,l)=>Math.floor((s.paid[i]?.[l]??Math.round(t.price*[.4,.5,.65,.85][l]))*(s.mod12?.sale??1)/2)).reduce((a,b)=>a+b,0)+(s.pledge[i]||eco.locked(s,i)?0:eco.advance(i,s))]]),
     ["Harga beli", eco.buy(s, t, me >= 0 ? me : s.turn)],
     ["Sewa kini", eco.rent(s, i)],
     ...stages.slice(1).map((name, l) => [name, eco.rent(s, i, l + 1)]),
@@ -2104,7 +2150,8 @@ function info(s, tile) {
     b.onclick = fn;
     el.append(b);
   };
-  if (tile === undefined && me === s.turn && o === undefined) {
+  if(s.chaos?.lot===i)add("Pasar Gelap · buka ⚡",()=>document.querySelector(".meter12")?.click());
+  else if (tile === undefined && me === s.turn && o === undefined) {
     if (p.money >= eco.buy(s, t, me >= 0 ? me : s.turn))
       add(`Beli (${rp(eco.buy(s, t, me >= 0 ? me : s.turn))})`, () => {
         closedInfo = key;
@@ -2234,6 +2281,7 @@ function ui(s, diff) {
         : `<i style="background:${turn.color}"></i>${me === s.turn ? "Giliranmu!" : `Giliran ${turn.name}`} · Putaran ${Math.floor(s.tc / s.players.length) + 1}`;
   $("quick11").hidden=s.phase==="lobby"||!!(s.ask||s.duel||s.election||s.auction||s.rescue||s.deal);
   dashboard(s,me,TILES,send,isHost?"Host · jeda bersama":rtt?"Bolak-balik "+rtt+" ms":"Mengukur jaringan…");
+  display12(s,me,send,TILES,hostNow,sound);
   if (!q) cardTitle = "";
   if (s.phase === "lobby") {
     add("div", `Bagikan kode ${code}. ${s.players.length}/8 pemain.`);

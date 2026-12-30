@@ -169,19 +169,46 @@ export const MISSIONS = [
     500,
     (S, i, T) => owned(S, i).some((t) => T[t].name === "DKI Jakarta"),
   ],
+  ["Mafia Tanah · Miliki lima provinsi",225,(s,i)=>owned(s,i).length>=5],
+  ["Kolektor Nusantara · Miliki empat kawasan berbeda",240,(s,i,T)=>new Set(owned(s,i).map(t=>T[t].group)).size>=4],
+  ["Raja Lelang · Menangi tiga lelang",300,(s,i)=>(s.players[i].stats.auctions||0)>=3],
+  ["Dalang · Pilih tiga kebijakan pemenang",260,(s,i)=>(s.players[i].stats.votes||0)>=3],
+  ["Rentenir Berkedok Teman · Terima sewa dari tiga pemain",240,(s,i)=>Object.keys(s.players[i].stats.clients||{}).length>=3],
+  ["Korban yang Bangkit · Dari kas terakhir ke dua teratas",180,(s,i)=>s.players[i].stats.rebound],
+  ["Hidup dari Utang · Lunasi pinjaman dan lampaui aset awal",190,(s,i)=>s.players[i].stats.debtWin],
+  ["Pengangguran Kaya · Naikkan kas tiga ronde tanpa membangun",160,(s,i)=>s.players[i].stats.idleWin],
+  ["Anak Emas Pemerintah · Terima tiga keuntungan nasional",210,(s,i)=>(s.players[i].stats.national||0)>=3],
+  ["Musuh Dalam Selimut · Kalahkan mantan rekan dagang dalam duel",215,(s,i)=>s.players[i].stats.betrayWin],
 ];
 export function assign(S, i, T) {
   const p = S.players[i],
     base = { wins: p.wins, laps: p.laps, cards: p.cards };
   p.history ||= [];
+  const choice=S.rules12?.quests===2;
+  if(S.rules12?.quests===0)return;
+  const remaining=S.limit?S.limit-Math.floor(S.tc/S.players.length):Infinity;
+  const possible=k=>k<18||choice&&
+    (k!==22||S.players.filter(p=>!p.out).length>=4)&&
+    (k!==23||S.players.filter(p=>!p.out).length>=3)&&
+    (k!==21||remaining>=15)&&(k!==26||remaining>=13)&&
+    (![20,24,25].includes(k)||remaining>=4);
   const open = () =>
     [...MISSIONS.keys()].filter(
-      (k) => !p.history.includes(k) && !MISSIONS[k][2](S, i, T, base),
+      (k) => possible(k)&&!p.history.includes(k) && !MISSIONS[k][2](S, i, T, base),
     );
   let list = open();
   if (!list.length) {
     p.history = [];
     list = open();
+  }
+  if(choice){
+    if(list.length<2){p.history=[];list=open()}
+    p.offerId=(p.offerId||0)+1;p.offers=[];p.mission=null;
+    while(list.length&&p.offers.length<2){
+      const [id]=list.splice(Math.floor(Math.random()*list.length),1);
+      p.offers.push({id,base});
+    }
+    return;
   }
   p.mission = list.length
     ? { id: list[Math.floor(Math.random() * list.length)], base }

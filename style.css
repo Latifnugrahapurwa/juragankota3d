@@ -486,3 +486,21 @@ dialog.fair::backdrop{background:#041819a8}
 @media(max-width:700px){#open115{bottom:auto;right:6px;top:86px;font-size:12px;padding:4px 7px;min-height:36px}#status{max-width:62vw}#headline115{bottom:33%;font-size:12px}#chat{top:135px}#socialTabs button{font-size:12px}#lobby{padding:12px 18px}}
 @media(max-height:740px){#hero115{height:82px}#lobby h1 img{width:200px}#lobby{gap:4px}}
 @media(max-height:490px){#open115{top:56px;left:6px;right:auto;bottom:auto}#headline115{bottom:26%}}
+
+/* XII · Controlled Chaos */
+#actions.lobby10{max-height:64dvh;overflow-y:auto;align-content:flex-start}
+#actions.lobby10 select{max-width:min(52vw,230px)}
+.meter12{background:linear-gradient(90deg,#93401f var(--heat),#163935 var(--heat));border:1px solid #edb569;color:#fff4d9;padding:4px 10px;border-radius:18px;font-weight:800;white-space:nowrap}
+#status:has(.meter12){pointer-events:auto;z-index:4;flex-wrap:wrap;justify-content:center}
+#chaos12,#flash12{box-sizing:border-box;color:#fff5e2;background:linear-gradient(145deg,#163b34,#09221f);border:1px solid #bd9055;border-radius:22px;padding:22px;width:min(450px,92vw);max-height:80dvh;overflow:auto;line-height:1.45;box-shadow:0 20px 65px #0008}
+#chaos12::backdrop{background:#001813aa}
+#chaos12 article{padding:14px;margin:12px 0;background:#ffffff0b;border:1px solid #ffffff23;border-radius:14px}
+#chaos12 h2,#chaos12 h3,#flash12 h2{color:#ffcf86;margin:12px 0}
+#chaos12 details{margin-top:15px;cursor:pointer}
+#chaos12 .close12{float:right;position:sticky;top:0;background:#153e35}
+#flash12{position:fixed;top:45%;left:50%;translate:-50% -50%;text-align:center;z-index:25;pointer-events:auto;border-top:4px solid #ffae57}
+@media(max-width:700px){#status:has(.meter12){padding:4px 7px;gap:3px;border-radius:14px}.meter12{font-size:11px;padding:4px 7px;min-height:30px}}
+#chaos12{margin:auto}
+#flash12[hidden]{display:none}
+#status .meter12:disabled{opacity:.68}
+#actions.lobby10 label{padding:3px 6px;background:#ffffff08;border-radius:10px}

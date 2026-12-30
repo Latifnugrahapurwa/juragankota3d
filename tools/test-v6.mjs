@@ -5,6 +5,7 @@ const game = readFileSync(new URL("../game.js", import.meta.url), "utf8");
 const imports = Object.assign(
   {},
   await import("../market.js"),
+  await import("../chaos.js"),
   await import("../tongkrongan.js"),
   await import("../arena.js"),
   await import("../contracts.js"),
@@ -22,9 +23,9 @@ const run = new Function(
     game.indexOf("const PROV ="),
     game.indexOf("// ---------- Jaringan"),
   ) +
-    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social}",
+    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social,chaos}",
 );
-function start(n = 2) {
+function start(n = 2, settings={}) {
   timers.length = 0;
   const g = run(
     ...Object.values(imports),
@@ -36,7 +37,7 @@ function start(n = 2) {
     name: "P" + j,
     jail: 0,
   }));
-  g.act(0,{type:"settings",limit:0,format:"Bebas"});
+  g.act(0,{type:"settings",limit:0,format:"Bebas",...settings});
   g.act(0, { type: "start" });
   return g;
 }
@@ -795,4 +796,140 @@ console.log("V10 clock OK");
  assert.equal(S.kabar.length,32);
  assert.equal(social.react(1,{kind:"vote",id,v:1},15000),undefined);
  console.log("V11.5 social OK");
+}
+
+// Controlled Chaos • host, ruang, privasi dan durasi.
+{
+ const {S,act,view,watchTurn,chaos,nextTurn}=start(4,{profile:2,limit:20});
+ assert.equal(S.rules12.quests,2);
+ const p=S.players[1];
+ assert.equal(p.offers.length,2);
+ assert.notEqual(p.offers[0].id,p.offers[1].id);
+ for(const i of [0,2,-1])assert.equal(view(i).players[1].offers,undefined);
+ const offer=p.offers[1];
+ act(1,{type:"mission12",id:p.offerId,index:1});
+ assert.equal(p.mission,offer);
+ act(1,{type:"mission12",id:p.offerId,replace:true});
+ assert.equal(p.offers.length,2);
+ assert.equal(view(2).players[1].mission,undefined);
+ chaos.add(100,0);
+ for(let n=0;n<4;n++)nextTurn();
+ assert.equal(S.chaos.last,2);
+ watchTurn();
+ assert.ok(S.clock.start>=S.chaos.until);
+ act(0,{type:"roll"});assert.equal(S.phase,"roll");
+ now=S.chaos.until+1;
+ chaos.add(100,0);
+ for(let n=0;n<4;n++)nextTurn();
+ assert.equal(S.chaos.last,2);
+ assert.equal(S.chaos.meter,100);
+}
+for(const [k,name] of imports.profiles.entries()){
+ const {S,act}=start(3,{profile:k});
+ assert.equal(S.rules12.k,k,name);
+ assert.equal(S.players[0].money,Math.round(1800*S.rules12.capital/100));
+ assert.equal(!!S.chaos,!!S.rules12.rate);
+ act(0,{type:"settings",profile:0});
+ assert.equal(S.rules12.k,k);
+}
+for(let id=0;id<imports.events12.length;id++){
+ const {S,chaos,view,TILES,eco,act}=start(4,{profile:2,limit:20});
+ const c=S.chaos;
+ if(id===18){
+   const plots=TILES.flatMap((t,k)=>t.type==="city"?[k]:[]);
+   const a=plots.find(i=>plots.some(j=>j!==i&&TILES[i].price===TILES[j].price));
+   const b=plots.find(j=>j!==a&&TILES[j].price===TILES[a].price);
+   const [x,y]=plots.filter(t=>t!==a&&t!==b);
+   Object.assign(S.owner,{[a]:0,[b]:1,[x]:0,[y]:1});
+ }
+ const before=S.players.map((_,i)=>eco.wealth(S,i));
+ c.meter=100;
+ assert.equal(chaos.fire(id),id);
+ assert.equal(c.meter,0);
+ assert.ok(S.players.every((p,i)=>p.money>=1&&eco.wealth(S,i)>=.85*before[i]));
+ now=c.until+1;
+ if(id===23){
+   const t=c.lot;
+   for(const i of [0,1])act(i,{type:"bid12",round:c.last,amount:100+i});
+   assert.equal(view(0).sealed12,100);assert.equal(view(-1).sealed12,undefined);
+   act(1,{type:"bid12",round:c.last,amount:1000});
+   assert.equal(view(1).sealed12,101);
+   S.tc+=4;chaos.advance();assert.equal(S.owner[t],1);
+   assert.equal(S.players[1].money,1699);
+ }
+ if(id===4)assert.equal(eco.tax(S,0,2),0);
+ if(id===21){act(0,{type:"bank",op:"loan",amount:400});assert.ok(!S.players[0].loan)}
+ if(id===28){
+   S.players[0].pos=1;act(0,{type:"roll"});
+   assert.equal(S.ev.dir,-1);assert.equal(S.players[0].laps,1);
+ }
+ if(c.tier===3){
+   S.tc=8;c.meter=100;
+   assert.equal(chaos.fire(id===29?24:29),undefined);
+ }
+ S.tc=16;chaos.advance();assert.deepEqual(S.mod12,{});
+}
+console.log("V12 profiles, 32 events, cooldown, private offers, sealed bidding OK");
+
+{let rounds=0;const runs=Array(7).fill(0);
+for (let trial = 0; trial < 35; trial++) {
+  const count=2+trial%7;
+  const { S, TILES, act, missions, eco, closeAuction,chaos } = start(count,{profile:2,limit:20});
+  let last=-1;
+  for (let j = 0; j < 600 && S.phase !== "over"; j++) {
+    if(S.chaos.pending&&!S.election){delete S.chaos.pending;chaos.fire()}
+    if(S.chaos.last>last){
+      last=S.chaos.last;
+      runs[count-2]++;
+      now=S.chaos.until+1;
+    }
+    rounds++;
+    const w = S.turn,
+      p = S.players[w],
+      send = (type, args = {}) => act(w, { type, ...args });
+    if (S.election) {
+      for (const i of [...S.election.voters])
+        if (S.election)
+          act(i, { type: "vote", n: S.election.n, choice: (i + j) % 6 });
+    } else if (S.auction) {
+      const b = S.auction;
+      act((w + 1) % S.players.length, { type: "bid", amount: b.min, n: b.n });
+      closeAuction();
+    } else if (S.rescue) {
+      const { who, n } = S.rescue;
+      act(who, {
+        type: "bank",
+        op: S.players[who].loan ? "quit" : "loan",
+        amount: 400,
+        n,
+      });
+    } else if (S.ask) {
+      const q = S.ask;
+      assert.ok(q.labels.length);
+      act(q.who, {
+        type: "pick",
+        n: q.n,
+        o: Math.floor(Math.random() * q.labels.length),
+      });
+    } else if (S.duel)
+      act(S.duel.a, {
+        type: "duel",
+        op: S.duel.solo ? "leave" : "pay",
+        v: 0,
+        n: S.duel.n,
+      });
+    else if (S.phase === "roll") {
+      const tile = eco.assets(S, w).find((i) => eco.allowed(S, i, w));
+      if (tile != null && p.money > 450) send("build", { tile });
+      send("roll");
+    } else if (S.phase === "act") {
+      if (p.money > 400) send("buy");
+      send("end");
+    } else throw Error(S.phase);
+    if (!S.rescue && !S.auction) missions();
+    assert.ok(S.players.every((x) => Number.isInteger(x.money)));
+  }
+  assert.equal(S.phase,"over","pertandingan "+trial+" terhenti di "+S.phase);
+}
+console.log("Chaos",rounds,"steps, events across five games per table size",runs.join(","));
 }

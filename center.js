@@ -181,6 +181,7 @@ function edit() {
       const save=()=>{draft={to:j,give:give(),take:take(),fund:+fund.value}};
       body.oninput=save;
       btn(body,"Simpan draf",()=>{save();root.close()});
+      if(s.mod12?.freeze){note.textContent="Krisis Kepercayaan • pengiriman tawaran dibuka lagi ronde depan.";return}
       if(!active()||s.lastDeal===s.tc){
         note.textContent="Draf tersimpan selama sesi. Kirim saat giliranmu.";
         return;

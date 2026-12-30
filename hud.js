@@ -79,7 +79,7 @@ export default function hud(c, s) {
     myTurn &&
       s.phase === "act" &&
       here.type === "city" &&
-      s.owner[p.pos] === undefined,
+      s.owner[p.pos] === undefined && s.chaos?.lot!==p.pos,
     () => c.showHere(),
   );
   const buildable = myTurn
@@ -91,7 +91,7 @@ export default function hud(c, s) {
     sheet = sheet === "build" ? null : "build";
     draw();
   });
-  if(s.phase==="act"&&here.type==="city"&&s.owner[p.pos]===undefined)
+  if(s.phase==="act"&&here.type==="city"&&s.owner[p.pos]===undefined&&s.chaos?.lot!==p.pos)
     btn("Lelang","swap",myTurn,()=>c.send({type:"auction"}));
   if (s.phase === "act")
     btn(

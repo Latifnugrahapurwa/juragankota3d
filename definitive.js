@@ -1,3 +1,4 @@
+import {settings12} from "./panel12.js";
 import {tones} from "./tongkrongan.js";
 import {shareResults} from "./hangout.js";
 import {rp} from "./money.js";
@@ -67,9 +68,10 @@ export function room(root,s,host,me,send){
     items.forEach(([k,name])=>add(box,"option",name).value=k);
     box.value=value;box.onchange=()=>change(box.value);
   }
+  settings12(root,s,host,select,send);
   if(host){
     const set=x=>send({type:"settings",...x});
-    select("Mode",[[12,"Kilat · 12"],[20,"Reguler · 20"],[35,"Maraton · 35"],[0,"Klasik"],["x","Kustom"]],mode(s.limit)==="Kustom"?"x":s.limit,v=>{
+    select("Ronde",[[10,"10"],[15,"15"],[30,"30"],[12,"Kilat · 12"],[20,"Reguler · 20"],[35,"Maraton · 35"],[0,"Klasik"],["x","Kustom"]],mode(s.limit)==="Kustom"&&![10,15,30].includes(s.limit)?"x":s.limit,v=>{
       if(v!=="x")return set({limit:+v});
       const n=Number(prompt("Jumlah ronde (5–100)",s.limit||20));
       if(Number.isInteger(n)&&n>=5&&n<=100)set({limit:n});else set({limit:s.limit});
@@ -85,7 +87,7 @@ let last,ended=false,clock;
 setInterval(()=>{
   if(!clock?.isConnected)return;
   const n=Math.max(0,Math.ceil((clock.end-performance.now())/1000));
-  clock.textContent=n+" dtk";
+  clock.textContent=clock.begin>performance.now()?"Jeda":n+" dtk";
   clock.classList.toggle("warn10",n<=5);
 },160);
 function podium(s,T,me){
@@ -123,7 +125,7 @@ export function dashboard(s,me,T,send,latency){
   const bar=$("status");
   if(s.limit)add(bar,"span","/ "+s.limit);
   if(s.clock){
-    clock=add(bar,"time","");clock.end=s.localTurn;
+    clock=add(bar,"time","");clock.end=s.localTurn;clock.begin=s.localStart12;
     clock.title=(s.phase==="roll"?"Lempar otomatis":"Lewati tanpa lelang")+" saat habis";
   }
   $("net10").textContent=latency;

@@ -201,6 +201,9 @@ export function living({
     const top = Math.max(...tally);
     const tied = tally.flatMap((v, i) => (v === top ? [i] : []));
     const winner = top ? pick(tied) : -1;
+    if(winner>=0)for(const i of e.voters)if(ballots.get(i)===winner&&S.players[i].stats){
+      const a=S.players[i].stats;a.votes=(a.votes||0)+1;
+    }
     m.policy = winner;
     m.result = {
       round: m.round,
@@ -307,6 +310,7 @@ export function living({
       (e.id !== "banjir" || Object.values(S.level).some(Boolean));
     if (!bag.some(ok)) bag = shuffle([...EVENTS, ...national].filter(ok));
     const e = { ...bag.splice(bag.findIndex(ok), 1)[0] };
+    const before=S.players.map(p=>p.money);
     S.news = e;
     S.newsRound = r - 1;
     if (e.id === "stabil")
@@ -319,6 +323,7 @@ export function living({
       if (poor != null) S.players[poor].money += v;
       e.desc = "Kekayaan bersih terendah mendapat " + v + ".";
     } else applyEvent(S, e);
+    S.players.forEach((p,i)=>{if(p.stats&&p.money>before[i])p.stats.national=(p.stats.national||0)+1});
     note("Nasional • " + e.title);
     say(e.title + ".");
   }

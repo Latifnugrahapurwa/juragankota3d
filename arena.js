@@ -228,7 +228,7 @@ export function arenaHost({
     if (solo) {
       const ids = deck.map((_, i) => i).filter((i) => rank(i) <= 1);
       const t = TILES.flatMap((tile, i) =>
-        tile.type === "city" && S.owner[i] === undefined ? [i] : [],
+        tile.type === "city" && S.chaos?.lot!==i && S.owner[i] === undefined ? [i] : [],
       );
       d.lot = t[rand(t.length)] ?? -1;
       d.stock = ids[rand(ids.length)];

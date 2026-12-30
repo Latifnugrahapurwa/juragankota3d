@@ -45,7 +45,8 @@ export function bank(c, s, box, close) {
       "small",
       "Tutup kekurangan sebelum waktu habis. Lelang tersedia jika sisa waktu lebih dari 25 detik.",
     );
-  if (!p.loan) {
+  if(!p.loan&&s.mod12?.bank&&!s.rescue)put(box,"h3","Kredit ditutup hingga akhir ronde.");
+  else if (!p.loan) {
     put(box, "h3", "Pinjaman · bunga total " + e.rate(s, me) + "%");
     put(box, "small", "Otomatis lunas saat dua kali lagi melewati Mulai.");
     for (const v of [200, 400, 600])

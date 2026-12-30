@@ -1,13 +1,14 @@
 // Hanya lapisan visual. Tidak memanggil generator acak mesin ekonomi.
 export function condition(s,hour){
  const id=s?.news?.id,m=s?.market;
- const wet=id==="banjir"||m?.region?.title==="Hujan lebat";
+ const heat=s?.chaos?.meter||0;
+ const wet=s?.mod12?.rain||id==="banjir"||m?.region?.title==="Hujan lebat";
  const tour=["libur","motogp","turis","bandara"].includes(id)||m?.region?.title==="Musim wisata"||m?.policy===3;
  const festival=["kuliner","budaya","pon","agustus","lebaran"].includes(id)||m?.local?.title==="Festival kampung"||s?.duel?.solo;
  const rush=tour||festival||id==="mudik"||id==="panen"||m?.index?.some(v=>v>=117);
  const quiet=["krisis","nyepi","asap"].includes(id)||m?.stability<48;
- return {tour,festival,wet,election:!!s?.election,night:hour===2,dusk:hour===1,
-  density:quiet ? .42 : wet ? .58 : rush ? 1 : .72,freight:["tol","ekspor","digital","harbolnas"].includes(id),mudik:id==="mudik"};
+ return {heat,tour,festival,wet,election:!!s?.election,night:hour===2,dusk:hour===1,
+  density:heat>=75?.42:quiet ? .42 : wet ? .58 : rush ? 1 : .72,freight:["tol","ekspor","digital","harbolnas"].includes(id),mudik:id==="mudik"};
 }
 export function boulevard(T,scene){
  const add=(geo,mat,count)=>{
@@ -41,10 +42,17 @@ export function boulevard(T,scene){
    }
    for(let j=0;j<12;j++)place(lampions,side*12+j,(j-5.5)*2.45,1.92+.29*Math.cos(j*1.57),18.4,a);
  }
+ let previous="PEMILU";
  return (env,low)=>{
+   const title=env.election?"PEMILU":env.heat>=75?"DARURAT":env.heat>=50?"WASPADA":"KOTA";
+   if(previous!==title){
+     previous=title;ctx.fillStyle="#f6eed9";ctx.fillRect(0,18,256,92);
+     ctx.fillStyle="#9c2527";ctx.fillText(title,128,80,244);poster.needsUpdate=true;
+   }
+   light.emissive.set(env.heat>=75?0xff4016:0xffb351);
    const on=env.night||env.dusk;
-   light.emissiveIntensity=on?2.4:.09;
+   light.emissiveIntensity=env.heat>=75?2.8:on?2.4:.09;
    pools.visible=on&&!low;pools.material.opacity=env.wet ? .52 : .28;
-   banners.visible=env.election;lampions.visible=!!env.festival;
+   banners.visible=env.election||env.heat>=50;lampions.visible=!!env.festival;
  };
 }

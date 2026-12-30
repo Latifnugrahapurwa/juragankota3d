@@ -115,7 +115,7 @@ export function rules(T) {
   }
   const cost = (s, i) =>
     Math.round(
-      base(i, s.level[i] || 0) * (s.players[s.owner[i]]?.builder ? 0.75 : 1) *
+      (s.mod12?.build??1)*base(i, s.level[i] || 0) * (s.players[s.owner[i]]?.builder ? 0.75 : 1) *
         factors(s, T[i], s.owner[i] ?? s.turn, s.level[i] || 0).build *
         (T[i].sector === "Industri" ? 0.9 : 1) *
         (s.players[s.owner[i]]?.discount ? 0.5 : 1) *
@@ -138,13 +138,14 @@ export function rules(T) {
           (!l && p != null && count(s, i, p) === size(i) ? 1.6 : 1) *
           (s.half[i] > s.tc ? 0.5 : 1) *
           rentMul(s.news, t.name) *
-          factors(s, t, p).rent,
+          factors(s, t, p).rent * ((s.rules12?.rent??100)/100) * (s.mod12?.rent??1) *
+          (p!=null&&s.mod12?.target===p ? .5:1) * (t.sector==="Wisata"?(s.mod12?.tour??1):1),
       ),
     );
   };
   const salary = (s, p) =>
     Math.round(
-      terms(s.players.length)[1] *
+      (s.mod12?.salary??1)*terms(s.players.length)[1] *
         (s.news?.id === "bbm" ? 0.5 : 1) *
         (policy(s) === 4 ? 0.85 : 1),
     ) +
@@ -162,13 +163,13 @@ export function rules(T) {
           value(s, p) * (policy(s) === 0 ? 0.05 : 0.03),
           75,
           Math.max(0, w - 1000) * 0.05 + Math.max(0, w - 3000) * 0.05,
-        ][k] * (s.news?.id === "amnesti" ? 0.5 : 1),
+        ][k] * ((s.rules12?.tax??100)/100) * (s.mod12?.tax??1) * (s.news?.id === "amnesti" ? 0.5 : 1),
       ),
     );
   }
   return {
     buy: (s, t, i = s.turn) =>
-      Math.round(priceOf(s.news, t) * factors(s, t, i).buy * (s.players[i]?.coupon ? .9 : 1)),
+      Math.round((s.mod12?.buy??1)*priceOf(s.news, t) * factors(s, t, i).buy * (s.players[i]?.coupon ? .9 : 1)),
     rate: interest,
     due: (s, i, v) => Math.round((v * (100 + interest(s, i))) / 100),
     assets,
@@ -184,6 +185,6 @@ export function rules(T) {
     locked:(s,i)=>s.lots?.[i]?.tc===s.tc || s.lots?.[i]?.unlock> s.tc,
     advance: (i,s) => Math.floor(Math.min(quote(s,i),s.lots?.[i]?.price??T[i].price)*0.55),
     sale: (s, i) =>
-      Math.floor((s.paid[i]?.[s.level[i] - 1] ?? base(i, s.level[i] - 1)) / 2),
+      Math.floor((s.mod12?.sale??1)*(s.paid[i]?.[s.level[i] - 1] ?? base(i, s.level[i] - 1)) / 2),
   };
 }
