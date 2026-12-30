@@ -35,7 +35,7 @@ export function shareResults(root,s,me){
         c.fillStyle=color;c.font="bold "+size+"px "+font;c.fillText(t,w/2,y,w*.9);
       }
       const scale=portrait?1.55:1,base=portrait?805:420;
-      const title=titles[me][0]||(!p.out&&s.ranking[0]===me?"Juragan Nusantara":"Juragan Kota");
+      const title=p.citizen?.title||titles[me][0]||(!p.out&&s.ranking[0]===me?"Juragan Nusantara":"Juragan Kota");
       line("JURAGAN KOTA   /   "+(p.out?"GUGUR":"#"+(s.ranking.indexOf(me)+1)),base,36,"#f9c66d");
       line(p.name,base+105*scale,88,"#fff4db","Georgia");
       line(title,base+177*scale,48,"#64e5b2");

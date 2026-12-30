@@ -147,12 +147,13 @@ export function showParty(s,i,send,T,e,now,sound){
      add(root,"p",locked?"Jawaban terkunci. Menunggu pemain lain.":"Kamu sedang menonton.");
      add(root,"button","Lihat papan",()=>box.close());return;
    }
+   if(d.guests?.includes(i))add(root,"small","Warga Kota • partisipasi sosial tanpa hadiah uang");
    if(d.phase==="play")return play(root,d.game,d.q,index,submit);
    if(d.event<=1){
      add(root,"p",d.prompt||"Pilih Wali Kota Sehari. Pemenang menerima Rp60.000.");
      add(root,"small","Suara dirahasiakan dari pemain lain. Seri diundi.");
      const list=add(root,"div","");list.className="fairGrid";
-     for(const j of d.seats)if(i!==j)add(list,"button",name(j),()=>submit(j));
+     for(const j of d.seats)if(i!==j&&!s.players[j].out)add(list,"button",name(j),()=>submit(j));
      add(root,"button","Abstain",()=>submit(-1));
    }else if(d.event===2){
      add(root,"p","Isi kotak Rp20.000–Rp200.000. Penawaran tertinggi dibayar dan pemenang menerima isi kotak. Seri diundi.");

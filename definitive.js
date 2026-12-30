@@ -1,3 +1,4 @@
+import {paths123} from "./revival.js";
 import {settings12} from "./panel12.js";
 import {toggles121,reputation} from "./trust.js";
 import {tones} from "./tongkrongan.js";
@@ -19,6 +20,13 @@ export function effects(s,i,T){
   if(!p)return [];
   const list=Object.entries(names).filter(([key])=>p[key]).map(([,v])=>v+" · 1×");
   const left=(v,label)=>{if(v>s.tc)list.push(label+" · "+(v-s.tc)+" giliran meja")};
+  if(p.revival)list.push("Kembali lewat "+paths123[p.revival.k][0]);
+  if(p.investorDue)list.push("Investor • 40% gaji dan sewa bersih sampai "+rp(p.investorDue));
+  if(p.warung)list.push("Warung • "+p.warung.left+" × Rp100.000");
+  if(p.helpBuild)list.push("Bantuan pembangunan • diskon 50% sekali");
+  left(p.shield123,"Perisai sewa hingga Rp150.000");
+  left(p.frozenBuild,"Pembangunan dibekukan");
+  left(p.recoveryGoal?.end,"Jaga kas tanpa pinjaman baru");
   left(s.slow,"Perjalanan setengah jarak");
   if(p.jail)list.push("Penjara · maksimal "+p.jail+" giliran");
   if(p.invest)list.push("Investasi pribadi · ronde "+p.invest);
@@ -70,6 +78,13 @@ export function room(root,s,host,me,send){
     box.value=value;box.onchange=()=>change(box.value);
   }
   settings12(root,s,host,select,send);
+  if(s.policy123){
+    const opts={aid:"Bantuan krisis",revive:"Second Chance",citizens:"Warga Kota"};
+    if(host){
+      for(const [k,n] of Object.entries(opts))select(n,[[0,"Mati"],[1,"Aktif"]],+s.policy123[k],v=>send({type:"settings",flag123:k,on:v==="1"}));
+      if(s.policy123.revive&&s.limit)select("Tutup kesempatan",[2,3,4,5].map(n=>[n,n+" ronde terakhir"]),s.policy123.cut,v=>send({type:"settings",cut123:+v}));
+    }else add(root,"small","Pemulihan • "+(Object.entries(opts).filter(([k])=>s.policy123[k]).map(([,n])=>n).join(" · ")||"Mati")+(s.policy123.revive&&s.limit?" • tutup "+s.policy123.cut+" ronde terakhir":""));
+  }
   if(s.fun){
     if(host){
       select("Pesta",[[0,"Mati"],...[2,3,4,5].map(n=>[n,"Tiap "+n+" ronde"])],s.fun.every,v=>send({type:"settings",every122:+v}));
@@ -112,6 +127,9 @@ function podium(s,T,me){
     const a=p.stats;
     add(box,"h3",(p.out?"Gugur":i+1+".")+" "+p.name+" · "+rp(a.score));
     chart(box,a.path);
+    if(p.revival)add(box,"p","Kembali ronde "+a.returned+" · "+paths123[p.revival.k][0]);
+    if(p.citizen)add(box,"p",p.citizen.title+" · "+p.citizen.points+" poin hiburan");
+    if(a.favorites)add(box,"p","Favorit warga · "+a.favorites+" suara");
     if(a.partyWins||a.fests)add(box,"p",(a.partyWins||0)+" kemenangan duel undangan · "+(a.fests||0)+" juara 17-an");
     add(box,"p",a.lands+" tanah · sewa "+rp(a.rent)+" · pajak "+rp(a.tax)+" · perawatan "+rp(a.upkeep));
     const best=Object.entries(a.byTile).sort((a,b)=>b[1]-a[1])[0];

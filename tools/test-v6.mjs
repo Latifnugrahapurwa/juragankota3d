@@ -8,6 +8,7 @@ const imports = Object.assign(
   await import("../chaos.js"),
   await import("../trust.js"),
   await import("../party.js"),
+  await import("../revival.js"),
   await import("../tongkrongan.js"),
   await import("../arena.js"),
   await import("../contracts.js"),
@@ -25,7 +26,7 @@ const run = new Function(
     game.indexOf("const PROV ="),
     game.indexOf("// ---------- Jaringan"),
   ) +
-    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social,chaos,trust,finish10,party}",
+    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social,chaos,trust,finish10,party,revival}",
 );
 function start(n = 2, settings={}) {
   timers.length = 0;
@@ -1201,3 +1202,83 @@ console.log("V12.2 all 14 games, 6 invitations, 5 festivals, seats 2-8, hidden a
  assert.equal(S.owner[3],1);assert.equal(S.owner[1],0);assert.equal(S.party.phase,"result");
  timeout122(S);party.finish();
 }
+
+// V12.3 • recovery, true elimination and non-economic participation.
+function rescue123(g,i=0){
+ g.S.players[i].money=-125;g.settle();
+ const n=g.S.rescue.n;
+ return (op,amount,tile)=>g.act(i,{type:"bank",op,amount,tile,n});
+}
+for(let k=0;k<4;k++){
+ const g=start(4,{profile:2,limit:20}),{S,eco,view,revival}=g;
+ const p=S.players[0];
+ Object.assign(p,{pid:"stable",hand:[1,4],loan:{due:400,lap:3},invest:4,guard:true});
+ S.owner[1]=0;S.level[1]=1;S.pledge[1]=50;S.promo[1]=0;S.debt.push({from:0,to:2,amt:20});
+ const send=rescue123(g);
+ g.act(1,{type:"bank",op:"restart",amount:0,n:S.rescue.n});
+ send("restart",4);assert.ok(S.rescue);
+ send("restart",k);send("restart",0);
+ assert.equal(S.rescue,null);assert.equal(S.phase,"roll");assert.equal(p.out,false);
+ assert.equal(p.pid,"stable");assert.equal(p.money,imports.paths123[k][1]);
+ assert.equal(S.owner[1],undefined);assert.equal(S.promo[1],undefined);
+ assert.equal(p.loan,undefined);assert.equal(p.invest,undefined);
+ assert.equal(p.hand.length,0);assert.equal(S.debt.length,0);
+ assert.equal(view(1).players[0].money,null);
+ if(k===0)assert.equal(p.guard,1);
+ if(k===1){
+  assert.equal(eco.wealth(S,0),450);p.money+=100;revival.income(0,100);
+  assert.equal(p.money,860);assert.equal(p.investorDue,310);
+  revival.income(0,2000);assert.equal(p.investorDue,0);
+ }
+ if(k===2){
+  S.owner[1]=0;assert.equal(eco.allowed(S,1,0),false);
+  S.tc=8;revival.tick();assert.ok(eco.allowed(S,1,0));
+ }
+ if(k===3){
+  for(let j=1;j<=5;j++){S.tc=j*4;revival.tick();revival.tick()}
+  assert.equal(p.money,750);assert.equal(p.warung,undefined);
+ }
+ const again=rescue123(g);again("restart",2);assert.ok(S.rescue);
+ again("quit");assert.ok(p.out&&p.citizen);assert.equal(S.rescue,null);
+}
+for(const [profile,tc,expected] of [[2,64,true],[2,68,false],[0,0,false],[8,0,false]]){
+ const g=start(4,{profile,limit:20});g.S.tc=tc;rescue123(g);
+ assert.equal(imports.eligible123(g.S,0),expected);
+ now=g.S.rescue.until+1;expire();
+ assert.equal(!!g.S.players[0].revival,expected);
+ assert.equal(g.S.players[0].out,!expected);
+}
+for(const op of ["extend","mission","shield","discount","suit"]){
+ const g=start(4,{profile:2}),{S,act,eco,revival}=g,p=S.players[0];
+ p.money=250;
+ if(op==="extend")p.loan={due:100,lap:2};
+ const bank=(tile,amount)=>act(0,{type:"bank",op:"aid",tile,amount});
+ bank(op,0);assert.equal(p.stats.aidUsed,op);const m=p.money;
+ bank("mission");assert.equal(p.money,m);
+ if(op==="extend"){assert.equal(p.loan.due,200);assert.equal(p.loan.lap,3);assert.equal(p.money,350)}
+ if(op==="mission"){S.tc=8;revival.tick();assert.equal(p.money,450)}
+ if(op==="shield"){S.owner[1]=1;g.duel(0,1,1);assert.ok(!p.shield123&&!S.duel)}
+ if(op==="discount"){
+  S.owner[1]=0;const price=eco.cost(S,1);act(0,{type:"build",tile:1});
+  assert.equal(p.money,250-price);assert.equal(p.helpBuild,false);
+ }
+}
+{
+ const g=start(4,{profile:7}),{S,view,act,finish10}=g;
+ rescue123(g)("quit");
+ const p=S.players[0];
+ assert.ok(p.out&&p.citizen);
+ const balances=()=>S.players.map(x=>x.money),before=balances();
+ const vote=(op,args={})=>act(0,{type:"citizen123",op,...args});
+ vote("guess",{target:1});vote("guess",{target:2});vote("favorite",{target:2});
+ assert.equal(view(0).civic123.guess,1);assert.equal(view(1).civic123,undefined);
+ vote("play");const {g:id,id:n,q}=view(0).civic123.game;
+ const input=imports.npc(id,q);
+ vote("score",{id:n,input});vote("score",{id:n,input});vote("play");
+ assert.equal(view(0).civic123.game,undefined);assert.equal(p.citizen.plays,1);
+ act(0,{type:"bank",op:"loan",amount:600});act(0,{type:"trust121",op:"strike",k:3,b:1});
+ assert.deepEqual(balances(),before);
+ S.players[1].money+=900;finish10();assert.equal(S.ranking[0],1);
+ assert.equal(p.citizen.title,"Peramal Nusantara");assert.equal(S.players[2].stats.favorites,1);
+}
+console.log("V12.3 all four paths, 5 aid actions, cooldown, elimination, citizens and prediction privacy OK");

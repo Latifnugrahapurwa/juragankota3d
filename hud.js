@@ -1,4 +1,5 @@
 // Panel kendali bawah: uang, posisi, aset, dan tombol aksi.
+import {crisis123} from "./revival.js";
 import { rp, duit } from "./money.js";
 import { icon } from "./icons.js";
 let shown = null;
@@ -117,7 +118,7 @@ export default function hud(c, s) {
   btn("Dagang", "swap", true, () =>
     c.center.open(myTurn && s.lastDeal !== s.tc ? "edit" : "ledger"),
   );
-  btn("Bank", "bank", myTurn, () => {
+  btn(crisis123(s,who,c.eco)?"Bank · Bantuan":"Bank", "bank", myTurn, () => {
     sheet = "bank";
     draw();
   });

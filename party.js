@@ -98,6 +98,10 @@ export function partyHost(s,T,e,trust,chaos,social,schedule,broadcast){
    const value=i=>answers.get(i).value[0];
    const details=validRows.map(i=>p(i).name+" · "+answers.get(i).value[1]);
    if(d.event===3){
+     for(const i of d.guests||[])if(answers.has(i)&&p(i).citizen){
+       const c=p(i).citizen;c.points+=25;c.plays++;
+       details.push(p(i).name+" • Warga Kota +25 poin hiburan");
+     }
      if(validRows.length<2)return result(d,"Festival selesai tanpa hadiah. Minimal dua peserta harus bermain.",details);
      const top=Math.max(...validRows.map(value)),winners=validRows.filter(i=>value(i)===top);
      const award=Math.floor(120/winners.length);
@@ -153,7 +157,7 @@ export function partyHost(s,T,e,trust,chaos,social,schedule,broadcast){
  }
  function resolve(d){
    if(d.phase==="play")return resolveGame(d);
-   const voters=d.seats.filter(i=>alive(i)&&answers.has(i));
+   const voters=d.seats.filter(i=>(alive(i)||d.guests?.includes(i))&&answers.has(i));
    if(d.event===0||d.event===1){
      const count=d.seats.filter(alive).map(i=>[i,voters.filter(j=>answers.get(j)===i).length]);
      const max=Math.max(0,...count.map(x=>x[1])),best=count.filter(x=>x[1]===max);
@@ -192,6 +196,10 @@ export function partyHost(s,T,e,trust,chaos,social,schedule,broadcast){
    }
    previous=event;
    const d=s.party={event,title:festivals[event],seats:ids()};
+   if(event===1||event===3){
+     d.guests=s.players.flatMap((v,j)=>v.out&&v.citizen&&!v.away?[j]:[]);
+     d.seats.push(...d.guests);
+   }
    if(event===1){
      const i=Math.floor(Math.random()*prompts122.length);
      d.prompt=prompts122[i];d.badge=["Jago Negosiasi","Sultan Senyap","Bos Kontrakan","Penagih Grup","Sang Diplomat"][i];
@@ -204,7 +212,7 @@ export function partyHost(s,T,e,trust,chaos,social,schedule,broadcast){
  function act(i,a){
    const d=s.party;
    if(!d){if(a.op==="invite")invite(i,a);return}
-   if(!d.seats.includes(i)||!alive(i)||a.n!==d.n||Date.now()<d.start||Date.now()>=d.until||answers.has(i))return;
+   if(!d.seats.includes(i)||(!alive(i)&&!d.guests?.includes(i))||a.n!==d.n||Date.now()<d.start||Date.now()>=d.until||answers.has(i))return;
    if(d.phase==="invite"){
      if(a.op==="decline")return result(d,"Duel dibatalkan. Tidak ada aset berpindah.");
      if(a.op!=="accept"||d.ready.includes(i))return;
@@ -229,7 +237,7 @@ export function partyHost(s,T,e,trust,chaos,social,schedule,broadcast){
      answers.set(i,v);
    }else return;
    d.sent.push(i);
-   if(d.seats.every(j=>answers.has(j)||!alive(j)))resolve(d);
+   if(d.seats.every(j=>answers.has(j)||(!alive(j)&&!d.guests?.includes(j))))resolve(d);
  }
  function view(i){
    const d=s.party;

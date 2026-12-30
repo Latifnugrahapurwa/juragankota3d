@@ -155,5 +155,5 @@ export function controller12(s,T,e,social){
    social.publish("chaos",one,c.text);
    return id;
  }
- return {init,add,advance,fire,bid,close,mine:i=>bids.get(i)};
+ return {init,add,advance,fire,bid,close,drop:i=>bids.delete(i),mine:i=>bids.get(i)};
 }

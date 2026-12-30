@@ -1,6 +1,39 @@
-# Juragan Kota 3D · V12.2 Party Never Ends
+# Juragan Kota 3D · V12.3 Second Chance
 
-Ekstrak ZIP di direktori V12.1 yang berisi index.html. Timpa file bernama sama dan pertahankan semua file lain termasuk assets/. Deploy ulang, muat ulang semua perangkat lalu buat ruang baru. V12.2 memakai kanal MQTT terpisah.
+Ekstrak isi ZIP ke direktori proyek V12.2 yang memuat index.html. Timpa file bernama sama. Pertahankan semua file lama lainnya termasuk assets/. Deploy ulang, muat ulang di semua perangkat dan buat ruangan baru. Kanal MQTT versi ini terpisah dari V12.2.
+
+## Pengaturan host
+
+Pilih paket dahulu, kemudian atur Bantuan krisis, Second Chance, Warga Kota dan batas akhir kesempatan. Chaos, Custom, Nongkrong Santai, Pertemanan Diuji, Indonesia Tidak Baik-Baik Saja serta Family Friendly mengaktifkan ketiga fitur secara bawaan. Classic, Hardcore dan Kapitalisme Brutal mematikan bantuan dan kesempatan kedua. Warga Kota aktif secara bawaan.
+
+## Mempertahankan aset
+
+Ketika kekayaan bersih paling banyak 25% modal awal atau kas negatif, buka Bank → Bantuan krisis. Satu pilihan per laga sebelum memakai kesempatan kedua. Waktu penyelamatan tetap berjalan. Bantuan yang tidak menutup defisit perlu dilanjutkan dengan transaksi lain.
+
+- Restrukturisasi kredit aktif menambah kas dan utang Rp100.000 serta menunda jatuh tempo satu lintasan.
+- Misi bertahan memberi Rp80.000 di muka dan Rp120.000 lagi jika dua putaran meja dilewati tanpa kredit baru atau kembali mengalami krisis kas.
+- Voucher diskon 50% berlaku untuk satu pembangunan berbayar.
+- Perisai mengurangi sewa berikutnya hingga Rp150.000 dalam dua putaran meja.
+- Duel Suit Jawa melawan Jawara memberi Rp200.000 bila menang, Rp80.000 bila seri dan nol bila kalah.
+
+## Kembali sekali per laga
+
+Dalam layar kas negatif, buka Second Chance dan konfirmasi pilihan. Pemain kembali ke Mulai. Lahan, bangunan, kartu, utang, investasi dan perjanjian lama dilepas. Identitas, statistik dan reputasi tetap dipertahankan. Periksa detail tersisa melalui Efek.
+
+| Jalur | Modal | Konsekuensi |
+|---|---:|---|
+| Mulai dari Nol | Rp500.000 | Satu Satpam |
+| Investor Misterius | Rp800.000 | 40% gaji dan sewa bersih sampai Rp350.000. Sisa kewajiban mengurangi kekayaan bersih |
+| Bantuan Pemerintah | Rp650.000 | Tidak boleh membangun selama dua putaran meja |
+| Pengusaha Warung | Rp350.000 | Tambahan Rp100.000 per putaran meja selama empat putaran |
+
+Jika batas penyelamatan terlewati dan kas masih negatif, jalur Mulai dari Nol berlaku otomatis bila memenuhi syarat. Tombol Nyatakan bangkrut melepas kesempatan tersebut. Setelah dipakai atau memasuki tiga ronde terakhir secara bawaan, kegagalan menyelamatkan kas mengakibatkan eliminasi. Host dapat mengganti batas menjadi 2–5 ronde. Laga tanpa batas hanya menerapkan batas satu kali.
+
+## Warga Kota
+
+Setelah eliminasi, buka Warga pada bilah giliran. Pilih satu prediksi juara dalam dua putaran meja, beri satu suara favorit, dan ikuti tantangan hiburan sekali tiap ronde. Reaksi sosial tetap tersedia. Saat Pesta aktif, warga dapat mengikuti Siapa Paling Mungkin dan Festival 17 Agustus. Partisipasi festival memberi warga 25 poin hiburan, tanpa mengambil bagian hadiah uang. Poin, gelar, dan suara favorit tidak memengaruhi peringkat ekonomi. Hasil prediksi dan gelar warga muncul pada akhir laga. Host memproses pilihan pribadi. Gunakan broker publik hanya bersama pemain yang dipercaya.
+
+Jalankan `node tools/test-v6.mjs` di proyek lengkap untuk menguji aturan.
 
 ## Pesta dan Duel V3
 

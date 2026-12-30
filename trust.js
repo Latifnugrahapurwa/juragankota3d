@@ -117,9 +117,9 @@ export function trustHost(s,T,e,chaos,social,broadcast,schedule,cardName){
    if(k===4){
      P(a).money-=Math.ceil(cost/2);P(b).money-=Math.floor(cost/2);
      const l=s.level[tile]||0;(s.paid[tile]??=[])[l]=cost;s.level[tile]=l+1;
-     P(a).builder=false;P(a).discount=0;P(a).stats.built=true;chaos.add(3,a);rep(b,3);
+     P(a).helpBuild=false;P(a).builder=false;P(a).discount=0;P(a).stats.built=true;chaos.add(3,a);rep(b,3);
    }
-   if(k===5){P(a).money-=100;P(b).money+=100}
+   if(k===5){P(a).money-=100;P(b).money+=100;if(P(b).recoveryGoal)P(b).recoveryGoal.borrowed=true}
    (P(a).stats.partners??={})[b]=true;
    (P(b).stats.partners??={})[a]=true;
    t().pacts.push({...x,end:s.tc+2*s.players.length,used:[]});
@@ -311,6 +311,7 @@ export function trustHost(s,T,e,chaos,social,broadcast,schedule,cardName){
  function drop(i){
    if(!t())return;
    if(ally(i))close(ally(i),"exit");
+   secrets[i].cards=[];secrets[i].defense=[];secrets[i].auto=-1;
    offers=offers.filter(x=>!pair(x,i));queue=queue.filter(x=>!pair(x,i));
    if(t().bounty?.i===i)delete t().bounty;
  }

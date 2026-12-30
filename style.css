@@ -550,3 +550,13 @@ dialog.fair::backdrop{background:#041819a8}
 @keyframes spin122{to{transform:rotate3d(.2,1,.25,360deg)}}
 @media(prefers-reduced-motion:reduce){.disk122{animation:none}}
 @media(max-width:700px){.partyBtn{padding:3px 7px;font-size:11px}#party122{padding:14px}#status:has(.partyBtn){gap:3px;border-radius:15px}}
+
+/* XII.3 · Pemulihan */
+.lifeline123,#citizen123 article{padding:12px 14px;border-radius:15px;background:#123a35;border:1px solid #e8bd7466;margin:12px 0;line-height:1.5}
+.lifeline123 summary{cursor:pointer;color:#ffda8d;font-weight:800;min-height:36px;padding:7px 0}
+.lifeline123 article{padding:12px 0;border-top:1px solid #fff2}
+.lifeline123 b,#citizen123 b{color:#93e6c7}
+.lifeline123 button{white-space:normal;height:auto;padding:10px}
+#citizen123{padding:18px;line-height:1.5}
+#citizen123 small{display:block;color:#bfe8d9;margin:6px}
+#citizen123 .exit123{float:right}

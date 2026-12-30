@@ -95,14 +95,14 @@ export function rules(T) {
     (s.pacts || [])
       .filter((x) => x.kind === 3 && (x.a === p || x.b === p))
       .reduce((n, x) => n + x.stake, 0) -
-    (s.players[p].loan?.due || 0) -
+    (s.players[p].investorDue||0) - (s.players[p].loan?.due || 0) -
     s.debt.filter((d) => d.from === p).reduce((n, d) => n + d.amt, 0);
   const count = (s, i, p) =>
     assets(s, p).filter((j) => T[j].group === T[i].group && !s.pledge[j])
       .length;
   const size = (i) => regions[T[i].group].length - 1;
   function allowed(s, i, p) {
-    if (s.owner[i] !== p || s.pledge[i] || s.noBuild[i] > s.tc) return false;
+    if (s.players[p]?.frozenBuild>s.tc || s.owner[i] !== p || s.pledge[i] || s.noBuild[i] > s.tc) return false;
     const l = s.level[i] || 0,
       n = count(s, i, p);
     return (
@@ -116,7 +116,7 @@ export function rules(T) {
   }
   const cost = (s, i) =>
     Math.round(
-      (s.mod12?.build??1)*base(i, s.level[i] || 0) * (s.players[s.owner[i]]?.builder ? 0.75 : 1) *
+      (s.players[s.owner[i]]?.helpBuild?.5:1)*(s.mod12?.build??1)*base(i, s.level[i] || 0) * (s.players[s.owner[i]]?.builder ? 0.75 : 1) *
         factors(s, T[i], s.owner[i] ?? s.turn, s.level[i] || 0).build *
         (T[i].sector === "Industri" ? 0.9 : 1) *
         (s.players[s.owner[i]]?.discount ? 0.5 : 1) *

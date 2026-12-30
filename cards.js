@@ -813,7 +813,7 @@ export default function decks(h) {
             i,
             owned(i).filter(
               (t) =>
-                !S.pledge[t] && !(S.noBuild[t] > S.tc) && (S.level[t] || 0) < 3,
+                !(S.players[i].frozenBuild>S.tc) && !S.pledge[t] && !(S.noBuild[t] > S.tc) && (S.level[t] || 0) < 3,
             ),
             (t) => {
               (S.paid[t] ??= [])[S.level[t] || 0] = 0;
