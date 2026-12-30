@@ -1,3 +1,4 @@
+import { arenaHost } from "./arena.js";
 import { pool, rank, rarity } from "./expansion.js";
 import { contracts } from "./contracts.js";
 import { center } from "./center.js";
@@ -82,7 +83,7 @@ let city = 0,
   cards = 0;
 for (let s = 0; s < 4; s++) {
   TILES.push({
-    name: ["Mulai", "Penjara", "Taman Kota", "Ditangkap"][s],
+    name: ["Mulai", "Penjara", "Alun-Alun Nusantara", "Ditangkap"][s],
     type: ["start", "visit", "free", "gojail"][s],
   });
   for (let k = 1; k < SIDE; k++) {
@@ -181,6 +182,12 @@ const move = (i, n) => {
   const p = P(i);
   if (p.pos + n >= N) {
     p.money += eco.salary(S, i);
+    if (p.project) {
+      p.project = false;
+      const v = [60, 120, 170][Math.floor(Math.random() * 3)];
+      p.money += v;
+      say("Pameran investasi cair " + v + ".");
+    }
     p.laps = (p.laps || 0) + 1;
     if (p.laps % 3 === 0 && p.mission) p.reroll = true;
     if (p.loan && p.laps >= p.loan.lap) {
@@ -193,9 +200,7 @@ const move = (i, n) => {
   if (S.ask && i === S.turn) S.ask.moved = true;
   p.pos = (p.pos + n) % N;
 };
-const CHOICE_MS = 45000,
-  OFFER_MS = 45000,
-  PICK_MS = 35000;
+const CHOICE_MS = 45000;
 function ask(who, opts) {
   asked = true;
   const n = ++S.n;
@@ -633,6 +638,7 @@ function land(i, fromCard = false) {
     p.tax = { n: ++S.n, v, title: t.name };
     say("Pajak " + v + ".");
   }
+  if (t.type === "free") return fair.start(i, -1, p.pos, 0, true);
   if (t.type === "gojail") jail(i);
   const o = S.owner[p.pos];
   if (o !== undefined && o !== i) {
@@ -644,8 +650,19 @@ function land(i, fromCard = false) {
   if (!fromCard && t.type === "card" && foes(i).length) draw(t.deck);
   else settle();
 }
-const REVEAL_MS = 8500;
-let secret = [];
+const fair = arenaHost({
+  S,
+  broadcast,
+  schedule: setTimeout,
+  endDuel,
+  settle,
+  pay,
+  say,
+  auction,
+  TILES,
+  deck: DECKS[1],
+  rank,
+});
 function duel(i, o, pos) {
   const key = o + "-" + i;
   let r = Math.min(
@@ -666,28 +683,7 @@ function duel(i, o, pos) {
     say("Kupon sewa digunakan.");
     if (!r) return settle();
   }
-  S.phase = "duel";
-  secret = [];
-  S.duel = {
-    n: ++S.n,
-    a: i,
-    b: o,
-    pos,
-    rent: r,
-    stage: "offer",
-    until: Date.now() + OFFER_MS,
-    picked: [false, false],
-    auto: [false, false],
-  };
-  if (P(o).away) return endDuel(r);
-  const n = S.duel.n;
-  setTimeout(() => {
-    if (S.duel?.n === n && S.duel.stage === "offer") {
-      say("Waktu habis, sewa dibayar.");
-      endDuel(r);
-      broadcast();
-    }
-  }, OFFER_MS);
+  fair.start(i, o, pos, r);
 }
 function endDuel(v) {
   const { a, b, pos } = S.duel,
@@ -709,50 +705,6 @@ function endDuel(v) {
   S.duel = null;
   S.phase = "act";
   settle();
-}
-function duelAct(who, a) {
-  const d = S.duel;
-  if (!d || a.n !== d.n) return;
-  if (d.stage === "offer") {
-    if (who !== d.a) return;
-    if (!a.v) return endDuel(d.rent);
-    d.stage = "pick";
-    d.until = Date.now() + PICK_MS;
-    setTimeout(() => {
-      if (S.duel === d && d.stage === "pick") {
-        [0, 1].forEach((k) => {
-          if (!d.picked[k]) {
-            secret[k] = Math.floor(Math.random() * 3);
-            d.picked[k] = d.auto[k] = true;
-          }
-        });
-        reveal();
-        broadcast();
-      }
-    }, PICK_MS);
-    return;
-  }
-  const k = who === d.a ? 0 : who === d.b ? 1 : -1;
-  if (d.stage !== "pick" || k < 0 || d.picked[k] || ![0, 1, 2].includes(a.v))
-    return;
-  secret[k] = a.v;
-  d.picked[k] = true;
-  if (d.picked[0] && d.picked[1]) reveal();
-}
-function reveal() {
-  const d = S.duel,
-    res = (secret[0] - secret[1] + 3) % 3;
-  d.stage = "result";
-  d.hands = [...secret];
-  d.winner = res === 1 ? d.a : res === 2 ? d.b : -1;
-  if (d.winner >= 0) P(d.winner).wins = (P(d.winner).wins || 0) + 1;
-  S.log = `Duel: ${d.winner < 0 ? "seri" : P(d.winner).name + " menang duel"}.`;
-  setTimeout(() => {
-    if (S.duel === d) {
-      endDuel(res === 1 ? 0 : res === 2 ? d.rent * 2 : d.rent);
-      broadcast();
-    }
-  }, REVEAL_MS);
 }
 let bag = [];
 function news() {
@@ -857,6 +809,9 @@ function leave(seat) {
     else settle();
     return;
   }
+  if (S.duel?.stage === "result" && [S.duel.a, S.duel.b].includes(seat)) {
+    fair.finish(S.duel);
+  }
   if (theirTurn || S.duel?.a === seat || S.duel?.b === seat) {
     if (S.duel || theirTurn) {
       S.duel = null;
@@ -888,6 +843,18 @@ function addChat(name, text) {
 }
 const view = (seat) => ({
   ...S,
+  duel:
+    S.duel?.stage === "play"
+      ? {
+          ...S.duel,
+          q: {
+            ...S.duel.q,
+            dice: S.duel.q.dice.map((v, k) =>
+              seat >= 0 && seat === (k ? S.duel.b : S.duel.a) ? v : null,
+            ),
+          },
+        }
+      : S.duel,
   ask:
     S.ask?.deck === 1 &&
     !S.ask.label &&
@@ -921,7 +888,7 @@ function act(who, a) {
   if (a.type === "deal") return exchange.submit(who, a);
   if (S.deal) return;
   if (a.type === "play") return playCard(who, a);
-  if (a.type === "duel") return duelAct(who, a);
+  if (a.type === "duel") return fair.act(who, a);
   if (a.type === "reroll") return reroll(who, a.yes);
   if (a.type === "chat") return addChat(P(who)?.name || "Penonton", a.text);
   if (a.type === "start") {
@@ -1027,7 +994,7 @@ $("host").onclick = () => {
   code = Math.random().toString(36).slice(2, 7).padEnd(5, "x").toUpperCase();
   setReady(false);
   $("msg").textContent = "Menyambungkan...";
-  const peer = new Peer("juragankota7-" + code);
+  const peer = new Peer("juragankota8-" + code);
   peer.on("error", (e) => {
     $("msg").textContent =
       "Gagal: " + e.type + ". Muat ulang untuk mencoba lagi.";
@@ -1089,7 +1056,7 @@ function join(watch) {
     setReady(true);
   });
   peer.on("open", () => {
-    hostConn = peer.connect("juragankota7-" + code, { reliable: true });
+    hostConn = peer.connect("juragankota8-" + code, { reliable: true });
     hostConn.on("open", () =>
       hostConn.send({
         type: "hello",
@@ -2069,7 +2036,7 @@ function ui(s, diff) {
   if (s.ask || s.duel) deadline = s.localEnd;
   fx.duel(hudCtx, s);
   tick();
-  fx.result(hudCtx, s);
+  if (!s.duel) fx.result(hudCtx, s);
   const box = $("reroll"),
     mine = s.players[me];
   box.hidden = !(
@@ -2109,6 +2076,8 @@ function ui(s, diff) {
     return;
   }
   if (s.log) add("div", s.log);
+  if (mine?.project)
+    add("small", " • Pameran investasi cair saat melewati Mulai");
   if (q) {
     card.className =
       "panel deck" + q.deck + (q.title !== cardTitle ? " flip" : "");

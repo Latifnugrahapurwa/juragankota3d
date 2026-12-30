@@ -1,10 +1,18 @@
-# Juragan Kota 3D · V7
+# Juragan Kota 3D · V8
 
 Game dagang properti 3D, 2-8 pemain beda perangkat, plus penonton.
 
-## Memasang pembaruan V7
+## Memasang pembaruan V8
 
-Ekstrak isi ZIP pembaruan di direktori sumber V6 yang berisi index.html. Timpa file bernama sama dan pertahankan seluruh file lainnya, termasuk assets/. Jangan gabungkan ruangan V6 dan V7. Mulai ulang sesi dan muat ulang halaman di seluruh perangkat.
+Ekstrak isi ZIP pembaruan di direktori sumber V7 yang berisi index.html. Timpa file bernama sama dan pertahankan seluruh file lainnya, termasuk assets/. Jangan gabungkan ruangan V7 dan V8. Mulai ulang sesi dan muat ulang halaman di seluruh perangkat.
+
+## Duel dan Alun-Alun Nusantara
+
+Dari lobi buka Pengaturan → Latihan mini-game untuk bermain melawan Jawara. Tidak perlu membuat ruang. Ada Suit Indonesia, Adu Dadu, Adu Kelereng, Tebak Gelas, Tepuk Nyamuk, Balap Karung, Tarik Tambang dan Congklak Kilat. Permainan ini merupakan adaptasi singkat. Gunakan sentuhan atau mouse.
+
+Penantang bisa membayar langsung atau memilih permainan dan taruhan. Ringan membayar 50%, 100% atau 150% dari sewa saat menang, seri atau kalah. Standar membayar 0%, 100% atau 200%. Ekstrem membayar 0%, 100% atau 250%. Penantang yang menang ekstrem mendapat bonus dari bank sebesar 25% sewa hingga Rp100.000. Ekstrem memerlukan persetujuan pemilik dan hanya sekali per penantang. Jika pemilik menolak atau tidak siap tepat waktu, sewa normal berlaku. Setelah mulai, satu pemain yang tidak menjawab kalah. Jika keduanya tidak menjawab hasilnya seri. Waktu gerakan diukur pada perangkat pemain, lalu host menghitung skor dari input. Untuk permainan kasual antar teman, tanpa jaminan antikecurangan.
+
+Petak ke-26 dari Mulai menjadi Alun-Alun Nusantara. Pilih satu dari tujuh kegiatan dalam 60 detik atau lewati. Pasar malam menawarkan lapak dengan risiko berbeda. Festival budaya memberi hadiah sesuai pilihan penonton acak. Undian gratis memakai tiga nomor. Bazar menjual satu Siasat bila ada ruang. Lelang tanah bank menutup giliran dan tersedia selama ada lahan kosong. Pameran investasi membutuhkan Rp100.000 dan cair saat melewati Mulai dengan hasil total Rp60.000, Rp120.000 atau Rp170.000. Melawan Jawara memberi Rp120.000, Rp60.000 atau Rp25.000 untuk menang, seri atau kalah, tanpa hadiah jika tidak menjawab. Pertandingan Jawara tidak dihitung untuk misi duel sewa.
 
 ## Kartu dan perdagangan
 
@@ -14,7 +22,7 @@ Ekstrak isi ZIP pembaruan di direktori sumber V6 yang berisi index.html. Timpa f
 - Penawar dapat menarik tawaran. Penerima langsung dapat menolak atau merevisi hingga tiga revisi total. Waktu 45 detik per revisi. Tawaran terbuka dimenangkan penerima valid pertama, atau berubah menjadi tawaran langsung saat ditawar balik.
 - Bebas sewa berlaku sekali di tanah pemberi. Bagi hasil memberi 25% dari sewa berbayar berikut yang diterima pemberi. Janji kedaluwarsa setelah empat ronde. Jika ada beberapa janji sejenis, yang tertua diselesaikan dulu.
 - Investasi berdua mengunci 100 atau 200 per pemain selama dua ronde, lalu mengembalikan 75%, 110% atau 150% dengan peluang sama. Modal mitra yang bertahan dikembalikan bila pasangannya gugur. Panel riwayat menampilkan perjanjian aktif dan 16 catatan terakhir.
-- Jalankan `node tools/test-v6.mjs` dengan Node 24 untuk regresi aturan V6 dan pengujian V7.
+- Jalankan `node tools/test-v6.mjs` dengan Node 24 untuk regresi aturan V6 dan pengujian V7 dan V8.
 
 ## Deploy
 1. Unggah semua berkas dan direktori ke root repo, termasuk **assets/**, **collection.js** dan **index.html**. Nama file peka huruf besar/kecil. Aset GLB, HDR dan WebP dilayani sebagai file statis.
@@ -43,7 +51,7 @@ Penghasilan 8% kas, properti 3% nilai aset setelah gadai, kendaraan Rp75.000. Pa
 
 Pemain terakhir menang. Uji aturan dengan Node 24 melalui `node tools/test-v6.mjs`.
 Tempo Santai, Normal atau Cepat dapat dipilih di Pengaturan dan disimpan per perangkat. Tempo mengatur kamera, kocokan, dadu, pion dan transaksi. Waktu keputusan bersama tetap sama untuk semua pemain. Gunakan V6 di semua perangkat.
-Host memberi 45 detik sejak kartu atau tawaran duel dibuat, termasuk waktu animasi. Pilihan suit 35 detik. Hasil duel 8,5 detik. Hitung mundur memperhitungkan antrean animasi lokal tetapi tidak mengukur latensi jaringan. Pemain yang terputus bisa muat ulang dan gabung dengan kode yang sama.
+Host memberi 45 detik sejak kartu atau tawaran duel dibuat, termasuk waktu animasi. Persiapan pemilik 18 detik. Mini-game berlangsung maksimal 20 detik. Hasil duel 8,5 detik. Hitung mundur memperhitungkan antrean animasi lokal tetapi tidak mengukur latensi jaringan. Pemain yang terputus bisa muat ulang dan gabung dengan kode yang sama.
 
 Sambungan lewat broker publik broker.emqx.io (tanpa jaminan layanan). Harga provinsi dalam ribuan menggunakan indeks internal 180 + (nilai UMP di data game − 2300) / 20, dibulatkan.
 

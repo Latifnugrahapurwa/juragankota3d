@@ -4,6 +4,7 @@ globalThis.addEventListener = () => {};
 const game = readFileSync(new URL("../game.js", import.meta.url), "utf8");
 const imports = Object.assign(
   {},
+  await import("../arena.js"),
   await import("../contracts.js"),
   await import("../expansion.js"),
   await import("../extras.js"),
@@ -162,7 +163,13 @@ for (let trial = 0; trial < 70; trial++) {
         n: q.n,
         o: Math.floor(Math.random() * q.labels.length),
       });
-    } else if (S.duel) act(S.duel.a, { type: "duel", v: 0, n: S.duel.n });
+    } else if (S.duel)
+      act(S.duel.a, {
+        type: "duel",
+        op: S.duel.solo ? "leave" : "pay",
+        v: 0,
+        n: S.duel.n,
+      });
     else if (S.phase === "roll") {
       const tile = eco.assets(S, w).find((i) => eco.allowed(S, i, w));
       if (tile != null && p.money > 450) send("build", { tile });
@@ -321,3 +328,103 @@ console.log("V7 OK");
   act(who, reply(n, "reject"));
   assert.equal(S.phase, "roll");
 }
+// V8. Exercise the same actions used by each client, with a manual clock.
+function match() {
+  const m = start(3);
+  m.S.owner[1] = 1;
+  m.send = (w, op, x = {}) =>
+    m.act(w, { type: "duel", op, n: m.S.duel.n, ...x });
+  return m;
+}
+const expire = () => timers.at(-1).fn();
+assert.deepEqual(imports.prices(600, 2), [0, 600, 1500, 100]);
+assert.deepEqual(imports.prices(100, 0), [50, 100, 150, 0]);
+for (let game = 0; game < 8; game++) {
+  const { S, duel, send, view } = match();
+  duel(0, 1, 1);
+  send(0, "challenge", { game, mode: 1 });
+  send(1, "ready");
+  const d = S.duel;
+  assert.equal(d.stage, "play");
+  assert.equal(view(0).duel.q.dice[1], null);
+  assert.equal(view(1).duel.q.dice[0], null);
+  send(2, "answer", { input: [0] });
+  send(1, "answer", { input: [999] });
+  assert.deepEqual(d.picked, [false, false]);
+  send(0, "answer", { input: imports.npc(game, d.q) });
+  send(1, "answer", { input: imports.npc(game, d.q) });
+  assert.equal(d.stage, "result");
+  const before = S.players[0].money;
+  expire();
+  assert.equal(S.players[0].money, before - d.bill);
+  assert.equal(S.phase, "act");
+}
+for (let mode = 0; mode < 3; mode++)
+  for (let x = 0; x < 3; x++)
+    for (let y = 0; y < 3; y++) {
+      const { S, duel, send } = match();
+      duel(0, 1, 1);
+      const d = S.duel;
+      send(0, "challenge", { game: 0, mode });
+      send(1, "ready");
+      send(0, "answer", { input: [x] });
+      send(0, "answer", { input: [(x + 1) % 3] });
+      send(1, "answer", { input: [y] });
+      const win = x === y ? 0 : (x + 1) % 3 === y ? 1 : -1;
+      assert.equal(d.outcome, win);
+      assert.equal(d.bill, imports.prices(d.rent, mode)[1 - win]);
+      assert.equal(!!S.players[0].extreme, mode === 2);
+      expire();
+    }
+{
+  const { S, send, duel } = match();
+  duel(0, 1, 1);
+  send(0, "challenge", { mode: 2, game: 0 });
+  send(1, "decline");
+  assert.equal(S.phase, "act");
+  assert.ok(!S.players[0].extreme);
+  duel(0, 1, 1);
+  send(0, "challenge", { mode: 0, game: 1 });
+  send(1, "ready");
+  send(1, "answer", { input: [0] });
+  expire();
+  assert.equal(S.duel.outcome, -1);
+  expire();
+  assert.equal(S.phase, "act");
+}
+for (const op of [
+  "market",
+  "lottery",
+  "festival",
+  "bazaar",
+  "expo",
+  "auction",
+  "arcade",
+  "leave",
+]) {
+  const { S, send, land, move, closeAuction } = match();
+  const p = S.players[0];
+  p.pos = 26;
+  land(0);
+  assert.equal(S.duel.stage, "plaza");
+  send(0, op, { game: 0, v: 0 });
+  if (op === "arcade") {
+    send(0, "ready");
+    send(0, "answer", { input: [0] });
+  }
+  if (op === "auction") {
+    assert.ok(S.auction);
+    closeAuction();
+    assert.equal(S.turn, 1);
+    continue;
+  }
+  if (op !== "leave") expire();
+  assert.equal(S.phase, "act");
+  if (op === "bazaar") assert.equal(p.hand.length, 1);
+  if (op === "expo") {
+    assert.ok(p.project);
+    move(0, 26);
+    assert.ok(!p.project);
+  }
+}
+console.log("V8 OK");
