@@ -285,3 +285,38 @@ dialog.fair::backdrop{background:#041819a8}
 .ropeTrack i{width:14px;height:29px;background:#ff655c;clip-path:polygon(0 0,100% 0,100% 100%,50% 78%,0 100%)}
 .sackTrack i{width:22px;height:24px;border-radius:2px 2px 7px 7px;background:repeating-linear-gradient(60deg,#c89356 0 2px,#dba968 2px 4px)}
 .sackTrack i:before{content:"";position:absolute;width:14px;height:14px;left:4px;top:-13px;border-radius:50%;background:#ffdaa5;border-top:4px solid #d84930}
+#jobBox{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 14px}
+#jobBox small{grid-column:1/-1;color:#c8e6db;text-align:left;line-height:1.35}
+#job{padding:4px 10px;min-height:32px;background:#0b2b27;color:var(--gold)}
+#news{display:block;z-index:3;width:min(355px,50vw);line-height:1.35;background:#0b2e2cf2}
+#news:hover{translate:-50% 0;border-color:#fdc876}
+#news b{font-size:12px}
+#news small{font-size:11px}
+#report,#pemilu{margin:auto;color:#f9f7ed;background:linear-gradient(140deg,#15473f,#071e23);border:1px solid #d6af65;border-radius:20px;padding:22px;width:min(610px,94vw);max-height:86dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 22px 60px #0009}
+#report::backdrop,#pemilu::backdrop{background:#041819aa}
+#report header button,#pemilu time{float:right}
+#pemilu time{position:sticky;top:0;padding:5px 12px;background:#163831;color:#ffde91;border-radius:10px}
+#report h2,#pemilu h2{color:#ffdfa3;font:700 26px Georgia,serif;margin:5px 0 12px}
+#report p,#pemilu p{font-size:13px;line-height:1.45;color:#d5ede4;margin:6px 0}
+#report nav{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#report nav button{font-size:12px;padding:6px 10px;min-height:34px}
+#report nav .chosen{background:#ffdb91;color:#082022}
+#report article,.stats9>div,.policies9 button{background:#ffffff0a;padding:12px;border:1px solid #ffffff22;border-radius:12px;margin:7px 0}
+#report article b,#pemilu b,.stats9 strong{color:#ffdd90}
+.stats9,.policies9{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stats9{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stats9 strong,.policies9 span{display:block;margin-top:4px}
+.stats9 strong{font-size:15px}
+.stats9 small,#report header small,#pemilu small{font-size:11px;letter-spacing:.06em}
+.policies9 button{display:block;text-align:left;margin:0;line-height:1.45;font-weight:400}
+.policies9 button:enabled:hover{border-color:#ffdb91;background:#eac46e14}
+.policies9{margin:14px 0}
+.index9,.quote9{display:grid;grid-template-columns:70px 1fr 32px;gap:10px;align-items:center;margin:6px 0;font-size:13px}
+.index9 div{background:#001c1b;height:8px;border-radius:6px;position:relative;overflow:hidden}
+.index9 div:after{content:'';position:absolute;left:50%;top:0;height:100%;width:1px;background:#fff}
+.index9 i{display:block;height:100%}
+.quote9{grid-template-columns:1.5fr 1fr 1fr;border-bottom:1px solid #ffffff22;padding:6px 0;text-align:right;font-variant-numeric:tabular-nums}
+.quote9 span:first-child{text-align:left}
+#report select{background:#0e312c;margin:8px 0;width:100%}
+#announce p{max-width:440px}
+@media(max-width:700px){#news{width:94vw;top:auto;bottom:184px;min-height:30px;padding:5px}#news small{display:none}#report,#pemilu{padding:14px}.stats9{grid-template-columns:repeat(2,1fr)}.stats9>div{margin:0}.policies9{grid-template-columns:1fr}.quote9{font-size:11px;gap:4px}#report nav button{padding:4px 6px;font-size:11px}}

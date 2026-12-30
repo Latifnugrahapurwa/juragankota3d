@@ -1,4 +1,5 @@
-import { rentMul } from "./extras.js";
+import { factors, policy, interest } from "./market.js";
+import { priceOf, rentMul } from "./extras.js";
 export const regions = [
   ["Sumatra Utara", "Aceh", "Sumatera Utara", "Sumatera Barat"],
   ["Sumatra Tengah", "Riau", "Kepulauan Riau", "Jambi"],
@@ -110,6 +111,7 @@ export function rules(T) {
   const cost = (s, i) =>
     Math.round(
       base(i, s.level[i] || 0) *
+        factors(s, T[i], s.owner[i] ?? s.turn, s.level[i] || 0).build *
         (T[i].sector === "Industri" ? 0.9 : 1) *
         (s.players[s.owner[i]]?.discount ? 0.5 : 1) *
         (s.news?.id === "subsidi" ? 0.5 : s.news?.id === "kemarau" ? 1.5 : 1),
@@ -130,12 +132,18 @@ export function rules(T) {
           (bonus ? 1.1 : 1) *
           (!l && p != null && count(s, i, p) === size(i) ? 1.6 : 1) *
           (s.half[i] > s.tc ? 0.5 : 1) *
-          rentMul(s.news, t.name),
+          rentMul(s.news, t.name) *
+          factors(s, t, p).rent,
       ),
     );
   };
   const salary = (s, p) =>
-    Math.round(terms(s.players.length)[1] * (s.news?.id === "bbm" ? 0.5 : 1)) +
+    Math.round(
+      terms(s.players.length)[1] *
+        (s.news?.id === "bbm" ? 0.5 : 1) *
+        (policy(s) === 4 ? 0.85 : 1),
+    ) +
+    (s.news?.id === "pon" ? 30 : 0) +
     10 *
       assets(s, p).filter((i) => !s.pledge[i] && T[i].sector === "Pangan")
         .length;
@@ -145,15 +153,19 @@ export function rules(T) {
       0,
       Math.round(
         [
-          s.players[p].money * 0.08,
-          value(s, p) * 0.03,
+          s.players[p].money * (policy(s) === 4 ? 0.04 : 0.08),
+          value(s, p) * (policy(s) === 0 ? 0.05 : 0.03),
           75,
           Math.max(0, w - 1000) * 0.05 + Math.max(0, w - 3000) * 0.05,
-        ][k],
+        ][k] * (s.news?.id === "amnesti" ? 0.5 : 1),
       ),
     );
   }
   return {
+    buy: (s, t, i = s.turn) =>
+      Math.round(priceOf(s.news, t) * factors(s, t, i).buy),
+    rate: interest,
+    due: (s, i, v) => Math.round((v * (100 + interest(s, i))) / 100),
     assets,
     stake,
     value,

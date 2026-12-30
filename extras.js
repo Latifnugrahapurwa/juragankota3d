@@ -49,11 +49,6 @@ export const EVENTS = [
     title: "17 Agustusan",
     desc: "Semua ikut lomba dan dapat hadiah sesuai dadu.",
   },
-  {
-    id: "pemilu",
-    title: "Pemilu",
-    desc: "Voting satu pulau: sewanya naik 2x.",
-  },
   { id: "bbm", title: "Harga BBM Naik", desc: "Gajian hanya separuh." },
   { id: "kemarau", title: "Kemarau Panjang", desc: "Biaya bangun naik 1,5x." },
   {
@@ -81,17 +76,15 @@ export const rentMul = (news, n) =>
       ? 2
       : news?.id === "krisis"
         ? 0.5
-        : news?.id === "pemilu" && news.island === island(n)
-          ? 2
-          : news?.id === "asap" && /Sumatera|Kalimantan/.test(island(n))
-            ? 0.5
-            : news?.id === "motogp" && n === "Nusa Tenggara Barat"
+        : news?.id === "asap" && /Sumatera|Kalimantan/.test(island(n))
+          ? 0.5
+          : news?.id === "motogp" && n === "Nusa Tenggara Barat"
+            ? 2
+            : news?.id === "ikn" && n === "Kalimantan Timur"
               ? 2
-              : news?.id === "ikn" && n === "Kalimantan Timur"
-                ? 2
-                : news?.id === "nyepi" && n === "Bali"
-                  ? 0
-                  : 1;
+              : news?.id === "nyepi" && n === "Bali"
+                ? 0
+                : 1;
 export const priceOf = (news, t) =>
   Math.round(
     t.price *
@@ -207,7 +200,7 @@ const SAVED = [
   ["rebate", "🎟 Kupon", "Diskon sewa hingga 60"],
   ["ins", "🛡️ Asuransi", "Batalkan 1 ganti rugi"],
   ["law", "👔 Pengacara", "Perkuat gugatan"],
-  ["vote", "🌅 Serangan fajar", "+1 suara"],
+  ["vote", "🌅 Serangan fajar", "+1 suara sengketa lahan"],
   ["inside", "🕴️ Orang dalam", "Lolos tilang / penjara"],
   ["ref", "↩️ Putar balik", "Pantulkan serangan"],
   ["discount", "🏗️ Pelicin", "Diskon bangun 50%"],

@@ -46,10 +46,10 @@ export function bank(c, s, box, close) {
       "Tutup kekurangan sebelum waktu habis. Lelang tersedia jika sisa waktu lebih dari 25 detik.",
     );
   if (!p.loan) {
-    put(box, "h3", "Pinjaman · bunga total 15%");
+    put(box, "h3", "Pinjaman · bunga total " + e.rate(s, me) + "%");
     put(box, "small", "Otomatis lunas saat dua kali lagi melewati Mulai.");
     for (const v of [200, 400, 600])
-      add(rp(v) + " → bayar " + rp(Math.round(v * 1.15)), "loan", null, v);
+      add(rp(v) + " → bayar " + rp(e.due(s, me, v)), "loan", null, v);
   } else {
     put(box, "h3", "Tagihan " + rp(p.loan.due));
     put(

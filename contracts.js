@@ -1,3 +1,4 @@
+import { job, activity } from "./market.js";
 // Host owns offers and commitments. Arithmetic is in thousands of rupiah.
 export function contracts(S, T, finish, broadcast, schedule) {
   const P = (i) => S.players[i],
@@ -64,6 +65,7 @@ export function contracts(S, T, finish, broadcast, schedule) {
         const swap = (x, y, v) => {
           for (const t of v.tiles) {
             S.owner[t] = y;
+            activity(S, T[t]);
             delete S.promo[t];
             delete S.share[t];
           }
@@ -161,7 +163,9 @@ export function contracts(S, T, finish, broadcast, schedule) {
       if (x.kind === 3) {
         const roll = 1 + Math.floor(Math.random() * 6),
           v = Math.round(x.stake * (roll <= 2 ? 0.75 : roll <= 4 ? 1.1 : 1.5));
-        for (const j of [x.a, x.b]) if (!P(j).out) P(j).money += v;
+        for (const j of [x.a, x.b])
+          if (!P(j).out)
+            P(j).money += v + (job(S, j) === 2 ? Math.round(x.stake * 0.1) : 0);
         record(
           "Investasi " +
             P(x.a).name +
@@ -169,7 +173,7 @@ export function contracts(S, T, finish, broadcast, schedule) {
             P(x.b).name +
             " · dadu " +
             roll +
-            " · hasil masing-masing " +
+            " · hasil dasar masing-masing " +
             v +
             " ribu.",
         );

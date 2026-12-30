@@ -1,10 +1,21 @@
-# Juragan Kota 3D · V8
+# Juragan Kota 3D · V9
 
 Game dagang properti 3D, 2-8 pemain beda perangkat, plus penonton.
 
-## Memasang pembaruan V8
+## Memasang pembaruan V9
 
-Ekstrak isi ZIP pembaruan di direktori sumber V7 yang berisi index.html. Timpa file bernama sama dan pertahankan seluruh file lainnya, termasuk assets/. Jangan gabungkan ruangan V7 dan V8. Mulai ulang sesi dan muat ulang halaman di seluruh perangkat.
+Ekstrak isi ZIP pembaruan di direktori sumber V8 yang berisi index.html. Timpa file bernama sama dan pertahankan seluruh file lainnya, termasuk assets/. Jangan gabungkan ruangan V8 dan V9. Mulai ulang sesi dan muat ulang halaman di seluruh perangkat.
+
+## Pasar Nusantara
+
+Gunakan HTTPS atau localhost agar Web Crypto tersedia. Profesi dipilih di lobi, terpisah dari karakter. Sebelum mulai host bisa menonaktifkan bonus untuk semua pemain. Pilihan profesi tersimpan di perangkat. Tekan indikator pasar untuk melihat dampak peristiwa, bunga pinjaman baru, harga 38 tanah, perolehan suara, dan 12 catatan terakhir.
+
+- Harga tercetak di papan, dasar gadai, nilai aset, harga lelang awal, dan sebagian kontrak kartu menggunakan harga dasar. Pembelian langsung menggunakan harga pasar pribadi. Sewa pada laporan dihitung sebelum kupon, promosi, duel dan perjanjian. Pokok kredit lama dan bunga saat akad tidak berubah mengikuti pasar.
+- Setiap ronde mulai ronde 2, kunjungan dan aktivitas properti memengaruhi permintaan per sektor. Pembelian, pembangunan, lelang dan pertukaran memberi tambahan permintaan. Indeks sektor 75–135 memengaruhi sewa dan harga beli. Stabilitas 30–100 dipengaruhi kejutan nasional dan pemain dengan kas di bawah Rp150.000. Stabilitas rendah memperbesar fluktuasi dan bunga baru. Indeks harga 90–125 dipengaruhi tekanan permintaan dan peristiwa. Inflasi adalah perubahan indeks per ronde dalam poin. Angka ini khusus simulasi permainan.
+- Satu dari enam peristiwa lokal memengaruhi satu provinsi selama satu ronde, dipilih dari aktivitas sebelumnya jika ada. Enam variasi regional berlaku selama dua ronde. Lingkaran kecil berdenyut menandai lokal, lingkaran besar menandai regional. Jingga berarti sewa menurun. Ada 32 peristiwa nasional termasuk 15 baru. Satu muncul setiap empat ronde mulai ronde 5. Efek tunai berlaku sekali. Perubahan tarif berlangsung sampai peristiwa berikutnya.
+- Pengusaha hemat 10% saat membangun tingkat 1–2. Investor menerima bonus 10% modal saat investasi bersama cair. Bankir mendapat bunga 5 poin lebih rendah. Pengacara menghemat 25% ganti rugi pertama per ronde yang tidak ditanggung asuransi. Pedagang hemat 7% beli langsung. Kontraktor hemat 15% tingkat 3–4. Politikus mendapat honor Rp40.000 jika memilih kebijakan. Influencer mendapat bonus sewa Wisata 15%.
+- Pemilu pertama ronde 4 dan selanjutnya setiap lima ronde. Semua pemain aktif memilih bersamaan dalam 35 detik, satu suara per pemain. Abstain atau waktu habis tidak menambah suara kebijakan. Jika semua abstain, kebijakan netral. Seri diundi di antara peraih suara tertinggi. Efek kebijakan berlaku hingga pemilu berikutnya, kecuali transfer Ekonomi Kerakyatan yang terjadi sekali. Kartu Serangan Fajar tetap khusus sengketa lahan.
+- Perangkat host menghitung suara. Suara tamu dikirim dalam bentuk terenkripsi ke host, yang membagikan jumlah suara masuk dan rekap akhir. Host tetap dipercaya. Sistem ini untuk permainan santai dan tidak menjamin anonimitas terhadap pengelola host atau autentikasi identitas pihak yang menguasai broker.
 
 ## Duel dan Alun-Alun Nusantara
 
@@ -22,7 +33,7 @@ Petak ke-26 dari Mulai menjadi Alun-Alun Nusantara. Pilih satu dari tujuh kegiat
 - Penawar dapat menarik tawaran. Penerima langsung dapat menolak atau merevisi hingga tiga revisi total. Waktu 45 detik per revisi. Tawaran terbuka dimenangkan penerima valid pertama, atau berubah menjadi tawaran langsung saat ditawar balik.
 - Bebas sewa berlaku sekali di tanah pemberi. Bagi hasil memberi 25% dari sewa berbayar berikut yang diterima pemberi. Janji kedaluwarsa setelah empat ronde. Jika ada beberapa janji sejenis, yang tertua diselesaikan dulu.
 - Investasi berdua mengunci 100 atau 200 per pemain selama dua ronde, lalu mengembalikan 75%, 110% atau 150% dengan peluang sama. Modal mitra yang bertahan dikembalikan bila pasangannya gugur. Panel riwayat menampilkan perjanjian aktif dan 16 catatan terakhir.
-- Jalankan `node tools/test-v6.mjs` dengan Node 24 untuk regresi aturan V6 dan pengujian V7 dan V8.
+- Jalankan `node tools/test-v6.mjs` dengan Node 24 untuk regresi aturan V6 dan pengujian V7, V8 dan V9.
 
 ## Deploy
 1. Unggah semua berkas dan direktori ke root repo, termasuk **assets/**, **collection.js** dan **index.html**. Nama file peka huruf besar/kecil. Aset GLB, HDR dan WebP dilayani sebagai file statis.
@@ -44,7 +55,7 @@ Biaya per tingkat adalah 40%, 50%, 65% dan 85% harga dasar. Sewa dasar 10%, naik
 Bonus sektor
 Pangan menambah Rp10.000 per lahan saat gajian. Industri memangkas biaya bangun 10%. Tambang memberi bonus sewa 10% mulai tingkat 2. Wisata memberi bonus sewa 10% saat Libur Panjang, Mudik atau MotoGP.
 Bank dan lelang
-Tekan Bank saat giliranmu. Gadai lahan tanpa bangunan untuk mencairkan 60% harga dasar. Sewa berhenti sampai ditebus. Biaya tebus dan pelunasan pinjaman termasuk tambahan 15%. Pinjaman jatuh tempo saat dua kali lagi melewati Mulai.
+Tekan Bank saat giliranmu. Gadai lahan tanpa bangunan untuk mencairkan 60% harga dasar. Sewa berhenti sampai ditebus. Biaya tebus gadai 15%. Pinjaman baru mengikuti bunga saat akad. Pinjaman jatuh tempo saat dua kali lagi melewati Mulai.
 Lewati pembelian untuk membuka lelang 15 detik mulai 40% harga dasar. Saat kas negatif, tersedia 90 detik untuk pulih. Lelang penyelamatan membutuhkan sisa waktu lebih dari 25 detik. Jika kas masih negatif saat waktu habis, pemain gugur.
 Pajak
 Penghasilan 8% kas, properti 3% nilai aset setelah gadai, kendaraan Rp75.000. Pajak progresif berlaku atas kekayaan bersih di atas Rp1 juta sebesar 5% dan di atas Rp3 juta sebesar 10% per lapisan.

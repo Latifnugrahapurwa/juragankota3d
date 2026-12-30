@@ -11,13 +11,14 @@
 </head>
 <body class="home">
 <div id="lobby" class="panel">
-  <header><small>◆　 NUSANTARA　 VIII　 ◆</small>
+  <header><small>◆　 NUSANTARA　 IX　 ◆</small>
   <h1>Juragan <i>Kota</i></h1>
   <button id="preview" disabled>Jelajahi papan　 ↗</button></header>
   <label for="name">Nama pemain</label>
   <input id="name" placeholder="Masukkan nama" maxlength="12">
   
   <div id="picker"></div>
+  <div id="jobBox"><label for="job">Profesi</label><select id="job"></select><small id="jobHint"></small></div>
   <button id="host" disabled>Buat ruang　 +</button>
   <div class="divider">Sudah punya kode?</div>
   <div class="entry"><input id="code" aria-label="Kode ruang" placeholder="Kode ruang" maxlength="5">
@@ -38,7 +39,7 @@
 <div id="sheet" class="panel" hidden></div>
 <div id="kartu" class="panel" hidden></div>
 <div id="tanah" class="panel" hidden></div>
-<dialog id="guide"><form method="dialog"><button>Tutup</button></form><h2>Juragan Kota VIII</h2><h3>Duel sewa</h3><p>Pilih bayar langsung atau tantang pemilik. Ringan membayar 50%, 100% atau 150% jika menang, seri atau kalah. Standar membayar 0%, 100% atau 200%. Ekstrem membayar 0%, 100% atau 250% dan memberi penantang yang menang bonus bank 25% sewa hingga Rp100.000. Ekstrem sekali per penantang, dengan izin pemilik.</p>
+<dialog id="guide"><form method="dialog"><button>Tutup</button></form><h2>Juragan Kota IX</h2><h3>Ekonomi dinamis</h3><p>Harga di papan adalah harga dasar. Tekan indikator pasar untuk melihat indeks sektor, harga beli aktual, peristiwa, bunga baru dan kebijakan. Profesi terpisah dari karakter dan dapat dinonaktifkan host sebelum mulai.</p><p>Peristiwa lokal berganti tiap ronde, regional tiap dua ronde, nasional tiap empat ronde mulai ronde 5. Pemilu setiap lima ronde mulai ronde 4. Pilihan dikirim serentak ke host selama 35 detik. Hanya jumlah suara akhir ditampilkan. Hasil seri diundi, semua abstain mengembalikan kebijakan netral.</p><h3>Duel sewa</h3><p>Pilih bayar langsung atau tantang pemilik. Ringan membayar 50%, 100% atau 150% jika menang, seri atau kalah. Standar membayar 0%, 100% atau 200%. Ekstrem membayar 0%, 100% atau 250% dan memberi penantang yang menang bonus bank 25% sewa hingga Rp100.000. Ekstrem sekali per penantang, dengan izin pemilik.</p>
 <p>Waktu permainan 20 detik setelah siap. Pemain yang tidak mengirim jawaban kalah jika lawannya menjawab. Jika keduanya diam, hasil seri. Latihan tersedia dari menu lobi.</p>
 <h3>Alun-Alun Nusantara</h3><p>Pilih satu kegiatan saat mendarat. Lelang menutup giliran. Pameran mengunci Rp100.000 sampai melewati Mulai. Main lawan Jawara untuk hadiah tanpa risiko sewa.</p><h3>Kartu &amp; perdagangan</h3><p>60 Nasib dan 60 Siasat. Peluang per undian Common 55%, Rare 30%, Epic 12%, Legendary 3%. Kartu dapat berulang. Simpan hingga tiga Siasat dan mainkan satu per giliran. Perlindungan yang sudah diaktifkan bekerja otomatis.</p><p>Gunakan Dagang untuk membuat satu tawaran per giliran. Pilih beberapa aset, masukkan uang dalam ribuan dan tambahkan janji atau modal. Lahan gadai tidak bisa ditukar. Waktu respons 45 detik, maksimal tiga revisi. Tawaran terbuka diambil oleh penerima pertama atau berubah menjadi negosiasi saat ditawar balik. Buka Riwayat untuk melihat kontrak berjalan.</p><h3>Ekonomi Nusantara</h3>
 <h3>Modal dan gaji</h3>
@@ -49,14 +50,14 @@
 <h3>Bonus sektor</h3>
 <p>Pangan menambah Rp10.000 per lahan saat gajian. Industri memangkas biaya bangun 10%. Tambang memberi bonus sewa 10% mulai tingkat 2. Wisata memberi bonus sewa 10% saat Libur Panjang, Mudik atau MotoGP.</p>
 <h3>Bank dan lelang</h3>
-<p>Tekan Bank saat giliranmu. Gadai lahan tanpa bangunan untuk mencairkan 60% harga dasar. Sewa berhenti sampai ditebus. Biaya tebus dan pelunasan pinjaman termasuk tambahan 15%. Pinjaman jatuh tempo saat dua kali lagi melewati Mulai.</p>
+<p>Tekan Bank saat giliranmu. Gadai lahan tanpa bangunan untuk mencairkan 60% harga dasar. Sewa berhenti sampai ditebus. Penebusan gadai dikenai biaya tambahan 15%. Bunga kredit baru mengikuti pasar dan dikunci saat akad. Pinjaman jatuh tempo saat dua kali lagi melewati Mulai.</p>
 <p>Lewati pembelian untuk membuka lelang 15 detik mulai 40% harga dasar. Saat kas negatif, tersedia 90 detik untuk pulih. Lelang penyelamatan membutuhkan sisa waktu lebih dari 25 detik. Jika kas masih negatif saat waktu habis, pemain gugur.</p>
 <h3>Pajak</h3>
 <p>Penghasilan 8% kas, properti 3% nilai aset setelah gadai, kendaraan Rp75.000. Pajak progresif berlaku atas kekayaan bersih di atas Rp1 juta sebesar 5% dan di atas Rp3 juta sebesar 10% per lapisan.</p>
 </dialog><details id="menu"><summary>⚙️ Pengaturan</summary><div><button id="cam" hidden>Kamera: sinematik</button><button id="speed">Tempo: Santai</button><button id="train">Latihan mini-game</button><button id="rulesBtn">Panduan permainan</button><button id="light">Suasana: siang</button><button id="cycle">Siklus waktu: mati</button><button id="gfx">✨ Grafis</button><button id="leave" hidden>🚪 Keluar</button></div></details>
 <div id="chat" hidden><form id="chatform"><input maxlength="120" placeholder="Ketik pesan, Enter untuk kirim" aria-label="Pesan chat"></form><div id="chatlog" aria-live="polite"></div></div>
 <div id="reroll" class="panel" hidden><h2>🎯 Ganti misi rahasia?</h2><p></p><button id="reroll-yes" class="main">Ganti misi</button> <button id="reroll-no">Simpan misi ini</button></div>
-<div id="news" hidden></div>
+<button id="news" hidden aria-label="Buka laporan pasar"></button><dialog id="report"></dialog><dialog id="pemilu"></dialog>
 <div id="duel" class="panel fair" hidden></div>
 <div id="result" class="panel" hidden></div>
 <div id="announce" role="status"></div>

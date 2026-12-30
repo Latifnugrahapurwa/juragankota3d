@@ -4,6 +4,7 @@ globalThis.addEventListener = () => {};
 const game = readFileSync(new URL("../game.js", import.meta.url), "utf8");
 const imports = Object.assign(
   {},
+  await import("../market.js"),
   await import("../arena.js"),
   await import("../contracts.js"),
   await import("../expansion.js"),
@@ -20,7 +21,7 @@ const run = new Function(
     game.indexOf("const PROV ="),
     game.indexOf("// ---------- Jaringan"),
   ) +
-    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel}",
+    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave}",
 );
 function start(n = 2) {
   timers.length = 0;
@@ -143,7 +144,11 @@ for (let trial = 0; trial < 70; trial++) {
     const w = S.turn,
       p = S.players[w],
       send = (type, args = {}) => act(w, { type, ...args });
-    if (S.auction) {
+    if (S.election) {
+      for (const i of [...S.election.voters])
+        if (S.election)
+          act(i, { type: "vote", n: S.election.n, choice: (i + j) % 6 });
+    } else if (S.auction) {
       const b = S.auction;
       act((w + 1) % S.players.length, { type: "bid", amount: b.min, n: b.n });
       closeAuction();
@@ -428,3 +433,185 @@ for (const op of [
   }
 }
 console.log("V8 OK");
+// V9. Host closes the simultaneous vote by quorum or deadline.
+for (const n of [2, 3, 4, 5, 6, 7, 8]) {
+  const { S, view, act, nextTurn, news } = start(n);
+  for (let k = 0; k < n * 3; k++) nextTurn();
+  const e = S.election;
+  assert.equal(e.voters.length, n);
+  const send = (i, choice) => act(i, { type: "vote", choice, n: e.n });
+  send(-1, 3);
+  send(1, 9);
+  assert.equal(view(1).election.received, 0);
+  send(0, 2);
+  send(0, 5);
+  assert.equal(view(0).election.sent, true);
+  assert.deepEqual(Object.keys(view(1).election).sort(), [
+    "eligible",
+    "n",
+    "received",
+    "sent",
+    "total",
+    "until",
+  ]);
+  assert.equal(view(1).election.received, 1);
+  act(S.turn, { type: "roll" });
+  assert.equal(S.phase, "vote");
+  for (let i = 1; i < n; i++) send(i, 2);
+  assert.equal(S.market.policy, 2);
+  assert.equal(S.market.result.tally[2], n);
+  assert.equal(S.phase, "roll");
+  news();
+  assert.equal(S.election, null);
+}
+function elect() {
+  const m = start(3);
+  m.S.tc = 9;
+  m.news();
+  return m;
+}
+{
+  const { S } = elect();
+  timers.at(-1).fn();
+  assert.equal(S.market.result.abstain, 3);
+  assert.equal(S.market.policy, -1);
+}
+{
+  const { S, act, business } = elect();
+  S.players[0].job = 7;
+  S.players[1].away = true;
+  business.remove(1);
+  act(0, { type: "vote", choice: 0, n: S.election.n });
+  act(2, { type: "vote", choice: 1, n: S.election.n });
+  assert.ok(S.market.result.draw);
+  assert.equal(S.market.result.abstain, 1);
+  assert.equal(S.players[0].money, 2040);
+}
+{
+  const { S, eco, TILES: T, act, comp } = start();
+  const p = S.players[0],
+    m = S.market;
+  S.owner[1] = 0;
+  const cost = eco.cost(S, 1);
+  p.job = 1;
+  assert.ok(eco.cost(S, 1) < cost);
+  S.level[1] = 2;
+  p.job = 6;
+  const c = eco.cost(S, 1);
+  S.professions = false;
+  assert.ok(c < eco.cost(S, 1));
+  S.professions = true;
+  p.job = 5;
+  assert.ok(eco.buy(S, T[1]) < T[1].price);
+  p.job = 4;
+  const v = p.money;
+  comp(0, 1, 100);
+  comp(0, 1, 100);
+  assert.equal(p.money, v - 175);
+  p.job = 3;
+  assert.equal(eco.rate(S, 0), 10);
+  act(0, { type: "bank", op: "loan", amount: 200 });
+  m.rate = 7;
+  assert.equal(p.loan.due, 220);
+  assert.equal(eco.due(S, 0, 200), 234);
+  const t = T.findIndex((t) => t.sector === "Wisata");
+  S.owner[t] = 0;
+  const normal = eco.rent(S, t);
+  p.job = 8;
+  assert.ok(eco.rent(S, t) > normal);
+  m.local = { name: T[t].name, rent: 25, build: 0 };
+  assert.ok(eco.rent(S, t) > normal * 1.25);
+  m.policy = 4;
+  assert.equal(eco.tax(S, 0, 0), Math.round(p.money * 0.04));
+  m.policy = 0;
+  assert.equal(eco.tax(S, 0, 1), Math.round(eco.value(S, 0) * 0.05));
+}
+{
+  const { S, nextTurn, eco, act, TILES } = start(4);
+  const seen = new Set();
+  S.players[0].job = 2;
+  S.pacts.push({ kind: 3, stake: 100, a: 0, b: 1, expires: 1 });
+  for (let k = 0; k < 800; k++) {
+    nextTurn();
+    if (!k) assert.equal(S.players[0].money - S.players[1].money, 10);
+    if (S.election)
+      for (let i = 0; i < 4; i++)
+        act(i, { type: "vote", choice: 2, n: S.election.n });
+    if (S.news) seen.add(S.news.id);
+    const m = S.market;
+    assert.ok(
+      m.stability >= 30 &&
+        m.stability <= 100 &&
+        m.prices >= 90 &&
+        m.prices <= 125,
+    );
+    assert.ok(m.index.every((x) => x >= 75 && x <= 135));
+    TILES.forEach((t, i) => {
+      if (t.type === "city") {
+        assert.ok(eco.rent(S, i) <= 600 && eco.rent(S, i) >= 0);
+        assert.ok(eco.buy(S, t) > 0 && eco.cost(S, i) > 0);
+      }
+    });
+  }
+  assert.ok(imports.national.every((e) => seen.has(e.id)));
+}
+console.log("V9 OK");
+{
+  const { ballotBox, sealVote } = await import("../ballot.js");
+  const box = await ballotBox(),
+    sealed = await sealVote(box.publicKey, 2, 7, 1);
+  assert.deepEqual(await box.read(sealed, 2, 7), {
+    type: "vote",
+    choice: 1,
+    n: 7,
+  });
+  assert.equal(await box.read(sealed, 1, 7), null);
+  assert.equal(await box.read(sealed, 2, 8), null);
+}
+{
+  const { S, leave } = elect();
+  leave(1);
+  leave(2);
+  assert.equal(S.phase, "over");
+  assert.equal(S.election, null);
+}
+console.log("Ballots OK");
+{
+  const { S, act, eco, TILES } = start(3);
+  const w = TILES.findIndex((t) => t.sector === "Wisata");
+  const z = TILES.findIndex((t) => t.sector === "Industri");
+  S.owner[w] = S.owner[z] = 0;
+  const i = eco.rent(S, z, 3),
+    t = eco.rent(S, w, 3),
+    m = S.market;
+  m.policy = 3;
+  assert.ok(eco.rent(S, z, 3) < i && eco.rent(S, w, 3) > t);
+  m.policy = 5;
+  assert.ok(eco.buy(S, TILES[z]) < TILES[z].price);
+  m.policy = -1;
+  m.index[1] = 130;
+  assert.ok(eco.rent(S, z, 3) > i);
+  const cost = eco.cost(S, z);
+  m.region = { group: TILES[z].group, rent: 0, build: -15 };
+  assert.ok(eco.cost(S, z) < cost);
+  const cash = S.players[0].money;
+  delete S.owner[1];
+  S.players[0].pos = 1;
+  S.phase = "act";
+  S.players[0].job = 5;
+  const amount = eco.buy(S, TILES[1]);
+  act(0, { type: "buy" });
+  assert.equal(S.players[0].money, cash - amount);
+}
+{
+  const { S, act } = elect();
+  S.players[0].money = 3000;
+  S.players[1].money = 100;
+  for (let i = 0; i < 3; i++)
+    act(i, { type: "vote", n: S.election.n, choice: 1 });
+  assert.equal(S.players[1].money, 200);
+  assert.equal(S.players[0].money, 2900);
+  timers.at(-1).fn();
+  assert.equal(S.players[1].money, 200);
+}
+console.log("Policy tests OK");
