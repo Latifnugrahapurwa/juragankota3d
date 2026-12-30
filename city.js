@@ -1,4 +1,5 @@
-import { craft,garden } from './surfaces.js';
+import {place,surface} from './collection.js';
+import { garden } from './surfaces.js';
 import { festival } from './festival.js';
 // Lingkungan bernuansa Indonesia, dibuat prosedural lalu digabung per material agar ringan.
 import * as THREE from 'three';
@@ -29,7 +30,10 @@ export default function buildCity(scene, mesh, box) {
     rice: tex('#8fb53f', streaks), rice2: tex('#c4b64a', streaks), rock: tex('#4d5a55', streaks, 3)
   };
 
-  craft(M,rand);
+  Object.assign(M,{
+    wood:surface('timber'),stone:surface('paving'),trunk:surface('bark'),road:surface('road',0xffffff,.93,3),
+    tile:surface('tile'),dark:surface('slate',0x534339),brick:surface('plaster',0xaf493b)
+  });
   // ---------- pembuat bentuk ----------
   const bins = new Map(), base = new THREE.Object3D();
   let origin = new THREE.Matrix4();
@@ -108,7 +112,14 @@ export default function buildCity(scene, mesh, box) {
     }
   }, 38);
   cloth.bumpScale = .035;
-  at(0,0); B(180,.12,180,cloth,0,-1.15);
+  at(0,0); B(46.6,.12,46.6,cloth,0,-1.15);
+  B(46.85,.69,46.85,M.wood,0,-1.84);
+  B(46.96,.05,46.96,M.gold,0,-1.38);
+  for(let k=0;k<4;k++){
+    at(0,0,k*Math.PI/2);
+    B(46.65,.15,.16,M.gold,0,-1.08,23.22);
+    B(46.3,.2,.52,M.wood,0,-1.07,22.86);
+  }
   for (let i=0;i<4;i++) {
     at(0,0,i*Math.PI/2);
     B(36,.06,2,M.road,0,-1.02,17);
@@ -118,7 +129,8 @@ export default function buildCity(scene, mesh, box) {
   // di dalam papan: alun-alun, Monas, dan 7 rumah adat / tempat ibadah
   at(0, 0); B(9.8, .07, 9.8, M.stone); B(2.6, .5, 2.6, M.plain, 0, .05); hip(1.8, 1.8, .6, 1.4, M.plain, .55); C(.2, .42, 4.6, M.plain, 0, 1.15, 0, 4, Math.PI / 4); B(.9, .3, .9, M.plain, 0, 5.75); C(.1, .25, .3, M.gold, 0, 6.05);
   [[-7, -7], [7, -7], [-7, 0], [7, 0], [0, -8.4], [-3.8, -8.4], [3.8, -8.4]].forEach(([x, z], i) => { at(x, z, Math.atan2(-x, -z), .85); B(3.95,.1,3.65,M.stone,0,-.015);
-    landmarks[i](); if(i===0)carve();
+    if(i<2){place(i?'joglo':'gadang',x,.091,z,Math.atan2(-x,-z),.98);return}
+    landmarks[i]();
     for(let j=0;j<4;j++) B(1,.045,.24,M.cream,0,.092,1.64+j*.28);
     if(i===0 || i===1 || i===2) {
       for(const sign of [-1,1]){
@@ -128,43 +140,10 @@ export default function buildCity(scene, mesh, box) {
       }
     } });
   [[-10, -3.5], [10, -3.5], [-10, -10], [10, -10]].forEach(([x, z]) => palm(x, z));
-  [[-8, 8], [8, 8], [-8, 5], [8, 5], [-9.5, 4], [9.5, 4]].forEach(([x, z]) => tree(x, z));
-  // Deretan ruko berkaki lima dengan balkon dan kanopi bergaris.
-  const coral = new THREE.MeshStandardMaterial({color:0xd87558});
-  const mint = new THREE.MeshStandardMaterial({color:0x70b6a3});
-  const glass = new THREE.MeshStandardMaterial({color:0x284459,roughness:.14,metalness:.5,emissive:0xffb158,emissiveIntensity:0}); glass.userData.window=true;
-  const facades = [coral, M.plain, mint, M.cream];
-  function arcade(k) {
-    const facade = facades[k%4], awning = k%2 ? M.teal : coral;
-    for(const x of [-.83,.83]){
-      B(.58,.19,.23,M.wood,x,1.49,.89);
-      for(const j of [-.18,0,.18]) ovalFlower(x+j);
-    }
-    function ovalFlower(x) {C(.06,.1,.17,M.leaf,x,1.66,.89,7);C(.07,.065,.065,M.gold,x,1.82,.89,7);}
-    const h = 2.5 + (k%3)*.22;
-    B(2.65,.16,2.9,M.stone);
-    B(2.4,h,1.85,facade,0,.16,-.25);
-    B(2.48,.11,2,M.plain,0,h+.16,-.25);
-    hip(2.68,2.18,.67,.43,M.tile,h+.27,0,-.25);
-    for(const x of [-.74,0,.74]) {
-      B(.53,.99,.08,glass,x,.17,.69);
-      B(.47,.68,.08,glass,x,1.65,.69);
-      B(.58,.08,.16,M.plain,x,1.58,.72);
-      B(.04,.67,.09,M.gold,x,1.65,.74);
-    }
-    for(const side of [-1,1]){
-      B(.115,h,.19,M.wood,side*1.16,.15,.7);
-      for(let j=0;j<7;j++)B(.18,.035,.06,M.wood,side*1.059,1.7+j*.095,.754);
-    }
-    B(2.59,.14,.24,M.wood,0,2.48,.76);
-    for(let j=-8;j<=8;j++)B(.05,.17,.19,M.gold,j*.14,2.33,.77);
-    for(let j=-4;j<=4;j++) B(.265,.16,.59,j%2 ? awning:M.plain,j*.265,1.22,.96);
-    for(const x of [-1.12,1.12]) B(.1,1.17,.1,M.plain,x,.16,1.15);
-  }
   for(let side=0;side<4;side++) {
     const a=side*Math.PI/2;
     at(0,0,a);
-    B(37,.14,4.2,M.stone,0,-1.03,-20.5);
+    B(37,.14,4.2,surface('paving',0xffffff,.82,5),0,-1.03,-20.5);
     B(37,.08,.1,M.gold,0,-.89,-18.45);
     for(let j=-5;j<=5;j++) {
       const q=j*3.32, x=q*Math.cos(a)-20.5*Math.sin(a), z=-q*Math.sin(a)-20.5*Math.cos(a);
@@ -172,10 +151,10 @@ export default function buildCity(scene, mesh, box) {
       at(x,z,a,side === 2 ? .76 : 1,-.89);
       const variant=(j+5+side)%6;
       if(variant===0) pasar();
-      else if(variant===1) joglo();
-      else if(variant===2) {gadang();carve();}
+      else if(variant===1) place("joglo",x,-.89,z,a,.93);
+      else if(variant===2) place("gadang",x,-.89,z,a,.91);
       else if(variant===3 && side!==2) jam();
-      else arcade(j+5+side);
+      else place("arcade",x,-.89,z,a,side===2 ? .82 : 1);
     }
   }
   for (const [x,z,r,model] of [[-20,-20,.78,sate],[20,-20,-.78,tongkonan],[-20,20,2.35,honai],[20,20,-2.35,pura]]) {
@@ -211,6 +190,13 @@ export default function buildCity(scene, mesh, box) {
       for(const x of [-.41,0,.33]) mesh(box(.055,.36,.8),paint,x,.87,0,g);
       mesh(box(.07,.13,.15),glow,.75,.48,.26*side,g);
     }
+    const grouped=new Map();
+    for(const piece of [...g.children]){
+      piece.updateMatrix();piece.geometry.applyMatrix4(piece.matrix);
+      if(!grouped.has(piece.material))grouped.set(piece.material,[]);
+      grouped.get(piece.material).push(piece.geometry);g.remove(piece);
+    }
+    grouped.forEach((parts,m)=>mesh(mergeGeometries(parts),m,0,0,0,g));
     scene.add(g); return { g, offset: [0,42,83][i] };
   });
   const R = 17, side = R * 2;

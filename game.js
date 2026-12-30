@@ -1,3 +1,4 @@
+import {loadCollection,furnish,environment} from './collection.js';
 import {life} from './life.js';
 import {portrait} from './chars.js';
 import * as THREE from 'three';
@@ -314,6 +315,7 @@ $('watch').onclick = () => join(true);
 // ---------- Adegan 3D ----------
 const PROV_ICON = Object.fromEntries(PROV.map(([n], i) => [n, [...'🍵🛕👑🌋🦎🏍🌺🐘🧭🦏🦜🏔🌴🛶🐃⛵🐚🌽🛺🌰🔥💎🛢🐠🌿🚤🐦🌉🚢🕌🐟🥥⛏🌄🥁🦌🗻🏙'][i]]));
 const CARD_ICON = Object.fromEntries('Ugal-ugalan:🚗,Kambing lepas:🐐,Motor pinjaman:🛵,Salah transfer:💸,Kena tilang:🚓,Tumbang:🤒,Hajatan:🎪,Arisan RT:🫙,Ulang tahun:🎂,Karaoke malam:🎤,Bonus THR:🧧,Dompet nyasar:👛,Doorprize jalan sehat:🎁,Banjir kiriman:🌊,Dikejar anjing:🐕,Mudik:🚌,Salah gerebek:🚨,Sumbangan 17-an:🎏,Sunatan massal:🤝,Hujan deras:🌧️,Sengketa lahan:⚖️,Sabotase:🔨,Gosip berhantu:👻,Tukar jalur:🔀,Lapor pajak:🧾,Calo tanah:🗺️,Pengacara kondang:👔,Asuransi:🛡️,Patungan usaha:🏪,Minta tolong:🙏,Tukar guling:🔁,Serangan fajar:🌅,Orang dalam:🕴️,Parkir liar:🅿️,Pinjam nama:🪪,Demo warga:📢,Lelang dadakan:🏷️,Pelicin proyek:🏗️,Adu nyali:🎲,Putar balik:↩️,Warung laris:🍜,Ban bocor:🛞,Musim kondangan:💌,Undian sembako:🛍️,Pipa bocor:🚰,Ditraktir sultan:🍛,Salah naik angkot:🚐,Cicilan jatuh tempo:📅,Panjat pinang:🌴,Kerja bakti:🧹,Copet pasar:🫳,Surat kaleng:✉️,Penggusuran:🚜,Endorse paksa:🤳,Salah alamat:🧭,Arisan bodong:🕳️,Renovasi gratis:🧱,Penagih utang:📒,Tutup akses:⛔,Bagi rata:🍰'.split(',').map(x => x.split(':')));
+await loadCollection();
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -344,7 +346,7 @@ Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24 })
 sun.shadow.camera.updateProjectionMatrix();
 scene.add(sun);
 const periods=[
- ['Siang',morning,0xffedcf,2.9,14,26,0xd9efff,.87],
+ ['Siang',morning,0xffedcf,2.9,14,26,0xd9efff,1.16],
  ['Senja',evening,0xffa15a,1.95,-21,9,0xffc9b1,.76],
  ['Malam',skyGradient('#050e22','#47547d'),0x99bfff,.66,-12,22,0x8d9ded,.57],
  ['Pagi',skyGradient('#6fabc8','#ffce91'),0xffcb86,1.9,22,12,0xbad6f0,.98]
@@ -356,7 +358,7 @@ const footlights = [-5.5,0,5.5].map(x=>{
 });
 function setPeriod(q){
   hour=q;const [name,bg,c,k,x,y,ambient,amount]=periods[q];
-  scene.background=bg;sky.color.set(ambient);sky.intensity=amount;
+  scene.background=q===0?environment:bg;scene.backgroundBlurriness=q===0 ? .31 : 0;scene.backgroundIntensity=1.15;sky.color.set(ambient);sky.intensity=amount;
   sun.color.set(c);sun.intensity=k;sun.position.set(x,y,10);
   footlights.forEach(l=>l.visible=q===1||q===2);
   scene.traverse(o=>{
@@ -387,6 +389,7 @@ const xz = i => { const k = (i % SIDE) * 2, e = SIDE; return [[e - k, e], [-e, e
 await Promise.race([document.fonts.load('800 72px "Plus Jakarta Sans"').catch(() => {}), new Promise(r => setTimeout(r, 1200))]);
 const board = buildBoard(scene, { TILES, xz, COLORS, icons: PROV_ICON });
 const animateCity=buildCity(scene, mesh, box);
+const updateCollection=furnish(scene);
 const animatePeople=life(scene);
 const paint = createGraphics(renderer, scene, camera);
 setPeriod(0);
@@ -394,7 +397,7 @@ portrait(renderer,scene.environment);
 const draw3d = (t,active)=>{
   if(auto&&t-since>60000){since=t;setPeriod((hour+1)%4)}
   const dt=reduced?0:t;
-  animatePeople(dt,camera,scene.userData.low);animateCity(dt);
+  updateCollection(dt,camera);animatePeople(dt,camera,scene.userData.low);animateCity(dt);
   board(dt,active);paint(dt,active);
 };
 
@@ -486,11 +489,11 @@ $('detail').onchange=()=>{
   sample.visible=choice==='pawn';
   if(!choice)return setTourView(false);
   const [x,y,z,dx,dy,dz]={
-    pawn:[3,1,13,1,1.24,3.5],boat:[0,1.63,-2.91,-.6,2.67,-6.43],mask:[5.9,1.61,-3.46,-2,1.15,5.8],music:[-5.7,1.42,-3.36,2.6,1.32,5.3],
+    park:[9.65,1.03,5.3,3.05,2.55,3.14],shops:[-3.26,.68,-20.4,2.1,2.32,6.17],pawn:[3,1,13,1,1.24,3.5],boat:[0,1.63,-2.91,-.6,2.67,-6.43],mask:[5.9,1.61,-3.46,-2,1.15,5.8],music:[-5.7,1.42,-3.36,2.6,1.32,5.3],
     street:[2,.38,-19.3,4,3.75,7],tile:[4,.16,13,0,5.2,3.4],
     stage:[0,2,8.6,.55,2.65,10.2],gong:[-5.6,1.6,8.5,1.7,1.8,7],
     blade:[5.6,1.6,8.5,-1.7,1.8,7],city:[0,1.6,-8,-1,4,9],
-    hall:[-7,1.02,-7,3.85,2.85,2.5],market:[-9,1,-20.5,3,2.5,9]
+    hall:[-7,1.26,-7,4.77,3.32,2.58],market:[-9,1,-20.5,3,2.5,9]
   }[choice];
   orbit.target.set(x,y,z);
   camera.position.set(dx,dy,dz).multiplyScalar(Math.max(1,.95/camera.aspect)).add(orbit.target);
@@ -514,7 +517,7 @@ $('preview').onclick = () => {
   cinematic = false;
   orbit.enabled = true;
   orbit.enablePan = false;
-  sample.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});sample.clear();
+  sample.children.forEach(m=>{if(!m.userData.sharedGeometry)m.geometry.dispose();m.material.dispose()});sample.clear();
   const selected=myLook();figure(THREE,mesh,sample,selected.shape,TINTS[selected.color]);
   setTourView(false);
 };

@@ -91,10 +91,10 @@ export function festival(scene, kit) {
     for(const z of [-7,-3,1,5,9]){
       const x=sign*10.65;
       B(1.25,.23,3.7,M.wood,x,0,z);
-      for(let i=0;i<16;i++){
+      for(let i=0;i<9;i++){
         const xx=x+rand()-.5,zz=z+rand()*3.4-1.7;
-        oval(jade,xx,.43,zz,.35,.18+rand()*.3,.34);
-        oval(i%2?blush:gold,xx,.79,zz,.13,.14,.13);
+        C(.014,.015,.44,jade,xx,.22,zz,6);
+        for(let j=0;j<5;j++)oval(i%2?blush:gold,xx+.063*Math.cos(j*1.257),.65,zz+.063*Math.sin(j*1.257),.06,.047,.062);
       }
     }
     for(let k=0;k<=3;k++){

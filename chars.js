@@ -1,3 +1,4 @@
+import {atelier} from './collection.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export const SHAPES=['Punggawa','Penari','Petani','Nakhoda','Pemain Suling','Pendekar','Perajin','Penabuh'].map((s,i)=>[i,['Pu','Pe','Pt','Na','Su','Pd','Pr','Tb'][i],s]);
@@ -34,27 +35,37 @@ export function figure(_,unused,root,id,color){
  const cyl=(c,y,a,b,h,z=0)=>build(new T.CylinderGeometry(a,b,h,36),c,0,y,z);
  const rod=(c,x,y,z,r,h,angle)=>build(new T.CylinderGeometry(r,r,h,16),c,x,y,z,0,0,angle);
  const loop=(c,y,r,w)=>build(new T.TorusGeometry(r,w,8,40),c,0,y,0,Math.PI/2);
- cyl(hair,.052,.325,.355,.104);loop(gold,.09,.33,.022);cyl(color,.125,.3,.33,.05);
- for(const s of [-1,1])o(hair,.104*s,.185,.04,.092,.065,.13);
- cyl(color,.385,.142,.216,.34);loop(gold,.24,.21,.014);loop(gold,.43,.175,.018);
- for(let i=0;i<16;i++){const a=i*Math.PI/8;o(gold,.195*Math.sin(a),.306,.195*Math.cos(a),.016,.031,.016)}
- o(color,0,.52,0,.195,.15,.158);o(ivory,0,.58,.02,.164,.06,.155);
+ atelier(root,color,skin);
+ loop(gold,.09,.33,.014);cyl(color,.127,.305,.325,.037);
+ for(const side of [-1,1])o(hair,.104*side,.185,.04,.092,.065,.13);
+ for(let k=0;k<16;k++){
+  const a=k*Math.PI/8;o(gold,.201*Math.sin(a),.286,.164*Math.cos(a),.012,.025,.012);
+ }
+ for(let j=0;j<3;j++)o(gold,0,.463+j*.043,.142,.012);
+ loop(gold,.58,.126,.014);
  for(const s of [-1,1]){
    o(color,s*.192,.48,.06,.08,.132,.085,s*.28);
    o(skin,s*(id===4 ? .14:.175),id===4 ? .59:.411,.167,.06,.072,.062);
    o(skin,s*.249,.824,0,.047,.066,.04);
    if(id%2)o(gold,s*.254,.765,.02,.019,.039,.02);
  }
- o(hair,0,.876,-.04,.278,.287,.262);
- o(skin,0,.827,.043,.254,.238,.232);
+ o(hair,0,.87,-.071,.258,.254,.206);
  for(const s of [-1,1]){
-  o(hair,s*.097,.838,.252,.026,.04,.016);
-  o('#ffffff',s*.097-.006,.853,.266,.007);
-  o(hair,s*.097,.907,.238,.052,.012,.013,-s*.14);
-  o('#b55942',s*.147,.782,.221,.031,.013,.012);
+  o('#f5ddbd',s*.097,.822,.248,.048,.027,.015,-s*.1);
+  o('#452316',s*.095,.823,.26,.022,.024,.008);
+  o(hair,s*.095,.823,.267,.014,.017,.004);
+  o('#fff6dc',s*.095-.005,.83,.271,.005);
+  o(hair,s*.103,.881,.24,.062,.011,.013,-s*.12);
+  o(hair,s*.238,.909,.041,.018,.082,.056);
  }
- o(skin,0,.794,.271,.021,.023,.019);
- build(new T.TorusGeometry(.047,.006,6,16,1.9),hair,0,.763,.253,0,0,-2.52);
+ o(skin,0,.803,.261,.021,.044,.018);
+ o(skin,0,.77,.274,.031,.019,.022);
+ build(new T.TorusGeometry(.076,.0058,7,18,1.49),'#863a24',0,.776,.253,0,0,-2.315);
+ for(const side of [-1,1]) {
+   for(let n=0;n<6;n++)o(gold,side*(.035+n*.017),.50+n*.012,.146-n*.007,.008);
+   o(gold,side*.185,.447,.14,.057,.013,.051);
+ }
+ o('#c17657',0,.697,.247,.028,.007,.011);
  switch(id){
  case 0:
    cyl(hair,1.08,.228,.28,.205);loop(gold,1.012,.27,.018);o(gold,0,1.084,.253,.057,.07,.017);o(color,0,1.084,.27,.033);break;
@@ -96,6 +107,6 @@ export function portrait(renderer,env){
    renderer.setRenderTarget(prior);renderer.setClearAlpha(alpha);
    const img=ctx.createImageData(260,240);
    for(let y=0;y<240;y++)img.data.set(buf.subarray(y*1040,(y+1)*1040),(239-y)*1040);
-   ctx.putImageData(img,0,0);scene.remove(g);g.children.forEach(m=>{m.geometry.dispose();m.material.dispose()});
+   ctx.putImageData(img,0,0);scene.remove(g);g.children.forEach(m=>{if(!m.userData.sharedGeometry)m.geometry.dispose();m.material.dispose()});
  };refresh();
 }

@@ -1,3 +1,4 @@
+import { environment } from './collection.js';
 // Tekstur PBR, pantulan planar, bloom, cahaya volumetrik, dan color grading.
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -56,26 +57,11 @@ const Grade = {
     }`
 };
 
-// Pencahayaan lingkungan studio. Three memfilter peta ini sekali per konteks.
-function studio(){
-  const w=256,h=128,buffer=new Uint16Array(w*h*4);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const u=x/w,v=y/h;
-    const strip=(u>.09&&u<.21||u>.57&&u<.62||u>.78&&u<.93)&&v>.48&&v<.78;
-    let k=strip ? .94:v<.47 ? .022:.085;
-    if(Math.abs(u-.31)<.045&&v>.63&&v<.76)k=2.6;
-    const i=(y*w+x)*4;
-    [k,k*.945,k*(v>.5?1.06:.74),1].forEach((n,j)=>buffer[i+j]=THREE.DataUtils.toHalfFloat(n));
-  }
-  const texture=new THREE.DataTexture(buffer,w,h,THREE.RGBAFormat,THREE.HalfFloatType);
-  texture.mapping=THREE.EquirectangularReflectionMapping;texture.needsUpdate=true;
-  return texture;
-}
 export function createGraphics(renderer, scene, camera) {
-  scene.environment=studio();
+  scene.environment=environment;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMappingExposure = 1;
+  renderer.toneMappingExposure = 1.12;
 
   // Kolam pemantul di sekeliling tugu
   const mirror = new Reflector(new THREE.PlaneGeometry(9, 9), { textureWidth: 512, textureHeight: 512, color: 0x6f8ea8 });

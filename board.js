@@ -1,3 +1,5 @@
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {surface} from './collection.js';
 // Papan premium: bingkai kayu ber-bevel, lis emas, petak membulat, dan sorotan petak aktif.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -13,13 +15,13 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
     g.rotateX(-Math.PI / 2);
     return add(g, mat, 0, y0 + bevel, 0);
   };
-  const walnut = pbr('wood'); walnut.roughness = .38; walnut.normalScale.set(.35, .35); walnut.map.repeat.set(.12, .12); walnut.normalMap.repeat.set(.12, .12); walnut.roughnessMap.repeat.set(.12, .12);
+  const walnut = surface('timber'); walnut.roughness = .38; walnut.normalScale.set(.35, .35); walnut.map.repeat.set(.12, .12); walnut.normalMap.repeat.set(.12, .12); walnut.roughnessMap.repeat.set(.12, .12);
   const gold = new THREE.MeshStandardMaterial({ color: '#e0b552', metalness: .55, roughness: .3 });
   add(new THREE.BoxGeometry(29, .5, 29), walnut, 0, -.75);      // alas
   ring(31.4, 28.2, -1.05, .42, .2, walnut);                     // bingkai tebal
   ring(28.5, 28.1, .1, .3, .05, gold);                          // lis luar
   add(new THREE.BoxGeometry(28.2, .4, 28.2), new THREE.MeshStandardMaterial({ color: '#8a6a2c', metalness: .5, roughness: .45 }), 0, -.3);
-  const felt = pbr('felt'); add(new THREE.BoxGeometry(23.9, .2, 23.9), felt, 0, -.1);
+  const felt = surface('hide',0x317f70,.86,5); add(new THREE.BoxGeometry(23.9, .2, 23.9), felt, 0, -.1);
   ring(24.2, 23.7, -.1, .12, .04, gold);                        // lis dalam
 
   // bayangan lembut di tepi kain (pengganti ambient occlusion)
@@ -34,7 +36,13 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
   const face = new THREE.PlaneGeometry(1.76, 1.76); face.rotateX(-Math.PI / 2);
   const dummy = new THREE.Object3D();
   const accent = { card: ['#c8323f', '#6d35c4'], tax: '#59606e', start: '#1f8a5b', visit: '#2d4f8f', free: '#3f7d3c', gojail: '#a3342b' };
+  // Satu atlas per 16 petak. Margin memisahkan warna saat mipmap aktif.
+  let atlas,panels;
   TILES.forEach((t, i) => {
+    if(i%16===0){
+      atlas=document.createElement('canvas');atlas.width=2048;atlas.height=Math.ceil(Math.min(16,TILES.length-i)/4)*512;
+      panels=[];
+    }
     const [x, z] = xz(i);
     dummy.position.set(x, .02, z); dummy.updateMatrix(); bodies.setMatrixAt(i, dummy.matrix);
     const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -62,8 +70,17 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
     g.font = `800 ${words.length > 1 ? 72 : 88}px 'Plus Jakarta Sans', sans-serif`;
     words.forEach((w, n) => g.fillText(w.toUpperCase(), 256, (words.length > 1 ? 290 : 326) + n * 72, 470));
     if (t.price) { g.fillStyle = '#7a4a10'; g.font = "800 80px 'Plus Jakarta Sans', sans-serif"; g.fillText(`Rp${t.price}rb`, 256, 440); }
-    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-    add(face, new THREE.MeshStandardMaterial({ map, roughness:.51 }), x, .2, z).castShadow = false;
+    const ax=(i%4)*512,ay=Math.floor((i%16)/4)*512;
+    atlas.getContext('2d').drawImage(c,ax,ay);
+    const part=face.clone().translate(x,.2,z),uv=part.attributes.uv;
+    for(let k=0;k<uv.count;k++)uv.setXY(k,(ax+4+uv.getX(k)*504)/atlas.width,1-(ay+508-uv.getY(k)*504)/atlas.height);
+    panels.push(part);
+    if(i%16===15||i===TILES.length-1){
+      const map=new THREE.CanvasTexture(atlas);
+      map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
+      add(mergeGeometries(panels),new THREE.MeshStandardMaterial({map,roughness:.51})).castShadow=false;
+      panels.forEach(g=>g.dispose());
+    }
   });
 
   // sorotan petak tempat pemain aktif
