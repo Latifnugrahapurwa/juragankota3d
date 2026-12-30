@@ -24,10 +24,10 @@ export const jokes={
 };
 export function socialHost(s){
  const locks=new Map();
- function publish(kind,i,text,meme=""){
+ function publish(kind,i,text,meme="",partner=-1){
    if(!s.market)return;
    const feed=s.kabar??=[];
-   feed.unshift({id:s.edition=(s.edition||0)+1,r:s.market.round,kind,i,text,
+   feed.unshift({id:s.edition=(s.edition||0)+1,r:s.market.round,kind,i,text,partner,
     caption:jokes[kind]?.[s.tone]||"",meme:s.tone?meme:"",votes:{}});
    if(feed.length>32)feed.pop();
  }

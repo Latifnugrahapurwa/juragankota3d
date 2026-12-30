@@ -1,12 +1,15 @@
 // Animasi presentasi saja: membaca perubahan state, tidak pernah mengubahnya.
 import * as THREE from 'three';
 
-export default function createAnim({ scene, tween, xz, houses, marks, invalidate, PC, setFocus }) {
+export default function createAnim({ scene, tween:run, mode, xz, houses, marks, invalidate, PC, setFocus }) {
+  const tween=(ms,f)=>run(mode()===1?ms*.62:ms,f);
   const bit = new THREE.BoxGeometry(.14, .14, .14), hoop = new THREE.TorusGeometry(1, .07, 8, 48);
   const basic = (color, extra) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, ...extra });
   const tilePos = i => { const [x, z] = xz(+i); return new THREE.Vector3(x, .35, z); };
 
   function burst(pos, color, n = 22, lift = 2.2) {
+    if(mode()>=2)return Promise.resolve();
+    if(scene.userData.low)n=Math.min(n,8);
     const mat = basic(color), parts = Array.from({ length: n }, () => {
       const m = new THREE.Mesh(bit, mat); scene.add(m);
       const a = Math.random() * 6.3, r = .4 + Math.random() * 1.3;
@@ -18,6 +21,7 @@ export default function createAnim({ scene, tween, xz, houses, marks, invalidate
     }).then(() => { parts.forEach(p => scene.remove(p.m)); mat.dispose(); });
   }
   function wave(pos, color, size = 2.6) {
+    if(mode()>=2)return Promise.resolve();
     const m = new THREE.Mesh(hoop, basic(color)); m.rotation.x = -Math.PI / 2; m.position.copy(pos); scene.add(m);
     return tween(1200, k => { m.scale.setScalar(.4 + k * size); m.material.opacity = 1 - k; }).then(() => { scene.remove(m); m.material.dispose(); });
   }
@@ -32,7 +36,7 @@ export default function createAnim({ scene, tween, xz, houses, marks, invalidate
       g.position.set(pos.x, pos.y + 2.8 * (1 - (1 - up) ** 3), pos.z);
       g.rotation.set(-.45, (1 - up) * Math.PI * 2, 0);
       g.scale.setScalar(k < .82 ? up : Math.max(.01, (1 - k) / .18));
-    }).then(() => scene.remove(g));
+    }).then(() => {scene.remove(g);g.children.forEach(m=>{m.geometry.dispose();m.material.dispose()})});
   }
   async function bought(i, owner) {
     const pos = tilePos(i), mark = marks[i];
@@ -52,6 +56,7 @@ export default function createAnim({ scene, tween, xz, houses, marks, invalidate
     wave(tilePos(i), "#fff3c4", 1.8);burst(tilePos(i), "#c9a77a", 18, 1);
   }
   async function changes(prev, s) {
+    if(mode()>=2||s.duel||s.party||s.trust?.window||s.rescue||s.phase==="over")return;
     const sold = Object.keys(s.owner).filter(i => s.owner[i] !== prev.owner[i]);
     const up = Object.keys(s.level).filter(i => s.level[i] > (prev.level[i] || 0));
     const down = [...new Set([...Object.keys(prev.level).filter(i => (s.level[i] || 0) < prev.level[i]),
@@ -69,7 +74,7 @@ export default function createAnim({ scene, tween, xz, houses, marks, invalidate
     g.lineWidth = 12; g.strokeStyle = '#10151f'; g.strokeText(text, 256, 64); g.fillStyle = color; g.fillText(text, 256, 64);
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false })); m.scale.set(5, 1.25, 1); scene.add(m);
-    return tween(2800, k => { m.position.set(pos.x, pos.y + .8 + k * 2, pos.z); m.material.opacity = k < .7 ? 1 : (1 - k) / .3; }).then(() => { scene.remove(m); map.dispose(); });
+    return tween(2800, k => { m.position.set(pos.x, pos.y + .8 + k * 2, pos.z); m.material.opacity = k < .7 ? 1 : (1 - k) / .3; }).then(() => { scene.remove(m); m.material.dispose(); map.dispose(); });
   }
   const select = i => { wave(tilePos(i), '#ffd54a', 2).then(() => wave(tilePos(i), '#ffd54a', 2)); };
   return { changes, burst, wave, float, select };

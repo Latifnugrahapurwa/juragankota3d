@@ -29,7 +29,9 @@ import { contracts } from "./contracts.js";
 import { center } from "./center.js";
 import { loadCollection, furnish, environment } from "./collection.js";
 import { life } from "./life.js";
-import { portrait } from "./chars.js";
+import { direction } from "./direction.js";
+import { styles as cinemaStyles } from "./cast.js";
+import { portrait, disposeFigure, tickActor } from "./chars.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import decks from "./cards.js";
@@ -1179,7 +1181,7 @@ const clean = (s) =>
     .replace(/[<>&"]/g, "")
     .slice(0, 12);
 const addPlayer = (name, l = {}) => {
-  let c = TINTS[l.color] ? l.color : 0;
+  let c = Number.isInteger(l.color) && TINTS[l.color] ? l.color : 0;
   for (
     let k = 0;
     k < TINTS.length && S.players.some((p) => p.color === TINTS[c]);
@@ -1193,7 +1195,7 @@ const addPlayer = (name, l = {}) => {
       money: 1500,
       pos: 0,
       jail: 0,
-      shape: SHAPES[l.shape] ? l.shape : 0,
+      shape: Number.isInteger(l.shape) && SHAPES[l.shape] ? l.shape : 0,
       color: TINTS[c],
     }) - 1
   );
@@ -1603,7 +1605,9 @@ const draw3d = (t, active) => {
   updateCollection(dt, camera);
   const env=condition(painted,hour);
   street(env,scene.userData.low);
-  town.draw(hour,scene.userData.low);
+  town.draw(hour,scene.userData.low,shot?.dim??1);
+  tokens.forEach((g,i)=>tickActor(g,t,camera.position.distanceToSquared(g.position),scene.userData.low,reduced,i===painted?.turn,g.userData.struggling));
+  if(sample.visible)tickActor(sample,t,0,false,reduced,true,false);
   animatePeople(dt,camera,scene.userData.low,env);
   animateCity(dt,env);
   board(dt, active);
@@ -1700,16 +1704,21 @@ const spot = (pos, p) => {
 };
 const town=districts(scene,TILES,xz,houses,marks);
 function syncScene(s) {
+  function removeToken(g){scene.remove(g);disposeFigure(g)}
+  while(tokens.length>s.players.length)removeToken(tokens.pop());
   if(s.market)board.prices(i=>eco.quote(s,i));
   s.players.forEach((pl, p) => {
     PC[p] = pl.color;
-    if (!tokens[p]) {
+    const signature=pl.shape+":"+pl.color;
+    if (tokens[p]?.userData.signature!==signature) {
+      if(tokens[p])removeToken(tokens[p]);
       const g = new THREE.Group();
       figure(THREE, mesh, g, pl.shape, pl.color);
       scene.add(g);
-      tokens[p] = g;
+      g.userData.signature=signature;tokens[p] = g;
     }
     tokens[p].visible = !pl.out;
+    tokens[p].userData.struggling=pl.money!=null&&pl.money<=(pl.stats?.seed||1500)*.25;
     tokens[p].position.copy(spot(pl.pos, p));
   });
   town.sync(s,PC);
@@ -1746,7 +1755,21 @@ $("speed").onclick = () => {
     localStorage.setItem("jk-tempo", tempos[tempo][0]);
   } catch {}
 };
-const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const motion=matchMedia("(prefers-reduced-motion: reduce)"),cinema=$("cinema124");
+cinemaStyles.forEach((name,i)=>cinema.add(new Option("Sinematik · "+name,i)));
+try{cinema.value=localStorage.getItem("jk-cinema124")||"0"}catch{}
+if(!cinema.value)cinema.value="0";
+const mode124=()=>motion.matches?3:+cinema.value;
+let reduced=mode124()===3,director,shot;
+function applyCinema(){
+  reduced=mode124()===3;director?.clear();
+  cinema.disabled=motion.matches;
+  cinema.selectedIndex=mode124();
+}
+const savedMode=()=>{try{return localStorage.getItem("jk-cinema124")||"0"}catch{return "0"}};
+motion.addEventListener?.("change",()=>{cinema.value=savedMode();applyCinema()});
+cinema.onchange=()=>{try{localStorage.setItem("jk-cinema124",cinema.value)}catch{}applyCinema()};
+applyCinema();
 let sharedSpeed=0;
 const pause = (ms) => tween(ms, () => {});
 const tween = (ms, fn) =>
@@ -1907,11 +1930,7 @@ $("preview").onclick = () => {
   cinematic = false;
   orbit.enabled = true;
   orbit.enablePan = false;
-  sample.children.forEach((m) => {
-    if (!m.userData.sharedGeometry) m.geometry.dispose();
-    m.material.dispose();
-  });
-  sample.clear();
+  disposeFigure(sample);
   const selected = myLook();
   figure(THREE, mesh, sample, selected.shape, TINTS[selected.color]);
   orbit.target.set(0, 0.5, 0);
@@ -1938,6 +1957,7 @@ const clock = new THREE.Clock(),
   want = new THREE.Vector3();
 let lastLobbyFrame = -Infinity;
 renderer.setAnimationLoop((t) => {
+  shot=director?.frame(t);
   if (home()) {
     if (t - lastLobbyFrame < 1000 / 30) return;
     lastLobbyFrame = t;
@@ -1957,17 +1977,18 @@ renderer.setAnimationLoop((t) => {
           : null,
       )
     );
-  if (focus && !reduced)
-    want.set(focus.x * 1.1, focus.y + 11, focus.z * 1.1 + 10);
+  const target124=mode124()<2&&(shot?.target||focus);
+  if (target124)
+    want.set(target124.x * 1.1, target124.y + 11, target124.z * 1.1 + 10);
   else {
     const a = reduced ? 0 : Math.sin(t / 11000) * 0.09,
-      d = 51 * Math.min(2.3, Math.max(1, 1.5 / camera.aspect));
+      d = 51 * (1+.16*(shot?.wide||0)) * Math.min(2.3, Math.max(1, 1.5 / camera.aspect));
     want.set(Math.sin(a) * d * 0.55, d * 0.83, Math.cos(a) * d * 0.55);
   }
   const dt = Math.min(0.05, clock.getDelta());
   camera.position.lerp(want, 1 - Math.exp(-1.55 * speed * dt));
   look.lerp(
-    (!reduced && focus) || new THREE.Vector3(0, 0, 2.8),
+    target124 || new THREE.Vector3(0, 0, 2.8),
     1 - Math.exp(-2.25 * speed * dt),
   );
   camera.lookAt(look);
@@ -1988,6 +2009,7 @@ $("cam").onclick = () => {
 
 // ---------- Antarmuka ----------
 const anim = createAnim({
+  mode:mode124,
   scene,
   tween,
   xz,
@@ -1999,6 +2021,7 @@ const anim = createAnim({
     focus = v;
   },
 });
+director=direction(scene,tokens,mode124,xz,2*SIDE,anim);
 const club=hangout({send,me:()=>me,eco,position:i=>{
   const token=tokens[i];if(!token?.visible)return;
   const v=token.position.clone();v.y+=2;v.project(camera);
@@ -2020,16 +2043,17 @@ const anchor = (i) =>
   i < 0 ? new THREE.Vector3(0, 1, 0) : tokens[i].position.clone().setY(1.4);
 const coinGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.08, 20);
 function coins(a, b) {
+  if(mode124()>=2)return Promise.resolve();
   const from = anchor(a),
     to = anchor(b);
   return Promise.all(
     [0, 1, 2, 3, 4].map((n) => {
       const c = mesh(coinGeo, "#f2b134");
-      return tween(1450 + n * 155, (k) => {
+      return tween((1450 + n * 155)*(mode124()===1?.62:1), (k) => {
         c.position.lerpVectors(from, to, k);
         c.position.y += Math.sin(k * Math.PI) * 3;
         c.rotation.x = k * 12;
-      }).then(() => scene.remove(c));
+      }).then(() => {scene.remove(c);c.material.dispose()});
     }),
   );
 }
@@ -2105,6 +2129,7 @@ function receive(state) {
       const paid = diff.map((v, i) =>
         i === s.ev?.p && s.ev.n !== paidEv ? v - (s.ev.salary || 0) : v,
       );
+      if(!first)director.react(prevState,s,paid);
       paidEv = s.ev?.n;
       const lose = paid.flatMap((v, i) => (v < 0 ? [i] : [])),
         gain = paid.flatMap((v, i) => (v > 0 ? [i] : []));
@@ -2271,7 +2296,7 @@ function ui(s, diff) {
     s.players
       .map(
         (p, i) =>
-          `<div class="p${i === s.turn && s.phase !== "lobby" ? " turn" : ""}"><span class="av" style="background:${PC[i]}">${SHAPES[p.shape][1]}</span><span>${p.name}${i === me ? " (kamu)" : ""}<small>${[`${Object.values(s.owner).filter((o) => o === i).length} tanah`, job(s, i) ? professions[job(s, i)][0] : "", badge(p)].filter(Boolean).join(" · ")}</small></span><span><b>${p.out ? (p.citizen?"Warga":"gugur") : p.money == null ? "🔒" : rp(p.money)}</b>${diff[i] && p.money != null ? ` <em>${diff[i] > 0 ? "+" : ""}${rp(diff[i])}</em>` : ""}</span></div>`,
+          `<div class="p${i === s.turn && s.phase !== "lobby" ? " turn" : ""}"><span class="av" style="background:${PC[i]}">${SHAPES[p.shape][1]}</span><span>${p.name}${i === me ? " (kamu)" : ""}<small>${[`${Object.values(s.owner).filter((o) => o === i).length} tanah`, SHAPES[p.shape][2], job(s, i) ? professions[job(s, i)][0] : "", badge(p)].filter(Boolean).join(" · ")}</small></span><span><b>${p.out ? (p.citizen?"Warga":"gugur") : p.money == null ? "🔒" : rp(p.money)}</b>${diff[i] && p.money != null ? ` <em>${diff[i] > 0 ? "+" : ""}${rp(diff[i])}</em>` : ""}</span></div>`,
       )
       .join("");
   const el = $("actions"),

@@ -1,4 +1,5 @@
-// Original non-musical sound effects. No samples or network requests.
+// Efek prosedural dan cuplikan musik lokal.
+let theme;
 let ctx,master,air,level=0.42;
 const button=document.getElementById("sound10"),slider=document.getElementById("volume10");
 try{level=Number(localStorage.getItem("jk-vol10")??level)}catch{}
@@ -17,6 +18,7 @@ function wake(){
   if(!level||!window.AudioContext)return;
   if(!ctx){
     ctx=new AudioContext();master=ctx.createGain();master.connect(ctx.destination);
+    fetch("assets/bangkit.mp3").then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(b=>theme=b).catch(()=>{});
     air=noise();
     const filter=ctx.createBiquadFilter(),g=ctx.createGain();
     filter.frequency.value=410;g.gain.value=.095;
@@ -37,6 +39,11 @@ function chirp(freq,seconds,volume,delay=0,ratio=.45){
   o.connect(g).connect(master);o.start(t);o.stop(t+seconds+.02);
 }
 export function sound(event){
+  if(event==="break")chirp(235,1.15,.21,0,.22);
+  if(event==="return"&&level&&ctx&&!document.hidden){
+    if(!theme)return chirp(350,.52,.14,0,2);
+    const n=ctx.createBufferSource();n.buffer=theme;n.connect(master);n.start();
+  }
   if(event==="pop")chirp(390,.12,.105,0,2.1);
   if(event==="wow")chirp(600,.45,.12,0,.22);
   if(event==="cricket")for(let j=0;j<4;j++)chirp(3650,.06,.054,j*.11,1.035);

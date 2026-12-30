@@ -76,7 +76,7 @@ export function atelier(root,color,skin){
  models.nusantara.getObjectByName('atelier').traverse(part=>{
   if(!part.isMesh)return;
   const m=new T.Mesh(part.geometry,palette[part.material.name]);
-  m.castShadow=m.receiveShadow=true;m.userData.sharedGeometry=true;root.add(m);
+  m.castShadow=m.receiveShadow=true;m.userData.sharedGeometry=true;m.name=part.material.name;root.add(m);
  });
 }
 export function place(name,x,y,z,a=0,s=1){

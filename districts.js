@@ -135,8 +135,8 @@ export function districts(scene,TILES,xz,houses,marks){
      mark.userData.pledge=!!s.pledge[i];
    });
  }
- function draw(hour,low){
-   windowMat.emissiveIntensity=[.03,.54,1.28,.14][hour];
+ function draw(hour,low,brightness=1){
+   windowMat.emissiveIntensity=brightness*[.03,.54,1.28,.14][hour];
    if(!dirty&&!animating)return;
    dirty=animating=false;plates.count=locks.count=0;
    batches.forEach(m=>m.count=0);

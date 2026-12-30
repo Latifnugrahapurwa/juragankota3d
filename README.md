@@ -1,6 +1,18 @@
-# Juragan Kota 3D · V12.3 Second Chance
+# Juragan Kota 3D · V12.4 Main Character Energy
 
-Ekstrak isi ZIP ke direktori proyek V12.2 yang memuat index.html. Timpa file bernama sama. Pertahankan semua file lama lainnya termasuk assets/. Deploy ulang, muat ulang di semua perangkat dan buat ruangan baru. Kanal MQTT versi ini terpisah dari V12.2.
+Ekstrak isi ZIP ke folder V12.3 yang memuat index.html. Timpa berkas bernama sama dan pertahankan aset lainnya. Deploy ulang, muat ulang semua perangkat, lalu buat ruangan baru. Kanal MQTT V12.4 terpisah dari V12.3.
+
+## Karakter dan adegan
+
+Pilih salah satu dari 10 warga baru atau 8 pion budaya di lobi. Uji 10 pose lewat pilihan di samping nama karakter. Warna dan karakter disimpan di perangkat. Karakter tidak memengaruhi profesi, penghasilan, peluang, atau kemampuan.
+
+Di Pengaturan, pilih sinematik Penuh untuk sorotan kamera atau Singkat untuk adegan ringkas. Minimal menyembunyikan kartu adegan dan partikel serta melewati animasi koin dan pembangunan. Gerakan terbatas juga menghentikan gerak idle dan mempersingkat transisi berbasis tween. Pengurangan gerak dari sistem operasi selalu didahulukan. Kamera bebas tetap bisa digeser sendiri.
+
+Pembelian mulai Rp275.000, landmark, duel, transaksi, pengkhianatan, Chaos, kebangkrutan, kebangkitan dan kemenangan memicu adegan. Karakter bereaksi saat membayar atau menerima uang, tertawa saat menerima sewa dan kesal saat disabotase. Pose lesu saat kas tinggal seperempat modal memakai data yang terlihat di perangkat masing-masing. Lampu gedung kota meredup bersama ketika pemain gugur. Musik kebangkitan lokal assets/bangkit.mp3 mengikuti volume game.
+
+## Pemeriksaan
+
+Jalankan node tools/test-v6.mjs dan node tools/test-v124.mjs dengan Node.js 24. Uji kedua memakai simulasi objek 3D. Untuk memeriksa hasil visual, buka lobi di browser WebGL, coba semua pose, undang perangkat kedua, lalu bandingkan mode Penuh dan Minimal saat duel dan jual beli. Pastikan nama dan warna sesuai di kedua perangkat.
 
 ## Pengaturan host
 

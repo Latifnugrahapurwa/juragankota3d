@@ -65,7 +65,7 @@ export function contracts(S, T, finish, broadcast, schedule,social) {
         if (!eligible(old, i)) return;
         const j = old.from;
         social?.link("trade",i,j);if(old.fund)social?.link("invest",i,j);
-        social?.publish("trade",j,P(j).name+" dan "+P(i).name+" sepakat berdagang.");
+        social?.publish("trade",j,P(j).name+" dan "+P(i).name+" sepakat berdagang.","",i);
         for(const id of [j,i]){const a=P(id).stats;a.trades++;(a.partners??={})[id===i?j:i]=true}
         const swap = (x, y, v) => {
           for (const t of v.tiles) {
