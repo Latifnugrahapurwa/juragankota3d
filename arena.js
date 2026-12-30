@@ -38,7 +38,7 @@ export const hands = ["Gajah", "Manusia", "Semut"];
 export const prices = (r, k) => [
   Math.round(r * [0.5, 0, 0][k]),
   r,
-  Math.round(r * [1.5, 2, 2.5][k]),
+  Math.round(r * [1.5, 1.75, 2][k]),
   k === 2 ? Math.min(100, Math.round(r * 0.25)) : 0,
 ];
 const rand = (n) => Math.floor(Math.random() * n);
@@ -192,6 +192,8 @@ export function arenaHost({
     }
   }
   function stage(d, name, ms) {
+    ms+=S.grace||0;
+    if(name==="offer"||name==="plaza")ms+=Math.max(0,(S.landing||0)-Date.now());
     d.stage = name;
     d.n = ++S.n;
     d.until = Date.now() + ms;
@@ -230,7 +232,7 @@ export function arenaHost({
       );
       d.lot = t[rand(t.length)] ?? -1;
       d.stock = ids[rand(ids.length)];
-      stage(d, "plaza", 60000);
+      stage(d, "plaza", 35000);
     } else if (p(b).away) finish(d);
     else stage(d, "offer", 45000);
   }
@@ -243,7 +245,8 @@ export function arenaHost({
         answers[1] = score(d.game, d.q, npc(d.game, d.q), 1);
         d.picked[1] = true;
       }
-      stage(d, "play", 20000);
+      d.go=Date.now()+3000+(S.grace||0);
+      stage(d, "play", 23000+(S.grace?550:0));
     } else stage(d, "ready", 18000);
   }
   function reveal(d) {
@@ -281,7 +284,7 @@ export function arenaHost({
             " menang") +
         ".",
     );
-    stage(d, "result", 8500);
+    stage(d, "result", 6500);
   }
   function visit(d, a) {
     const i = d.a,
@@ -331,6 +334,12 @@ export function arenaHost({
     const k = w === d.a ? 0 : !d.solo && w === d.b ? 1 : -1;
     if (k < 0) return;
     if (d.stage === "plaza") return visit(d, a);
+    if(d.stage==="draft"){
+      if(k!==d.banning || a.op!=="ban" || !d.options.includes(a.game))return;
+      d.options=d.options.filter(x=>x!==a.game);
+      if(d.options.length===2){d.banning=1;return stage(d,"draft",15000)}
+      d.game=d.options[0];return ready(d);
+    }
     if (d.stage === "offer" && k === 0) {
       if (a.op === "pay" || a.v === 0) return finish(d);
       if (
@@ -340,9 +349,14 @@ export function arenaHost({
         (a.mode === 2 && !d.extreme)
       )
         return;
-      d.game = a.game;
+      d.game = S.format==="Acak"?rand(games.length):a.game;
       d.mode = a.mode;
-      d.ready[0] = true;
+      if(S.format==="Draft"){
+        const list=games.map((_,i)=>i);
+        d.options=Array.from({length:3},()=>list.splice(rand(list.length),1)[0]);
+        d.banning=0;return stage(d,"draft",15000);
+      }
+      d.ready[0] = S.format!=="Acak";
       return ready(d);
     }
     if (d.stage === "ready" && !d.ready[k]) {
@@ -354,6 +368,7 @@ export function arenaHost({
       return;
     }
     if (d.stage !== "play" || a.op !== "answer" || d.picked[k]) return;
+    if(Date.now()<d.go)return;
     const answer = score(d.game, d.q, a.input, k);
     if (!answer) return;
     answers[k] = answer;

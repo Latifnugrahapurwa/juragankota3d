@@ -535,6 +535,7 @@ export default function decks(h) {
                   if (die() >= 3) {
                     pay(a, b, TILES[t].price * 2);
                     S.owner[t] = a;
+                    S.lots[t]={price:TILES[t].price*2};
                   } else pay(a, b, 100);
                 },
               ),
@@ -690,6 +691,7 @@ export default function decks(h) {
                 if (win !== undefined) {
                   pay(win, i, best);
                   S.owner[t] = win;
+                  S.lots[t]={price:best,tc:S.tc,unlock:S.tc+S.players.length};
                 }
               },
             );
@@ -764,7 +766,7 @@ export default function decks(h) {
                 empty(b).filter((t) => P(a).money >= TILES[t].price),
                 (t) => {
                   pay(a, b, TILES[t].price);
-                  delete S.owner[t];
+                  delete S.owner[t];delete S.lots[t];delete S.promo[t];
                 },
               ),
             ),

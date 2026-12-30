@@ -20,7 +20,7 @@ export default function hud(c, s) {
     who = me >= 0 ? me : s.turn,
     root = $("hud"),
     box = $("sheet");
-  if (!p || s.phase === "lobby") {
+  if (!p || s.phase === "lobby" || s.phase==="over") {
     root.hidden = box.hidden = true;
     return;
   }
@@ -65,6 +65,7 @@ export default function hud(c, s) {
   el("b", "", c.TILES[p.pos].name, pos);
   const bar = el("div", "bar", "", root);
   const btn = (label, ic, on, fn, cls = "") => {
+    if(!on)return;
     const b = el("button", cls, "", bar);
     b.innerHTML = icon(ic);
     b.append(label);
@@ -90,10 +91,12 @@ export default function hud(c, s) {
     sheet = sheet === "build" ? null : "build";
     draw();
   });
+  if(s.phase==="act"&&here.type==="city"&&s.owner[p.pos]===undefined)
+    btn("Lelang","swap",myTurn,()=>c.send({type:"auction"}));
   if (s.phase === "act")
     btn(
       here.type === "city" && s.owner[p.pos] === undefined
-        ? "Lelang"
+        ? "Lewati"
         : "Selesai",
       "check",
       myTurn,

@@ -62,6 +62,7 @@ export function contracts(S, T, finish, broadcast, schedule) {
       if (a.op === "accept") {
         if (!eligible(old, i)) return;
         const j = old.from;
+        for(const id of [j,i]) P(id).stats.trades++;
         const swap = (x, y, v) => {
           for (const t of v.tiles) {
             S.owner[t] = y;
@@ -149,13 +150,13 @@ export function contracts(S, T, finish, broadcast, schedule) {
     S.phase = "deal";
     S.deal = d;
     d.n = ++S.n;
-    d.until = Date.now() + 45000;
+    d.until = Date.now() + 30000+(S.grace||0);
     schedule(() => {
       if (S.deal === d) {
         close("Tawaran kedaluwarsa.");
         broadcast();
       }
-    }, 45000);
+    }, 30000+(S.grace||0));
   }
   function mature() {
     S.pacts = S.pacts.filter((x) => {
@@ -165,7 +166,10 @@ export function contracts(S, T, finish, broadcast, schedule) {
           v = Math.round(x.stake * (roll <= 2 ? 0.75 : roll <= 4 ? 1.1 : 1.5));
         for (const j of [x.a, x.b])
           if (!P(j).out)
-            P(j).money += v + (job(S, j) === 2 ? Math.round(x.stake * 0.1) : 0);
+            {
+              const income=v+(job(S,j)===2?Math.round(x.stake*.1):0);
+              P(j).money+=income;P(j).stats.profit+=income-x.stake;
+            }
         record(
           "Investasi " +
             P(x.a).name +

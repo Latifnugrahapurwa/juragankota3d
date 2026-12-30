@@ -148,7 +148,7 @@ export function marketUI(c, regions) {
       make(
         report,
         "p",
-        "Indeks awal 100. Stabilitas rendah memperbesar fluktuasi sektor dan bisa menaikkan bunga. Harga papan adalah harga dasar.",
+        "Indeks awal 100. Stabilitas rendah memperbesar fluktuasi sektor dan bisa menaikkan bunga. Harga papan mengikuti pasar sebelum diskon pribadi.",
       );
       const bars = make(report, "article");
       sectors.forEach((name, i) => {

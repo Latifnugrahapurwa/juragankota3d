@@ -21,7 +21,7 @@ const run = new Function(
     game.indexOf("const PROV ="),
     game.indexOf("// ---------- Jaringan"),
   ) +
-    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave}",
+    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn}",
 );
 function start(n = 2) {
   timers.length = 0;
@@ -35,6 +35,7 @@ function start(n = 2) {
     name: "P" + j,
     jail: 0,
   }));
+  g.act(0,{type:"settings",limit:0,format:"Bebas"});
   g.act(0, { type: "start" });
   return g;
 }
@@ -93,13 +94,13 @@ for (const n of [2, 3, 4, 5, 6, 7, 8]) {
   move(0, 52);
   assert.equal(p.loan, null);
   p.pos = 2;
-  act(0, { type: "end" });
+  act(0, { type: "auction" });
   const bid = (w, amount) => act(w, { type: "bid", amount, n: S.auction.n });
   bid(1, 99999);
   bid(1, 1);
   assert.equal(S.auction.leader, -1);
-  bid(1, 100);
-  bid(0, 105);
+  bid(1, S.auction.min);
+  bid(0, S.auction.bid+5);
   closeAuction();
   assert.equal(S.owner[2], 1);
   assert.equal(S.turn, 1);
@@ -118,7 +119,7 @@ for (const n of [2, 3, 4, 5, 6, 7, 8]) {
   const { S, act, settle } = start();
   S.players[0].money = -200;
   settle();
-  timers.find((t) => t.ms === 90000).fn();
+  timers.find((t) => t.ms === 60000).fn();
   assert.equal(S.phase, "over");
 }
 {
@@ -282,17 +283,17 @@ const reply = (n, op = "accept") => ({ type: "deal", op, n });
   assert.equal(S.owner[3], 0);
   assert.equal(S.level[1], 2);
   assert.deepEqual(S.players[1].hand, [30]);
-  assert.equal(S.players[0].money, 2550);
+  assert.equal(S.players[0].money, 2250);
   duel(0, 1, 1);
   assert.ok(!S.duel);
   assert.equal(S.pacts.length, 2);
   duel(1, 0, 3);
   endDuel(100);
-  assert.equal(S.players[0].money, 2625);
+  assert.equal(S.players[0].money, 2325);
   assert.equal(S.pacts.length, 1);
   for (let n = 0; n < 4; n++) nextTurn();
   assert.equal(S.pacts.length, 0);
-  assert.ok([2700, 2735, 2775].includes(S.players[0].money));
+  assert.ok([2400, 2435, 2475].includes(S.players[0].money));
 }
 {
   const { S, act } = start();
@@ -307,9 +308,9 @@ const reply = (n, op = "accept") => ({ type: "deal", op, n });
   const n = S.deal.n;
   act(2, reply(n));
   act(1, reply(n));
-  assert.equal(S.players[2].money, 1930);
+  assert.equal(S.players[2].money, 1730);
   bankrupt(2);
-  assert.equal(S.players[0].money, 1970);
+  assert.equal(S.players[0].money, 1770);
   assert.equal(S.pacts.length, 0);
 }
 console.log("V7 OK");
@@ -334,15 +335,16 @@ console.log("V7 OK");
   assert.equal(S.phase, "roll");
 }
 // V8. Exercise the same actions used by each client, with a manual clock.
+let now=Date.now();Date.now=()=>now;
 function match() {
   const m = start(3);
   m.S.owner[1] = 1;
   m.send = (w, op, x = {}) =>
-    m.act(w, { type: "duel", op, n: m.S.duel.n, ...x });
+    {if(op==="answer")now=Math.max(now,m.S.duel.go); m.act(w, { type: "duel", op, n: m.S.duel.n, ...x });};
   return m;
 }
 const expire = () => timers.at(-1).fn();
-assert.deepEqual(imports.prices(600, 2), [0, 600, 1500, 100]);
+assert.deepEqual(imports.prices(600, 2), [0, 600, 1200, 100]);
 assert.deepEqual(imports.prices(100, 0), [50, 100, 150, 0]);
 for (let game = 0; game < 8; game++) {
   const { S, duel, send, view } = match();
@@ -485,7 +487,7 @@ function elect() {
   act(2, { type: "vote", choice: 1, n: S.election.n });
   assert.ok(S.market.result.draw);
   assert.equal(S.market.result.abstain, 1);
-  assert.equal(S.players[0].money, 2040);
+  assert.equal(S.players.reduce((v,p)=>v+p.money,0),5440);
 }
 {
   const { S, eco, TILES: T, act, comp } = start();
@@ -615,3 +617,99 @@ console.log("Ballots OK");
   assert.equal(S.players[1].money, 200);
 }
 console.log("Policy tests OK");
+
+// V10 · host clock, limits and the two independent land decisions
+{
+  const {S,act,land,closeAuction,eco,nextTurn}=start();
+  S.players[0].pos=1;land(0);act(0,{type:"end"});
+  assert.equal(S.turn,1);assert.ok(!S.auction);assert.equal(S.owner[1],undefined);
+  S.players[1].pos=1;land(1);act(1,{type:"auction"});
+  const {min,n}=S.auction;
+  assert.equal(min,100);
+  act(0,{type:"bid",n,amount:min});closeAuction();
+  assert.equal(S.owner[1],0);
+  assert.equal(eco.advance(1,S),55);
+  const mortgage=()=>act(0,{type:"bank",op:"pledge",tile:1});
+  mortgage();assert.ok(!S.pledge[1]);
+  nextTurn();nextTurn();mortgage();
+  assert.equal(S.pledge[1],63);
+  assert.equal(S.players[0].money,2155);
+}
+{
+  const {S,watchTurn,act}=start();
+  S.grace=1100;watchTurn();
+  const timer=timers.at(-1), deadline=S.clock.until;
+  assert.equal(deadline-now,31100);
+  act(0,{type:"chat",text:"ok"});watchTurn();assert.equal(S.clock.until,deadline);
+  now=deadline;timer.fn();assert.ok(S.ev);
+  const m=start();m.S.phase="act";m.S.players[0].pos=1;
+  m.watchTurn();const exp=timers.at(-1);now+=25000;exp.fn();exp.fn();
+  assert.equal(m.S.turn,1);assert.ok(!m.S.auction);
+}
+for(const n of [2,3,4,5,6,7,8])for(const limit of [5,12,20,35]){
+  const {S,act,nextTurn,view}=start(n);
+  S.limit=limit;
+  for(let i=0;i<n*limit;i++){
+    assert.notEqual(S.phase,"over");
+    if(S.election)for(const v of [...S.election.voters])act(v,{type:"vote",n:S.election.n,choice:-1});
+    if(i===n*limit-1)S.players[n-1].money+=9000;
+    nextTurn();
+  }
+  assert.equal(S.phase,"over");assert.equal(S.ranking[0],n-1);
+  assert.equal(view(0).players[1].stats.path.length,limit+1);
+  const end=JSON.stringify(S);act(0,{type:"roll"});assert.equal(JSON.stringify(S),end);
+}
+for(const format of ["Draft","Acak"]){
+  const {S,act,send,duel}=match();S.format=format;S.grace=1100;
+  duel(0,1,1);send(0,"challenge",{game:1,mode:1});
+  const d=S.duel;
+  if(format==="Draft"){
+    assert.equal(new Set(d.options).size,3);
+    send(1,"ban",{game:d.options[0]});assert.equal(d.options.length,3);
+    send(0,"ban",{game:d.options[0]});send(1,"ban",{game:d.options[0]});
+    assert.equal(d.game,d.options[0]);
+  }
+  send(1,"ready");send(0,"ready");
+  assert.equal(d.stage,"play");assert.equal(d.until-550-d.go,20000);
+  const input=imports.npc(d.game,d.q);
+  act(0,{type:"duel",op:"answer",n:d.n,input});
+  assert.equal(d.picked[0],false);
+  assert.ok(d.go>now);
+  send(0,"answer",{input});send(1,"answer",{input});
+  assert.equal(d.stage,"result");
+}
+for(let i=1;i<=8;i++){
+  const {S,act,view}=start();const p=S.players[0];p.job=i;
+  if(i===3)p.loan={due:230,lap:2};
+  if(i===8)S.owner[1]=0;
+  act(0,{type:"ability"});assert.equal(p.cool,6);
+  const before=JSON.stringify(p);act(0,{type:"ability"});assert.equal(JSON.stringify(p),before);
+  assert.equal(view(1).players[0].stats,undefined);
+}
+console.log("V10 rules OK");
+
+// Reuse actual pong and presentation logic against a clock with a known offset.
+{
+  const pong=game.slice(game.indexOf("if(m.pong10)"),game.indexOf("if(!m.S||"));
+  const timing=game.slice(game.indexOf("const s = structuredClone(state)"), game.indexOf("queue = queue\n    .then"));
+  const sync=new Function("m","state","Date","performance",`
+    let rtt=0,offset=0;
+    (function(){${pong}})();
+    const hostNow=()=>Date.now()+offset;
+    ${timing}
+    return [rtt,offset,release,s.localEnd,s.localTurn,s.localGo];
+  `);
+  for(const lag of [20,100,250,450,900]){
+    const skew=7300, stamp=100000, sentAt=stamp+5000;
+    const output=sync({pong10:stamp-skew,at:stamp+lag},
+      {phase:"duel",sentAt,duel:{until:sentAt+25000,go:sentAt+4100},clock:{until:sentAt+30000}},
+      {now:()=>stamp-skew+lag*2},{now:()=>lag});
+    // Presentation uses the actual packet arrival, later than the ping exchange.
+    const paint=new Function("state","hostNow","performance",timing+";return [release,s.localEnd,s.localTurn,s.localGo]");
+    assert.deepEqual(output.slice(0,2),[lag*2,skew]);
+    const packet={phase:"duel",sentAt,duel:{until:sentAt+25000,go:sentAt+4100},clock:{until:sentAt+30000}};
+    assert.deepEqual(paint(packet,()=>sentAt-skew+lag+output[1],{now:()=>lag}),
+       [Math.max(450,lag),24450,29450,4100]);
+  }
+}
+console.log("V10 clock OK");

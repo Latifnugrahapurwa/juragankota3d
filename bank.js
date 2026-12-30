@@ -75,10 +75,10 @@ export function bank(c, s, box, close) {
     else if (s.level[i])
       add("Jual 1 tingkat · +" + rp(e.sale(s, i)), "sell", i);
     else {
-      add("Gadaikan · +" + rp(e.advance(i)), "pledge", i);
+      if(e.locked(s,i)) put(box,"small","Gadai tersedia setelah satu putaran meja."); else add("Gadaikan · +" + rp(e.advance(i,s)), "pledge", i);
       if (r && s.localEnd - performance.now() > 25000)
         add(
-          "Lelang mulai " + rp(Math.round(c.TILES[i].price * 0.4)),
+          "Lelang mulai " + rp(Math.round(e.quote(s,i) * 0.55)),
           "auction",
           i,
         );

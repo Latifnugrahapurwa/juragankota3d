@@ -46,12 +46,12 @@ export const stages = [
 export const taxes = ["Penghasilan", "Properti", "Kendaraan", "Progresif"];
 export const terms = (n) =>
   n === 2
-    ? [2500, 300]
+    ? [2200, 250]
     : n <= 4
-      ? [2000, 250]
+      ? [1800, 200]
       : n <= 6
-        ? [1750, 225]
-        : [1500, 200];
+        ? [1600, 175]
+        : [1400, 150];
 export function property(name, ump) {
   const group = regions.findIndex((r) => r.slice(1).includes(name));
   const sector = /Bali|Nusa|Yogya|Barat Daya/.test(name)
@@ -75,8 +75,13 @@ export function rules(T) {
       .map(Number)
       .filter((i) => s.owner[i] === p);
   const base = (i, l) => Math.round(T[i].price * [0.4, 0.5, 0.65, 0.85][l]);
+  const quote = (s,i)=>Math.round(priceOf(s.news,T[i])*factors(s,T[i],-1).buy);
+  const average = (s,i)=>{
+    const values=[...(s.quotes?.[i]||[]).slice(-2),quote(s,i)];
+    return Math.round(values.reduce((a,b)=>a+b,0)/values.length);
+  };
   const stake = (s, i) =>
-    T[i].price +
+    average(s,i) +
     Array.from({ length: s.level[i] || 0 }, (_, l) => base(i, l)).reduce(
       (a, b) => a + b,
       0,
@@ -84,7 +89,7 @@ export function rules(T) {
   const value = (s, p) =>
     assets(s, p).reduce((a, i) => a + stake(s, i) - (s.pledge[i] || 0), 0);
   const wealth = (s, p) =>
-    s.players[p].money +
+    s.players[p].money + (s.players[p].invest?100:0) +
     value(s, p) +
     (s.pacts || [])
       .filter((x) => x.kind === 3 && (x.a === p || x.b === p))
@@ -110,7 +115,7 @@ export function rules(T) {
   }
   const cost = (s, i) =>
     Math.round(
-      base(i, s.level[i] || 0) *
+      base(i, s.level[i] || 0) * (s.players[s.owner[i]]?.builder ? 0.75 : 1) *
         factors(s, T[i], s.owner[i] ?? s.turn, s.level[i] || 0).build *
         (T[i].sector === "Industri" ? 0.9 : 1) *
         (s.players[s.owner[i]]?.discount ? 0.5 : 1) *
@@ -163,7 +168,7 @@ export function rules(T) {
   }
   return {
     buy: (s, t, i = s.turn) =>
-      Math.round(priceOf(s.news, t) * factors(s, t, i).buy),
+      Math.round(priceOf(s.news, t) * factors(s, t, i).buy * (s.players[i]?.coupon ? .9 : 1)),
     rate: interest,
     due: (s, i, v) => Math.round((v * (100 + interest(s, i))) / 100),
     assets,
@@ -175,7 +180,9 @@ export function rules(T) {
     rent,
     salary,
     tax,
-    advance: (i) => Math.round(T[i].price * 0.6),
+    quote,average,
+    locked:(s,i)=>s.lots?.[i]?.tc===s.tc || s.lots?.[i]?.unlock> s.tc,
+    advance: (i,s) => Math.floor(Math.min(quote(s,i),s.lots?.[i]?.price??T[i].price)*0.55),
     sale: (s, i) =>
       Math.floor((s.paid[i]?.[s.level[i] - 1] ?? base(i, s.level[i] - 1)) / 2),
   };

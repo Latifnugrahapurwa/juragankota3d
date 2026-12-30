@@ -47,9 +47,24 @@ function play(root, g, q, k, send) {
       button(controls, ["🐘", "🧑", "🐜"][i] + " " + h, () => finish([i])),
     );
   if (g === 1) {
-    make(controls, "strong", "⚀⚁⚂⚃⚄⚅"[q.dice[k] - 1], "bigDie");
+    const die=make(controls,"strong","","bigDie");
+    function shake(done){
+      controls.inert=true;
+      die.classList.add("toss10");
+      window.dispatchEvent(new Event("shake10"));
+      let frame=0;
+      const timer=setInterval(()=>{
+        die.textContent="⚀⚁⚂⚃⚄⚅"[frame++%6];
+        if(frame>= (reduced?2:12) || !box.isConnected){
+          clearInterval(timer);die.classList.remove("toss10");
+          if(!box.isConnected)return;
+          controls.inert=false;done();
+        }
+      },75);
+    }
+    shake(()=>die.textContent="⚀⚁⚂⚃⚄⚅"[q.dice[k]-1]);
     button(controls, "Simpan " + q.dice[k], () => finish([0]));
-    button(controls, "Lempar ulang", () => finish([1]));
+    button(controls, "Lempar ulang", () => shake(()=>finish([1])));
   }
   if (g === 2) {
     const sand = make(controls, "div", "", "sand");
@@ -300,7 +315,7 @@ export function duel(c, s) {
   }
   const me = c.me(),
     k = me === d.a ? 0 : !d.solo && me === d.b ? 1 : -1;
-  const id = [me, d.n, k < 0 ? d.picked.join("") : d.picked[k]].join("/");
+  const id = [me, d.n, d.ready.join(""), k < 0 ? d.picked.join("") : d.picked[k]].join("/");
   if (id === key) return;
   key = id;
   root.replaceChildren();
@@ -377,7 +392,7 @@ export function duel(c, s) {
           [
             c.TILES[d.lot].name +
               " • mulai " +
-              rp(Math.round(c.TILES[d.lot].price * 0.4)),
+              rp(Math.round(c.eco.quote(s,d.lot) * 0.55)),
           ],
           () => send("auction"),
         ),
@@ -400,6 +415,12 @@ export function duel(c, s) {
     list();
     return;
   }
+  if(d.stage==="draft"){
+    make(root,"h2",names[d.banning]+" mencoret satu permainan");
+    make(root,"p",stakes(d.mode));
+    d.options.forEach(game=>button(root,games[game][0],()=>send("ban",{game})).disabled=k!==d.banning);
+    return;
+  }
   if (d.stage === "offer") {
     make(root, "h2", names[0] + " vs " + names[1]);
     make(root, "p", "Sewa normal " + rp(d.rent));
@@ -409,10 +430,11 @@ export function duel(c, s) {
     function choose() {
       choices.replaceChildren();
       make(choices, "h3", "Atau pilih duel");
-      menu(choices, (game) => {
+      const selectGame=(game)=>{
         choices.replaceChildren();
         headingIn();
         function headingIn() {
+          if(s.format!=="Bebas")return make(choices,"h3",s.format==="Draft"?"Draft · coret bergantian dari tiga permainan":"Permainan dipilih acak");
           make(choices, "h3", games[game][0]);
           make(choices, "p", games[game][1]);
         }
@@ -422,11 +444,12 @@ export function duel(c, s) {
           "Pembayaran penantang • ekstrem sekali per pertandingan dengan persetujuan pemilik",
         );
         for (let i = 0; i < 3; i++)
-          button(choices, stakes(i), () =>
+          button(choices, stakes(i)+" · sisa jika kalah "+rp(s.players[me].money-prices(d.rent,i)[2]), () =>
             send("challenge", { game, mode: i }),
           ).disabled = i === 2 && !d.extreme;
-        button(choices, "Kembali", choose);
-      });
+        if(s.format==="Bebas")button(choices, "Kembali", choose);
+      };
+      if(s.format==="Bebas")menu(choices,selectGame);else selectGame(0);
     }
     choose();
     return;
@@ -451,7 +474,13 @@ export function duel(c, s) {
             : "",
       );
       make(b, "small", n);
-      make(b, "strong", d.labels[i]);
+      if(d.game===1&&d.labels[i]!=="Waktu habis"){
+        const roll=make(b,"strong","⚄","toss10");
+        const reveal=make(b,"strong",d.labels[i]);
+        reveal.hidden=true;
+        const timer=setInterval(()=>roll.textContent="⚀⚁⚂⚃⚄⚅"[Math.floor(Math.random()*6)],90);
+        setTimeout(()=>{clearInterval(timer);roll.remove();reveal.hidden=false},reduced?120:1000);
+      }else make(b,"strong",d.labels[i]);
     });
     if (d.game === 3) make(root, "p", "Biji di gelas " + (cup(d.q) + 1));
     make(
@@ -480,7 +509,7 @@ export function duel(c, s) {
         button(root, d.solo ? "Lewati" : "Tolak • sewa normal", () =>
           send("decline"),
         );
-    } else make(root, "p", "Menunggu " + names[d.solo ? 0 : 1] + " siap.");
+    } else make(root, "p", "Menunggu " + names[d.ready[0]?1:0] + " siap.");
     return;
   }
   if (k < 0 || d.picked[k])
@@ -491,5 +520,13 @@ export function duel(c, s) {
         ? names.map((n, i) => n + (d.picked[i] ? " ✓" : " …")).join(" • ")
         : "Pilihan terkunci. Menunggu lawan…",
     );
-  play(root, d.game, d.q, k, (input) => send("answer", { input }));
+  const count=make(root,"strong","","count10");
+  function begin(){
+    if(!count.isConnected)return;
+    const left=Math.ceil((s.localGo-performance.now())/1000);
+    if(left>0){count.textContent=left>3?"Bersiap…":left;setTimeout(begin,50);return}
+    count.remove();
+    play(root,d.game,d.q,k,input=>send("answer",{input}));
+  }
+  begin();
 }

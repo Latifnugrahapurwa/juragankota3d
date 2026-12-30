@@ -242,7 +242,7 @@ export function living({
   }
   function open() {
     const voters = S.players.flatMap((p, i) => (p.out || p.away ? [] : [i]));
-    const e = (S.election = { n: ++S.n, until: Date.now() + 35000, voters });
+    const e = (S.election = { n: ++S.n, until: Date.now() + 35000+(S.grace||0), voters });
     S.phase = "vote";
     ballots.clear();
     if (!voters.length) return close();
@@ -251,7 +251,7 @@ export function living({
         close();
         broadcast();
       }
-    }, 35000);
+    }, 35000+(S.grace||0));
   }
   function vote(i, a) {
     const e = S.election;

@@ -55,6 +55,7 @@ function hand() {
   p.hand.forEach((id, slot) => {
     const box = add(root, "article"),
       [title, desc] = c.deck[id];
+    box.dataset.rank=rarity[rank(id)];
     add(box, "small", rarity[rank(id)]);
     add(box, "h3", title);
     add(box, "p", duit(desc));
@@ -85,8 +86,7 @@ function ledger() {
   if (!s.pacts.length) add(root, "p", "Belum ada perjanjian aktif.");
   add(root, "h3", "16 catatan terbaru");
   for (const x of s.ledger) add(root, "p", duit(x));
-  if (active() && s.lastDeal !== s.tc)
-    btn(root, "Buat tawaran", () => open("edit"));
+  if(me>=0&&!s.players[me].out) btn(root,active()?"Buat tawaran":"Siapkan draf",()=>open("edit"));
 }
 function parts(box, i, initial, own) {
   const pane = add(box, "article");
@@ -143,6 +143,7 @@ function parts(box, i, initial, own) {
 function value(v) {
   return v.cash + v.tiles.reduce((a, t) => a + c.eco.stake(s, t), 0);
 }
+let draft;
 function edit() {
   const d = s.deal;
   header(
@@ -157,24 +158,34 @@ function edit() {
           i === me || p.out || p.away ? [] : [[i, p.name]],
         ),
       ];
-  const to = select(root, "Penerima", targets, d?.from ?? targets[1]?.[0]);
+  const to = select(root, "Penerima", targets, d?.from ?? (targets.some(([i])=>i===draft?.to)?draft.to:targets[1]?.[0]));
   const body = add(root, "div");
   function redraw() {
     body.replaceChildren();
     const j = +to.value;
     const cols = add(body, "div");
     cols.className = "sides";
-    const give = parts(cols, me, d?.take, true),
-      take = parts(cols, j, d?.give, false);
+    const saved=!d&&draft?.to===j?draft:null;
+    const give = parts(cols, me, d?.take??saved?.give, true),
+      take = parts(cols, j, d?.give??saved?.take, false);
     const fund = select(
       body,
       "Investasi bersama per pemain",
       [0, 100, 200].map((v) => [v, v ? rp(v) : "Tanpa investasi"]),
-      d?.fund,
+      d?.fund??saved?.fund,
     );
     terms(body);
     if (!d) btn(body, "Riwayat dan perjanjian", () => open("ledger"));
     const note = add(body, "p");
+    if(!d){
+      const save=()=>{draft={to:j,give:give(),take:take(),fund:+fund.value}};
+      body.oninput=save;
+      btn(body,"Simpan draf",()=>{save();root.close()});
+      if(!active()||s.lastDeal===s.tc){
+        note.textContent="Draf tersimpan selama sesi. Kirim saat giliranmu.";
+        return;
+      }
+    }
     btn(body, "Kirim tawaran", () => {
       const a = give(),
         b = take(),
@@ -191,6 +202,7 @@ function edit() {
         return (note.textContent = "Tambahkan aset, uang atau perjanjian.");
       note.textContent =
         "Jika tawaran tidak terbuka, periksa kapasitas kartu, saldo kedua pihak dan investasi aktif.";
+      if(!d)draft=null;
       c.send({
         type: "deal",
         op: "send",

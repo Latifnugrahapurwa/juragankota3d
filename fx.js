@@ -24,6 +24,10 @@ export function result(c, s) {
     `<ul>${r.delta.map((v, i) => (v ? `<li class="${v > 0 ? "up" : "down"}">${s.players[i].name}: ${v > 0 ? "+" : ""}${rp(v)}</li>` : "")).join("")}</ul><small>Ketuk untuk menutup</small>`;
   box.hidden = false;
   box.onclick = () => (box.hidden = true);
+  if(r.dice.length){
+    window.dispatchEvent(new Event("shake10"));
+    box.querySelectorAll(".dice u").forEach(e=>e.animate?.([{transform:"rotate(0deg)"},{transform:"rotate(720deg)"}],1100));
+  }
   clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => (box.hidden = true), 12500);
+  hideTimer = setTimeout(() => (box.hidden = true), 6500);
 }

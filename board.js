@@ -38,6 +38,7 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
   const accent = { card: ['#c8323f', '#6d35c4'], tax: '#59606e', start: '#1f8a5b', visit: '#2d4f8f', free: '#3f7d3c', gojail: '#a3342b' };
   // Satu atlas per 16 petak. Margin memisahkan warna saat mipmap aktif.
   let atlas,panels;
+  const maps=[], previous=[];
   TILES.forEach((t, i) => {
     if(i%16===0){
       atlas=document.createElement('canvas');atlas.width=2048;atlas.height=Math.ceil(Math.min(16,TILES.length-i)/4)*512;
@@ -76,7 +77,7 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
     for(let k=0;k<uv.count;k++)uv.setXY(k,(ax+4+uv.getX(k)*504)/atlas.width,1-(ay+508-uv.getY(k)*504)/atlas.height);
     panels.push(part);
     if(i%16===15||i===TILES.length-1){
-      const map=new THREE.CanvasTexture(atlas);
+      const map=new THREE.CanvasTexture(atlas);maps.push(map);
       map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;
       add(mergeGeometries(panels),new THREE.MeshStandardMaterial({map,roughness:.51})).castShadow=false;
       panels.forEach(g=>g.dispose());
@@ -87,11 +88,29 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
   const glow = new THREE.MeshStandardMaterial({ color: '#ffd54a', emissive: '#ffbf1f', emissiveIntensity: 1.6 });
   const mark = ring(2.2, 1.86, .18, .3, .03, glow); mark.visible = false; mark.castShadow = false;
   const odd = v => 2 * Math.floor(v / 2) + 1;
-  return (t, active) => {
+  const draw = (t, active) => {
     mark.visible = !!active;
     if (!active) return;
     mark.position.set(odd(active.x), mark.position.y, odd(active.z));
     glow.emissiveIntensity = 1.3 + Math.sin(t / 220) * .6;
   };
-}
 
+  draw.prices = quote => {
+    const changed=new Set();
+    TILES.forEach((tile,i)=>{
+      if(!tile.price)return;
+      const price=quote(i);
+      if(previous[i]===price)return;
+      previous[i]=price;
+      const map=maps[Math.floor(i/16)],g=map.image.getContext("2d");
+      g.save();g.translate((i%4)*512,Math.floor((i%16)/4)*512);
+      g.fillStyle="#faf2d8";g.fillRect(24,400,464,79);
+      g.font="800 67px sans-serif";g.textAlign="center";g.textBaseline="middle";
+      g.fillStyle=price>tile.price?"#156746":price<tile.price?"#983c23":"#7a4a10";
+      g.fillText((price===tile.price?"":price>tile.price?"▲ ":"▼ ")+"Rp"+price+"rb",256,442,450);
+      g.restore();changed.add(map);
+    });
+    changed.forEach(map=>map.needsUpdate=true);
+  };
+  return draw;
+}
