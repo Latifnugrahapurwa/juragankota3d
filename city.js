@@ -199,13 +199,22 @@ export default function buildCity(scene, mesh, box) {
     grouped.forEach((parts,m)=>mesh(mergeGeometries(parts),m,0,0,0,g));
     scene.add(g); return { g, offset: [0,42,83][i] };
   });
-  const R = 17, side = R * 2;
+  const R = 17, radius = 1.35, straight = 2*(R-radius);
+  const segment = straight + Math.PI*radius/2;
+  let previous, elapsed = 0;
   return function drive(t) {
+    // RAF timestamps are milliseconds. Discard long gaps when resuming a tab.
+    elapsed += Math.min(120, Math.max(0,t-(previous ?? t)));
+    previous=t;
     animateGarden(t);animateFestival(t);
     cars.forEach(c => {
-      const p = (c.offset + t * .013 * 136) % (side * 4), k = Math.floor(p / side), q = p % side - R;
-      const [x, z] = [[q, R], [R, -q], [-q, -R], [-R, q]][k];
-      c.g.position.set(x, -1, z); c.g.rotation.y = k * Math.PI / 2;
+      const p = ((c.offset/136 + elapsed/77000)%1)*4*segment;
+      const a = Math.floor(p/segment)*Math.PI/2, q = p%segment;
+      const bend = Math.max(0,q-straight)/radius;
+      const x = radius-R + Math.min(straight,q) + radius*Math.sin(bend);
+      const z = R-radius + radius*Math.cos(bend);
+      c.g.position.set(x*Math.cos(a)+z*Math.sin(a), -1, z*Math.cos(a)-x*Math.sin(a));
+      c.g.rotation.y = a+bend;
     });
   };
 }

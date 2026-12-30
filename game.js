@@ -50,12 +50,13 @@ const owned = i => Object.keys(S.owner).map(Number).filter(t => S.owner[t] === i
 const skip = i => { if (!P(i).immune) P(i).skip = 1; };
 const jail = i => { if (P(i).inside) { P(i).inside = 0; say('Lolos berkat orang dalam.'); } else { P(i).pos = SIDE; P(i).jail = 3; } };
 const move = (i, n) => { const p = P(i); if (p.pos + n >= N) { p.money += gaji(); p.laps = (p.laps || 0) + 1; if (p.laps % 3 === 0 && p.mission) p.reroll = true; S.debt = S.debt.filter(d => d.from !== i || (pay(i, d.to, d.amt), false)); } p.pos = (p.pos + n) % N; };
+const CHOICE_MS=45000, OFFER_MS=45000, PICK_MS=35000;
 function ask(who, opts) {
   asked = true;
   const n = ++S.n;
   pending = opts.map(o => o[1]);
-  S.ask = { ...S.ask, n, who, labels: opts.map(o => o[0]) };
-  setTimeout(() => { if (S.ask?.n === n) { choose(0); broadcast(); } }, 20000);
+  S.ask = { ...S.ask, until:Date.now()+CHOICE_MS, n, who, labels: opts.map(o => o[0]) };
+  setTimeout(() => { if (S.ask?.n === n) { choose(0); broadcast(); } }, CHOICE_MS);
 }
 const pickFoe = f => { const a = S.turn; ask(a, foes(a).map(b => [P(b).name, () => { if (P(b).ref) { P(b).ref = 0; say('Serangan dipantulkan!'); f(b, a); } else f(a, b); }])); };
 const DECKS = decks({ S, TILES, N, pay, comp, die, say, skip, jail, foes, pickFoe, ask, move, owned,
@@ -132,16 +133,16 @@ function offer(a, { to, give, take, money }) {
   S.ask = { deck: 1, label: 'Pertukaran', title: 'Tawaran tukar', desc: `${P(a).name} memberi ${name(give)} + ${money}, meminta ${name(take)}.` };
   ask(to, [['Tolak', () => say('Tawaran ditolak.')], ['Terima', () => { if (give >= 0) S.owner[give] = to; if (take >= 0) S.owner[take] = a; pay(a, to, money); say('Pertukaran berhasil.'); }]]);
 }
-const REVEAL_MS = 5000;
+const REVEAL_MS = 8500;
 let secret = [];
 function duel(i, o, pos) {
   const key = o + '-' + i, r = rent(pos) * (S.boost[key] ? 2 : 1);
   delete S.boost[key];
   S.phase = 'duel'; secret = [];
-  S.duel = { n: ++S.n, a: i, b: o, pos, rent: r, stage: 'offer', picked: [false, false], auto: [false, false] };
+  S.duel = { n: ++S.n, a: i, b: o, pos, rent: r, stage: 'offer', until:Date.now()+OFFER_MS, picked: [false, false], auto: [false, false] };
   if (P(o).away) return endDuel(r);
   const n = S.duel.n;
-  setTimeout(() => { if (S.duel?.n === n && S.duel.stage === 'offer') { say('Waktu habis, sewa dibayar.'); endDuel(r); broadcast(); } }, 30000);
+  setTimeout(() => { if (S.duel?.n === n && S.duel.stage === 'offer') { say('Waktu habis, sewa dibayar.'); endDuel(r); broadcast(); } }, OFFER_MS);
 }
 function endDuel(v) {
   const { a, b, pos } = S.duel, x = S.share[pos];
@@ -154,8 +155,8 @@ function duelAct(who, a) {
   if (d.stage === 'offer') {
     if (who !== d.a) return;
     if (!a.v) return endDuel(d.rent);
-    d.stage = 'pick';
-    setTimeout(() => { if (S.duel === d && d.stage === 'pick') { [0, 1].forEach(k => { if (!d.picked[k]) { secret[k] = Math.floor(Math.random() * 3); d.picked[k] = d.auto[k] = true; } }); reveal(); broadcast(); } }, 30000);
+    d.stage = 'pick'; d.until=Date.now()+PICK_MS;
+    setTimeout(() => { if (S.duel === d && d.stage === 'pick') { [0, 1].forEach(k => { if (!d.picked[k]) { secret[k] = Math.floor(Math.random() * 3); d.picked[k] = d.auto[k] = true; } }); reveal(); broadcast(); } }, PICK_MS);
     return;
   }
   const k = who === d.a ? 0 : who === d.b ? 1 : -1;
@@ -228,7 +229,7 @@ function reroll(i, yes) {
   p.history = history;
 }
 function addChat(name, text) { S.chat = [...(S.chat || []), { n: ++S.n, name, text: String(text).slice(0, 120) }].slice(-100); }
-const view = seat => ({ ...S, players: S.players.map(({ pid, last, mission, history, tax, money, ...p }, i) => i === seat ? { ...p, mission, history, tax, money }
+const view = seat => ({ ...S, sentAt: Date.now(), players: S.players.map(({ pid, last, mission, history, tax, money, ...p }, i) => i === seat ? { ...p, mission, history, tax, money }
   : S.phase === 'over' ? { ...p, money } : { ...p, money: null }) });
 function act(who, a) {
   if (a.type === 'duel') return duelAct(who, a);
@@ -451,27 +452,43 @@ function syncScene(s) {
 
 // ---------- Animasi & kamera sinematik ----------
 let focus = null, cinematic = true, speed = 1;
-$('speed').onclick = () => { speed = speed === 1 ? 3 : 1; $('speed').textContent = `Animasi ${speed}x`; };
+const tempos = [['Santai',1],['Normal',1.32],['Cepat',1.85]];
+let tempo = 0;
+try { tempo = Math.max(0,tempos.findIndex(([label])=>label===localStorage.getItem('jk-tempo'))); } catch {}
+function applyTempo(){
+  const [label,factor]=tempos[tempo]; speed=factor;
+  $('speed').textContent='Tempo: '+label;
+  document.documentElement.style.setProperty('--pace',String(factor));
+}
+applyTempo();
+$('speed').onclick=()=>{
+  tempo=(tempo+1)%tempos.length; applyTempo();
+  try { localStorage.setItem('jk-tempo',tempos[tempo][0]); } catch {}
+};
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pause=ms=>tween(ms,()=>{});
 const tween = (ms, fn) => new Promise(done => { const t0 = performance.now(); (function f() { const k = Math.min(1, (performance.now() - t0) / (reduced ? 1 : ms / speed)); fn(k); k < 1 ? requestAnimationFrame(f) : done(); })(); });
 async function animate(ev) {
   focus = new THREE.Vector3(0, 2, 4.5);
   dice.forEach(d => d.visible = true);
-  await tween(1300, k => dice.forEach((d, j) => {
+  await pause(650);
+  await tween(1850, k => dice.forEach((d, j) => {
     const [rx, ry, rz] = ROT[ev.d[j] - 1], spin = (1 - k) ** 2 * 14;
     d.rotation.set(rx + spin, ry, rz + spin * (j ? -1 : 1));
     d.position.y = .6 + 5 * (1 - k) * Math.abs(Math.cos(k * 8));
   }));
-  await tween(600, () => {});
+  $('actions').textContent='Dadu '+ev.d.join(' + ')+' · '+ev.steps+' langkah';
+  await pause(1500);
   const tk = tokens[ev.p];
+  if(ev.steps){focus=tk.position; await pause(1100);}
   for (let n = 1; n <= ev.steps; n++) {
     const a = spot((ev.from + n - 1) % N, ev.p), b = spot((ev.from + n) % N, ev.p);
     focus = tk.position;
-    await tween(280, k => { tk.position.lerpVectors(a, b, k); tk.position.y += Math.sin(k * Math.PI) * 1.2; });
+    await tween(490, k => { tk.position.lerpVectors(a, b, k); tk.position.y += Math.sin(k * Math.PI) * 0.82; });
     if (ev.salary && (ev.from + n) % N === 0) { banner(`💰 Gajian! +${ev.salary}`); await coins(-1, ev.p); await tween(900, () => {}); }
   }
   if (ev.steps) anim.wave(tk.position.clone(), PC[ev.p], 1.8);
-  await tween(700, () => {});
+  await pause(1400);
   dice.forEach(d => d.visible = false);
   focus = null;
 }
@@ -484,6 +501,21 @@ frame();
 addEventListener('resize', frame);
 orbit.minDistance = 8;
 orbit.maxDistance = 135;
+let flight;
+orbit.addEventListener('start',()=>{flight=null});
+function tourTo(target,position){
+  flight={from:camera.position.clone(),start:orbit.target.clone(),target,position,
+    height:Math.min(12,camera.position.distanceTo(position)*.42),time:performance.now(),duration:1850/speed};
+  if(reduced) updateTour(Infinity);
+}
+function updateTour(t){
+  if(!flight)return;
+  const f=flight, k=Math.min(1,Math.max(0,(t-f.time)/f.duration)), u=k*k*(3-2*k);
+  orbit.target.lerpVectors(f.start,f.target,u);
+  camera.position.lerpVectors(f.from,f.position,u);
+  camera.position.y+=4*u*(1-u)*f.height;
+  if(k===1)flight=null;
+}
 $('detail').onchange=()=>{
   const choice=$('detail').value;
   sample.visible=choice==='pawn';
@@ -495,9 +527,8 @@ $('detail').onchange=()=>{
     blade:[5.6,1.6,8.5,-1.7,1.8,7],city:[0,1.6,-8,-1,4,9],
     hall:[-7,1.26,-7,4.77,3.32,2.58],market:[-9,1,-20.5,3,2.5,9]
   }[choice];
-  orbit.target.set(x,y,z);
-  camera.position.set(dx,dy,dz).multiplyScalar(Math.max(1,.95/camera.aspect)).add(orbit.target);
-  orbit.update();
+  const target=new THREE.Vector3(x,y,z);
+  tourTo(target,new THREE.Vector3(dx,dy,dz).multiplyScalar(Math.max(1,.95/camera.aspect)).add(target));
 };
 const sample=new THREE.Group();
 sample.position.set(3,.21,13);sample.visible=false;scene.add(sample);
@@ -505,9 +536,7 @@ function setTourView(top) {
   sample.visible=false;
   $('detail').value='';
   orbit.minDistance=4;
-  orbit.target.set(0, 0, 0);
-  camera.position.set(0, top ? 47 : 43, top ? .01 : 29).multiplyScalar(Math.max(1, 1.15 / camera.aspect));
-  orbit.update();
+  tourTo(new THREE.Vector3(),new THREE.Vector3(0, top ? 47 : 43, top ? .01 : 29).multiplyScalar(Math.max(1, 1.15 / camera.aspect)));
 }
 $('preview').onclick = () => {
   document.body.classList.replace('home', 'explore');
@@ -519,11 +548,13 @@ $('preview').onclick = () => {
   orbit.enablePan = false;
   sample.children.forEach(m=>{if(!m.userData.sharedGeometry)m.geometry.dispose();m.material.dispose()});sample.clear();
   const selected=myLook();figure(THREE,mesh,sample,selected.shape,TINTS[selected.color]);
+  orbit.target.set(0,.5,0);
   setTourView(false);
 };
 $('above').onclick = () => setTourView(true);
 $('reset').onclick = () => setTourView(false);
 $('back').onclick = () => {
+  flight=null;
   sample.visible=false;
   document.body.classList.replace('explore', 'home');
   $('lobby').hidden = false;
@@ -546,12 +577,12 @@ renderer.setAnimationLoop(t => {
     camera.lookAt(0, .5, 0);
     return draw3d(t, null);
   }
-  if (!cinematic) return orbit.update(), draw3d(t, tokens[S.turn]?.visible && S.phase !== 'lobby' ? tokens[S.turn].position : null);
-  if (focus) want.set(focus.x * 1.1, focus.y + 11, focus.z * 1.1 + 10);
+  if (!cinematic) return updateTour(t), orbit.update(), draw3d(t, tokens[S.turn]?.visible && S.phase !== 'lobby' ? tokens[S.turn].position : null);
+  if (focus && !reduced) want.set(focus.x * 1.1, focus.y + 11, focus.z * 1.1 + 10);
   else { const a = reduced ? 0 : Math.sin(t / 11000) * .09, d = 51 * Math.min(2.3, Math.max(1, 1.5 / camera.aspect)); want.set(Math.sin(a) * d * .55, d * .83, Math.cos(a) * d * .55); }
   const dt = Math.min(.05, clock.getDelta());
-  camera.position.lerp(want, 1 - Math.exp(-2.6 * dt));
-  look.lerp(focus || new THREE.Vector3(0, 0, 2.8), 1 - Math.exp(-4 * dt));
+  camera.position.lerp(want, 1 - Math.exp(-1.55 * speed * dt));
+  look.lerp((!reduced && focus) || new THREE.Vector3(0, 0, 2.8), 1 - Math.exp(-2.25 * speed * dt));
   camera.lookAt(look);
   draw3d(t, tokens[S.turn]?.visible && S.phase !== 'lobby' ? tokens[S.turn].position : null);
 });
@@ -560,28 +591,45 @@ $('cam').onclick = () => { cinematic = !cinematic; orbit.enabled = !cinematic; o
 // ---------- Antarmuka ----------
 const anim = createAnim({ scene, tween, xz, houses, marks, PC, setFocus: v => { focus = v; } });
 let prevState = null;
-let queue = Promise.resolve(), lastEv = 0, first = true, money = [], cardTitle = '', askN = 0, deadline = 0, paidEv = 0, taxN = 0, lastLog = '';
+let queue = Promise.resolve(), lastEv = 0, first = true, money = [], cardTitle = '', deadline = 0, paidEv = 0, taxN = 0, lastLog = '';
 const anchor = i => i < 0 ? new THREE.Vector3(0, 1, 0) : tokens[i].position.clone().setY(1.4);
 const coinGeo = new THREE.CylinderGeometry(.22, .22, .08, 20);
 function coins(a, b) {
   const from = anchor(a), to = anchor(b);
-  return Promise.all([0,1,2,3,4].map(n => { const c = mesh(coinGeo, '#f2b134'); return tween(900 + n * 110, k => { c.position.lerpVectors(from, to, k); c.position.y += Math.sin(k * Math.PI) * 3; c.rotation.x = k * 12; }).then(() => scene.remove(c)); }));
+  return Promise.all([0,1,2,3,4].map(n => { const c = mesh(coinGeo, '#f2b134'); return tween(1450 + n * 155, k => { c.position.lerpVectors(from, to, k); c.position.y += Math.sin(k * Math.PI) * 3; c.rotation.x = k * 12; }).then(() => scene.remove(c)); }));
 }
 function banner(t) { const b = $('banner'); b.textContent = duit(t); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 function receive(state) {
   const s = structuredClone(state);
+  const timed=s.ask || s.duel;
+  if(timed) s.localEnd=performance.now()+Math.max(0,timed.until-s.sentAt);
   chat(s.chat, send);
   queue = queue.then(async () => {
     document.body.classList.remove('home'); camera.clearViewOffset(); $('lobby').hidden = true; $('players').hidden = $('actions').hidden = $('cam').hidden = $('speed').hidden = $('leave').hidden = false;
+    $('hud').inert=true; $('sheet').inert=true;
+    if(!s.ask) $('card').hidden=true;
+    if(!s.duel) $('duel').hidden=true;
+    if(s.ask || s.duel || s.ev?.n!==lastEv) $('result').hidden=true;
     if (s.ev && s.ev.n !== lastEv) {
       lastEv = s.ev.n;
       if (!first && tokens[s.ev.p]) { $('card').hidden = true; $('actions').textContent = `${s.players[s.ev.p].name} melempar dadu...`; await animate(s.ev); }
+    }
+    if(s.ask && !s.ask.label && s.ask.title!==cardTitle && !reduced && s.localEnd-performance.now()>12000){
+      const deck=$('shuffle');
+      deck.querySelector('b').textContent='Mengocok kartu '+['Nasib','Siasat'][s.ask.deck];
+      deck.hidden=false;
+      await pause(2100);
+      deck.hidden=true;
     }
     syncScene(s);
     const diff = s.players.map(p => p.d || 0);
     const paid = diff.map((v, i) => i === s.ev?.p && s.ev.n !== paidEv ? v - (s.ev.salary || 0) : v);
     paidEv = s.ev?.n;
     const lose = paid.flatMap((v, i) => v < 0 ? [i] : []), gain = paid.flatMap((v, i) => v > 0 ? [i] : []);
+    if ((lose.length || gain.length) && !first) {
+      $('info').hidden=true;
+      $('actions').textContent=paid.flatMap((v,i)=>v?[s.players[i].name+' '+(v>0?'+':'')+rp(v)]:[]).join('   ·   ');
+    }
     if (lose.length || gain.length) await Promise.all(Array.from({ length: Math.max(lose.length, gain.length) }, (_, k) => coins(lose[k] ?? lose[0] ?? -1, gain[k] ?? gain[0] ?? -1)));
     gain.forEach(i => anim.burst(anchor(i), '#ffd54a', 16));
     if (me >= 0 && paid[me] && !first) anim.float(anchor(me), (paid[me] > 0 ? '+' : '') + rp(paid[me]), paid[me] > 0 ? '#7ee2a8' : '#ff8d7a');
@@ -593,9 +641,13 @@ function receive(state) {
     const hit = ['menang!', 'bangkrut', 'membeli', 'penjara', 'skip'].find(w => s.log.includes(w));
     if (hit && !first && s.log !== lastLog) banner(s.log.split('. ').find(x => x.includes(hit)) || s.log);
     lastLog = s.log; first = false; ui(s, diff);
-  }).catch(console.error);
+  }).catch(console.error).finally(()=>{ $('hud').inert=false; $('sheet').inert=false; });
 }
-setInterval(() => { const t = $('timer'); if (t) t.textContent = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) + ' dtk'; }, 250);
+function tick(){
+  const left=Math.max(0,Math.ceil((deadline-performance.now())/1000));
+  for(const id of ['timer','duelTimer']) if($(id)) $(id).textContent=left+' dtk';
+}
+setInterval(tick,250);
 let closedInfo = '', lastState;
 function info(s, tile) {
   lastState = s;
@@ -640,7 +692,8 @@ function ui(s, diff) {
   info(s);
   hud(hudCtx, s);
   peristiwa(s);
-  fx.duel(hudCtx, s);
+  if(s.ask || s.duel) deadline=s.localEnd;
+  fx.duel(hudCtx, s); tick();
   fx.result(hudCtx, s);
   const box = $('reroll'), mine = s.players[me];
   box.hidden = !(mine?.reroll && !s.ask && !s.duel && !mine.out && s.phase !== 'over');
@@ -655,10 +708,10 @@ function ui(s, diff) {
   if (s.phase === 'lobby') { add('div', `Bagikan kode ${code}. ${s.players.length}/8 pemain.`); if (isHost && s.players.length > 1) btn('Mulai permainan', { type: 'start' }); return; }
   if (s.log) add('div', s.log);
   if (q) {
-    if (q.n !== askN) { askN = q.n; deadline = Date.now() + 20000; }
+    
     card.className = 'panel deck' + q.deck + (q.title !== cardTitle ? ' flip' : ''); cardTitle = q.title;
     add('small', q.label || ['Nasib','Siasat'][q.deck], card); add('div', CARD_ICON[q.title] || (q.title === 'Pemilu' ? '🗳️' : '🔁'), card).className = 'art'; add('h2', q.title, card); add('p', q.desc, card);
-    add('p', `${s.players[q.who].name} memilih`, card); add('b', '', card).id = 'timer';
+    add('p', `${s.players[q.who].name} memilih`, card); add('b', '', card).id = 'timer'; tick();
     const list = add('div', '', card);
     q.labels.forEach((l, o) => { if (me === q.who) btn(l, { type: 'pick', o, n: q.n }, list); else add('div', l, list); });
     return;

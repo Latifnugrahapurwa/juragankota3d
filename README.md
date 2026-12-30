@@ -1,4 +1,4 @@
-# Juragan Kota 3D · V4
+# Juragan Kota 3D · V5
 
 Game dagang properti 3D, 2-8 pemain beda perangkat, plus penonton.
 
@@ -16,7 +16,8 @@ Tab host harus tetap terbuka karena host menjadi server permainan.
 Modal 1500, lewat Mulai +200. Punya satu kelompok warna penuh: sewa 2x dan boleh membangun (maks. 3).
 Uang minus berarti bangkrut. Pemain terakhir menang.
 
-Waktu memilih kartu 20 detik. Pemain yang terputus bisa muat ulang dan gabung dengan kode yang sama.
+Tempo Santai, Normal atau Cepat dapat dipilih di Pengaturan dan disimpan per perangkat. Tempo mengatur kamera, kocokan, dadu, pion dan transaksi. Waktu keputusan bersama tetap sama untuk semua pemain. Gunakan V5 di semua perangkat.
+Host memberi 45 detik sejak kartu atau tawaran duel dibuat, termasuk waktu animasi. Pilihan suit 35 detik. Hasil duel 8,5 detik. Hitung mundur memperhitungkan antrean animasi lokal tetapi tidak mengukur latensi jaringan. Pemain yang terputus bisa muat ulang dan gabung dengan kode yang sama.
 
 Sambungan lewat broker publik broker.emqx.io (tanpa jaminan layanan). Harga provinsi = UMP 2026 (ribuan rupiah) / 15.
 

@@ -18,7 +18,7 @@ export default function hud(c, s) {
   const cash = el('div', 'cash', '', info); const money = el('b', '', p.money == null ? '🔒 Rahasia' : rp(p.money), cash);
   if (p.money != null) { // angka saldo bergulir
     const from = shown ?? p.money, to = p.money, t0 = performance.now(); shown = to;
-    if (from !== to) (function roll() { const k = Math.min(1, (performance.now() - t0) / 700); money.textContent = rp(Math.round(from + (to - from) * k)); if (k < 1) requestAnimationFrame(roll); })();
+    if (from !== to && !matchMedia('(prefers-reduced-motion: reduce)').matches) (function roll() { const k = Math.min(1, (performance.now() - t0) / 1450); money.textContent = rp(Math.round(from + (to - from) * k)); if (k < 1) requestAnimationFrame(roll); })();
   } el('small', '', p.money == null ? 'Saldo disembunyikan' : `Kekayaan ${rp(wealth)}`, cash);
   const face = el('div', 'face', ['♟️','🚗','🐱','🐔','🤖','👒','⛵','🚀'][p.shape], info); face.style.background = c.PC[who];
   const pos = el('div', 'pos', '', info); el('small', '', p.name, pos); el('b', '', c.TILES[p.pos].name, pos);
