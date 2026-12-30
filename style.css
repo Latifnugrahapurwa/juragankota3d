@@ -214,3 +214,15 @@ body{min-height:100dvh}
  .fighter.win,.verdict,.reveal em,.dice em,#result ul,#result p{animation-delay:0s}
  #banner.show{animation-duration:4.5s!important}
 }
+#finance{left:50%;top:48%;translate:-50% -50%;width:min(400px,94vw);max-height:82dvh;overflow:auto;z-index:12;padding:22px;border:1px solid var(--gold);box-shadow:0 20px 60px #0008}
+#finance time{float:right;color:var(--gold);font-weight:800}
+#finance h2,#finance strong,#sheet h3{color:var(--gold)}
+#finance button{width:100%;margin-top:7px}
+#finance p,#finance h3,#sheet h3{margin:12px 0 4px}
+#finance small,#sheet small{display:block;opacity:.85}
+@media(max-width:780px){.bar{gap:3px;flex-wrap:wrap}.bar button,.bar button.main{min-width:42px;flex:1;padding:5px 2px;font-size:10px}}
+#guide{margin:auto;width:min(480px,92vw);max-height:80dvh;padding:24px;border:1px solid var(--gold);border-radius:18px;background:#113732;color:#fff;overflow:auto}
+#guide::backdrop{background:#051817aa}
+#guide h2,#guide h3{color:var(--gold);margin:12px 0 6px}
+#guide form{position:sticky;top:0;float:right}
+#guide p{line-height:1.6}

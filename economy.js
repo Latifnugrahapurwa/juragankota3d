@@ -1,0 +1,166 @@
+import { rentMul } from "./extras.js";
+export const regions = [
+  ["Sumatra Utara", "Aceh", "Sumatera Utara", "Sumatera Barat"],
+  ["Sumatra Tengah", "Riau", "Kepulauan Riau", "Jambi"],
+  [
+    "Sumatra Selatan",
+    "Bengkulu",
+    "Lampung",
+    "Sumatera Selatan",
+    "Bangka Belitung",
+  ],
+  ["Metropolitan Jawa", "DKI Jakarta", "Banten", "Jawa Barat"],
+  ["Jawa Tengah & Timur", "Jawa Tengah", "DI Yogyakarta", "Jawa Timur"],
+  [
+    "Bali & Nusa Tenggara",
+    "Bali",
+    "Nusa Tenggara Barat",
+    "Nusa Tenggara Timur",
+  ],
+  ["Kalimantan Barat", "Kalimantan Barat", "Kalimantan Tengah"],
+  [
+    "Kalimantan Timur",
+    "Kalimantan Timur",
+    "Kalimantan Selatan",
+    "Kalimantan Utara",
+  ],
+  ["Sulawesi Utara", "Sulawesi Utara", "Gorontalo", "Sulawesi Tengah"],
+  [
+    "Sulawesi Selatan",
+    "Sulawesi Selatan",
+    "Sulawesi Barat",
+    "Sulawesi Tenggara",
+  ],
+  ["Maluku", "Maluku", "Maluku Utara"],
+  ["Papua Barat", "Papua Barat", "Papua Barat Daya", "Papua Tengah"],
+  ["Papua Timur", "Papua", "Papua Pegunungan", "Papua Selatan"],
+];
+export const stages = [
+  "Lahan",
+  "Usaha lokal",
+  "Usaha berkembang",
+  "Pusat bisnis",
+  "Landmark",
+];
+export const taxes = ["Penghasilan", "Properti", "Kendaraan", "Progresif"];
+export const terms = (n) =>
+  n === 2
+    ? [2500, 300]
+    : n <= 4
+      ? [2000, 250]
+      : n <= 6
+        ? [1750, 225]
+        : [1500, 200];
+export function property(name, ump) {
+  const group = regions.findIndex((r) => r.slice(1).includes(name));
+  const sector = /Bali|Nusa|Yogya|Barat Daya/.test(name)
+    ? "Wisata"
+    : /Kalimantan|Papua|Bangka|Maluku Utara/.test(name)
+      ? "Tambang"
+      : /Jakarta|Banten|Jawa Timur|Jawa Barat|Riau|Sulawesi Selatan/.test(name)
+        ? "Industri"
+        : "Pangan";
+  return {
+    name,
+    group,
+    sector,
+    type: "city",
+    price: Math.round(180 + (ump - 2300) / 20),
+  };
+}
+export function rules(T) {
+  const assets = (s, p) =>
+    Object.keys(s.owner)
+      .map(Number)
+      .filter((i) => s.owner[i] === p);
+  const base = (i, l) => Math.round(T[i].price * [0.4, 0.5, 0.65, 0.85][l]);
+  const stake = (s, i) =>
+    T[i].price +
+    Array.from({ length: s.level[i] || 0 }, (_, l) => base(i, l)).reduce(
+      (a, b) => a + b,
+      0,
+    );
+  const value = (s, p) =>
+    assets(s, p).reduce((a, i) => a + stake(s, i) - (s.pledge[i] || 0), 0);
+  const wealth = (s, p) =>
+    s.players[p].money +
+    value(s, p) -
+    (s.players[p].loan?.due || 0) -
+    s.debt.filter((d) => d.from === p).reduce((n, d) => n + d.amt, 0);
+  const count = (s, i, p) =>
+    assets(s, p).filter((j) => T[j].group === T[i].group && !s.pledge[j])
+      .length;
+  const size = (i) => regions[T[i].group].length - 1;
+  function allowed(s, i, p) {
+    if (s.owner[i] !== p || s.pledge[i] || s.noBuild[i] > s.tc) return false;
+    const l = s.level[i] || 0,
+      n = count(s, i, p);
+    return (
+      l < 4 &&
+      (!l || (l === 1 ? n > size(i) / 2 : n === size(i))) &&
+      (l !== 3 ||
+        assets(s, p)
+          .filter((j) => T[j].group === T[i].group)
+          .every((j) => s.level[j] >= 2))
+    );
+  }
+  const cost = (s, i) =>
+    Math.round(
+      base(i, s.level[i] || 0) *
+        (T[i].sector === "Industri" ? 0.9 : 1) *
+        (s.players[s.owner[i]]?.discount ? 0.5 : 1) *
+        (s.news?.id === "subsidi" ? 0.5 : s.news?.id === "kemarau" ? 1.5 : 1),
+    );
+  const rent = (s, i, l = s.level[i] || 0) => {
+    if (s.pledge[i]) return 0;
+    const t = T[i],
+      p = s.owner[i],
+      bonus =
+        (t.sector === "Tambang" && l >= 2) ||
+        (t.sector === "Wisata" &&
+          ["libur", "mudik", "motogp"].includes(s.news?.id));
+    return Math.min(
+      600,
+      Math.round(
+        t.price *
+          [0.1, 0.2, 0.36, 0.6, 0.9][l] *
+          (bonus ? 1.1 : 1) *
+          (!l && p != null && count(s, i, p) === size(i) ? 1.6 : 1) *
+          (s.half[i] > s.tc ? 0.5 : 1) *
+          rentMul(s.news, t.name),
+      ),
+    );
+  };
+  const salary = (s, p) =>
+    Math.round(terms(s.players.length)[1] * (s.news?.id === "bbm" ? 0.5 : 1)) +
+    10 *
+      assets(s, p).filter((i) => !s.pledge[i] && T[i].sector === "Pangan")
+        .length;
+  function tax(s, p, k) {
+    const w = Math.max(0, wealth(s, p));
+    return Math.max(
+      0,
+      Math.round(
+        [
+          s.players[p].money * 0.08,
+          value(s, p) * 0.03,
+          75,
+          Math.max(0, w - 1000) * 0.05 + Math.max(0, w - 3000) * 0.05,
+        ][k],
+      ),
+    );
+  }
+  return {
+    assets,
+    value,
+    wealth,
+    allowed,
+    cost,
+    rent,
+    salary,
+    tax,
+    advance: (i) => Math.round(T[i].price * 0.6),
+    sale: (s, i) =>
+      Math.floor((s.paid[i]?.[s.level[i] - 1] ?? base(i, s.level[i] - 1)) / 2),
+  };
+}

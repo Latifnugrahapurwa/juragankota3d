@@ -11,7 +11,7 @@
 </head>
 <body class="home">
 <div id="lobby" class="panel">
-  <header><small>◆　 NUSANTARA　 V　 ◆</small>
+  <header><small>◆　 NUSANTARA　 VI　 ◆</small>
   <h1>Juragan <i>Kota</i></h1>
   <button id="preview" disabled>Jelajahi papan　 ↗</button></header>
   <label for="name">Nama pemain</label>
@@ -38,7 +38,20 @@
 <div id="sheet" class="panel" hidden></div>
 <div id="kartu" class="panel" hidden></div>
 <div id="tanah" class="panel" hidden></div>
-<details id="menu"><summary>⚙️ Pengaturan</summary><div><button id="cam" hidden>Kamera: sinematik</button><button id="speed">Tempo: Santai</button><button id="light">Suasana: siang</button><button id="cycle">Siklus waktu: mati</button><button id="gfx">✨ Grafis</button><button id="leave" hidden>🚪 Keluar</button></div></details>
+<dialog id="guide"><form method="dialog"><button>Tutup</button></form><h2>Ekonomi Nusantara</h2>
+<h3>Modal dan gaji</h3>
+<p>2 pemain mendapat Rp2.500.000 dan gaji Rp300.000. Untuk 3–4 pemain Rp2.000.000 dan Rp250.000, 5–6 pemain Rp1.750.000 dan Rp225.000, 7–8 pemain Rp1.500.000 dan Rp200.000.</p>
+<h3>Bangun usaha</h3>
+<p>Mulai dengan satu lahan. Tingkat 2 membutuhkan lebih dari separuh kawasan. Tingkat 3 membutuhkan satu kawasan penuh. Landmark membutuhkan seluruh lahan kawasan minimal tingkat 2. Lahan gadai tidak dihitung.</p>
+<p>Biaya per tingkat adalah 40%, 50%, 65% dan 85% harga dasar. Sewa dasar 10%, naik menjadi 20%, 36%, 60% dan 90%. Lahan kosong satu set penuh mendapat bonus sewa 60%. Sewa sebelum duel maksimal Rp600.000.</p>
+<h3>Bonus sektor</h3>
+<p>Pangan menambah Rp10.000 per lahan saat gajian. Industri memangkas biaya bangun 10%. Tambang memberi bonus sewa 10% mulai tingkat 2. Wisata memberi bonus sewa 10% saat Libur Panjang, Mudik atau MotoGP.</p>
+<h3>Bank dan lelang</h3>
+<p>Tekan Bank saat giliranmu. Gadai lahan tanpa bangunan untuk mencairkan 60% harga dasar. Sewa berhenti sampai ditebus. Biaya tebus dan pelunasan pinjaman termasuk tambahan 15%. Pinjaman jatuh tempo saat dua kali lagi melewati Mulai.</p>
+<p>Lewati pembelian untuk membuka lelang 15 detik mulai 40% harga dasar. Saat kas negatif, tersedia 90 detik untuk pulih. Lelang penyelamatan membutuhkan sisa waktu lebih dari 25 detik. Jika kas masih negatif saat waktu habis, pemain gugur.</p>
+<h3>Pajak</h3>
+<p>Penghasilan 8% kas, properti 3% nilai aset setelah gadai, kendaraan Rp75.000. Pajak progresif berlaku atas kekayaan bersih di atas Rp1 juta sebesar 5% dan di atas Rp3 juta sebesar 10% per lapisan.</p>
+</dialog><details id="menu"><summary>⚙️ Pengaturan</summary><div><button id="cam" hidden>Kamera: sinematik</button><button id="speed">Tempo: Santai</button><button id="rulesBtn">Panduan ekonomi</button><button id="light">Suasana: siang</button><button id="cycle">Siklus waktu: mati</button><button id="gfx">✨ Grafis</button><button id="leave" hidden>🚪 Keluar</button></div></details>
 <div id="chat" hidden><form id="chatform"><input maxlength="120" placeholder="Ketik pesan, Enter untuk kirim" aria-label="Pesan chat"></form><div id="chatlog" aria-live="polite"></div></div>
 <div id="reroll" class="panel" hidden><h2>🎯 Ganti misi rahasia?</h2><p></p><button id="reroll-yes" class="main">Ganti misi</button> <button id="reroll-no">Simpan misi ini</button></div>
 <div id="news" hidden></div>

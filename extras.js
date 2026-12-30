@@ -3,7 +3,7 @@ import { duit } from './money.js';
 export const island = n => /^Jawa|Jakarta|Yogya|Banten/.test(n) ? 'Jawa' : /Kalimantan/.test(n) ? 'Kalimantan' : /Sulawesi|Gorontalo/.test(n) ? 'Sulawesi' : /Papua/.test(n) ? 'Papua' : /Maluku/.test(n) ? 'Maluku' : /Bali|Nusa/.test(n) ? 'Nusa' : 'Sumatera';
 export const EVENTS = [
   { id: 'mudik', title: 'Musim Mudik', desc: 'Sewa provinsi di Jawa 2x.' },
-  { id: 'libur', title: 'Libur Panjang', desc: 'Sewa Bali, Nusa Tenggara, dan DI Yogyakarta 3x.' },
+  { id: 'libur', title: 'Libur Panjang', desc: 'Sewa Bali, Nusa Tenggara, dan DI Yogyakarta 2x.' },
   { id: 'krisis', title: 'Krisis Ekonomi', desc: 'Semua sewa turun separuh.' },
   { id: 'subsidi', title: 'Subsidi Pembangunan', desc: 'Biaya bangun separuh.' },
   { id: 'panen', title: 'Panen Raya', desc: 'Semua pemain dapat 100.' },
@@ -16,13 +16,13 @@ export const EVENTS = [
   { id: 'bbm', title: 'Harga BBM Naik', desc: 'Gajian hanya separuh.' },
   { id: 'kemarau', title: 'Kemarau Panjang', desc: 'Biaya bangun naik 1,5x.' },
   { id: 'asap', title: 'Kabut Asap', desc: 'Sewa Sumatera dan Kalimantan separuh.' },
-  { id: 'motogp', title: 'MotoGP Mandalika', desc: 'Sewa Nusa Tenggara Barat 4x.' },
-  { id: 'ikn', title: 'Pembangunan IKN', desc: 'Harga dan sewa Kalimantan Timur 3x.' },
+  { id: 'motogp', title: 'MotoGP Mandalika', desc: 'Sewa Nusa Tenggara Barat 2x.' },
+  { id: 'ikn', title: 'Pembangunan IKN', desc: 'Harga dan sewa Kalimantan Timur 2x.' },
   { id: 'harbolnas', title: 'Harbolnas', desc: 'Beli tanah diskon 30%.' },
   { id: 'nyepi', title: 'Nyepi', desc: 'Sewa di Bali gratis.' }
 ];
-export const rentMul = (news, n) => news?.id === 'mudik' && island(n) === 'Jawa' ? 2 : news?.id === 'libur' && /Bali|Nusa|Yogya/.test(n) ? 3 : news?.id === 'krisis' ? .5 : news?.id === 'pemilu' && news.island === island(n) ? 2 : news?.id === 'asap' && /Sumatera|Kalimantan/.test(island(n)) ? .5 : news?.id === 'motogp' && n === 'Nusa Tenggara Barat' ? 4 : news?.id === 'ikn' && n === 'Kalimantan Timur' ? 3 : news?.id === 'nyepi' && n === 'Bali' ? 0 : 1;
-export const priceOf = (news, t) => Math.round(t.price * (news?.id === 'harbolnas' ? .7 : 1) * (news?.id === 'ikn' && t.name === 'Kalimantan Timur' ? 3 : 1));
+export const rentMul = (news, n) => news?.id === 'mudik' && island(n) === 'Jawa' ? 2 : news?.id === 'libur' && /Bali|Nusa|Yogya/.test(n) ? 2 : news?.id === 'krisis' ? .5 : news?.id === 'pemilu' && news.island === island(n) ? 2 : news?.id === 'asap' && /Sumatera|Kalimantan/.test(island(n)) ? .5 : news?.id === 'motogp' && n === 'Nusa Tenggara Barat' ? 2 : news?.id === 'ikn' && n === 'Kalimantan Timur' ? 2 : news?.id === 'nyepi' && n === 'Bali' ? 0 : 1;
+export const priceOf = (news, t) => Math.round(t.price * (news?.id === 'harbolnas' ? .7 : 1) * (news?.id === 'ikn' && t.name === 'Kalimantan Timur' ? 2 : 1));
 export function applyEvent(S, e) {
   const alive = S.players.filter(p => !p.out);
   if (e.id === 'agustus') alive.forEach(p => p.money += 20 * (1 + Math.floor(Math.random() * 6)));
@@ -79,7 +79,7 @@ export function side(c, s) {
   el('h3', '', 'Tanahku', right);
   const mine = owned(s, me);
   if (!mine.length) el('small', '', 'Belum punya tanah', right);
-  mine.forEach(i => { const b = el('button', 'mini', '', right); b.style.borderTopColor = c.COLORS[c.TILES[i].group]; el('b', '', `${c.ICON(i)} ${c.TILES[i].name}`, b); el('small', '', '🏠'.repeat(s.level[i] || 0) || 'Tanah kosong', b); b.onclick = () => c.showTile(i); });
+  mine.forEach(i => { const b = el('button', 'mini', '', right); b.style.borderTopColor = c.COLORS[c.TILES[i].group]; el('b', '', `${c.ICON(i)} ${c.TILES[i].name}`, b); el('small', '', s.pledge[i]?'Digadaikan':'🏠'.repeat(s.level[i] || 0) || 'Tanah kosong', b); b.onclick = () => c.showTile(i); });
 }
 let lastMsg = 0;
 export function chat(list = [], send) {

@@ -1,4 +1,4 @@
-# Juragan Kota 3D · V5
+# Juragan Kota 3D · V6
 
 Game dagang properti 3D, 2-8 pemain beda perangkat, plus penonton.
 
@@ -13,13 +13,25 @@ Satu orang klik **Buat ruang** dan membagikan kodenya. Teman memilih **Gabung be
 Tab host harus tetap terbuka karena host menjadi server permainan.
 
 ## Aturan singkat
-Modal 1500, lewat Mulai +200. Punya satu kelompok warna penuh: sewa 2x dan boleh membangun (maks. 3).
-Uang minus berarti bangkrut. Pemain terakhir menang.
+Ekonomi Nusantara
+Modal dan gaji
+2 pemain mendapat Rp2.500.000 dan gaji Rp300.000. Untuk 3–4 pemain Rp2.000.000 dan Rp250.000, 5–6 pemain Rp1.750.000 dan Rp225.000, 7–8 pemain Rp1.500.000 dan Rp200.000.
+Bangun usaha
+Mulai dengan satu lahan. Tingkat 2 membutuhkan lebih dari separuh kawasan. Tingkat 3 membutuhkan satu kawasan penuh. Landmark membutuhkan seluruh lahan kawasan minimal tingkat 2. Lahan gadai tidak dihitung.
+Biaya per tingkat adalah 40%, 50%, 65% dan 85% harga dasar. Sewa dasar 10%, naik menjadi 20%, 36%, 60% dan 90%. Lahan kosong satu set penuh mendapat bonus sewa 60%. Sewa sebelum duel maksimal Rp600.000.
+Bonus sektor
+Pangan menambah Rp10.000 per lahan saat gajian. Industri memangkas biaya bangun 10%. Tambang memberi bonus sewa 10% mulai tingkat 2. Wisata memberi bonus sewa 10% saat Libur Panjang, Mudik atau MotoGP.
+Bank dan lelang
+Tekan Bank saat giliranmu. Gadai lahan tanpa bangunan untuk mencairkan 60% harga dasar. Sewa berhenti sampai ditebus. Biaya tebus dan pelunasan pinjaman termasuk tambahan 15%. Pinjaman jatuh tempo saat dua kali lagi melewati Mulai.
+Lewati pembelian untuk membuka lelang 15 detik mulai 40% harga dasar. Saat kas negatif, tersedia 90 detik untuk pulih. Lelang penyelamatan membutuhkan sisa waktu lebih dari 25 detik. Jika kas masih negatif saat waktu habis, pemain gugur.
+Pajak
+Penghasilan 8% kas, properti 3% nilai aset setelah gadai, kendaraan Rp75.000. Pajak progresif berlaku atas kekayaan bersih di atas Rp1 juta sebesar 5% dan di atas Rp3 juta sebesar 10% per lapisan.
 
-Tempo Santai, Normal atau Cepat dapat dipilih di Pengaturan dan disimpan per perangkat. Tempo mengatur kamera, kocokan, dadu, pion dan transaksi. Waktu keputusan bersama tetap sama untuk semua pemain. Gunakan V5 di semua perangkat.
+Pemain terakhir menang. Uji aturan dengan Node 24 melalui `node tools/test-v6.mjs`.
+Tempo Santai, Normal atau Cepat dapat dipilih di Pengaturan dan disimpan per perangkat. Tempo mengatur kamera, kocokan, dadu, pion dan transaksi. Waktu keputusan bersama tetap sama untuk semua pemain. Gunakan V6 di semua perangkat.
 Host memberi 45 detik sejak kartu atau tawaran duel dibuat, termasuk waktu animasi. Pilihan suit 35 detik. Hasil duel 8,5 detik. Hitung mundur memperhitungkan antrean animasi lokal tetapi tidak mengukur latensi jaringan. Pemain yang terputus bisa muat ulang dan gabung dengan kode yang sama.
 
-Sambungan lewat broker publik broker.emqx.io (tanpa jaminan layanan). Harga provinsi = UMP 2026 (ribuan rupiah) / 15.
+Sambungan lewat broker publik broker.emqx.io (tanpa jaminan layanan). Harga provinsi dalam ribuan menggunakan indeks internal 180 + (nilai UMP di data game − 2300) / 20, dibulatkan.
 
 
 ## Pratinjau dan kualitas
