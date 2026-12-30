@@ -172,6 +172,28 @@ export default function buildCity(scene, mesh, box) {
       B(1.65,.29,.47,M.leaf2,x,.29,5.93);
     }
   }
+  // Gerobak bakso di sisi pasar. Gunakan material yang sudah ada di batch kota.
+  for(let side=0;side<4;side++){
+    const a=side*Math.PI/2;
+    at(5.1*Math.cos(a)+19.52*Math.sin(a),19.52*Math.cos(a)-5.1*Math.sin(a),a,.77,-.88);
+    B(1.35,.48,.57,M.wood,0,.29);
+    B(1.39,.16,.59,M.red,0,.47);
+    B(1.53,.048,.68,M.cream,0,.77);
+    for(const z of [-.32,.32]){
+      add(new THREE.TorusGeometry(.27,.036,6,20),M.dark,.31,.27,z);
+      for(let k=0;k<5;k++)add(new THREE.BoxGeometry(.51,.018,.018),M.gold,.31,.27,z,0,0,k*Math.PI/5);
+    }
+    C(.04,.04,.32,M.wood,-.5,0,0);
+    C(.19,.17,.22,M.plain,-.38,.81,0);
+    C(.045,.2,.076,M.gold,-.38,1.03,0);
+    for(const j of [0,1,2])C(.085,.052,.084,M.white,.06+j*.185,.81,-.14);
+    for(const x of [-.6,.6])C(.026,.026,.72,M.wood,x,.78,.15);
+    for(let n=-4;n<=4;n++)add(new THREE.BoxGeometry(.181,.058,.87),n%2?M.red:M.cream,n*.18,1.5,0,0,-.16);
+    C(.16,.18,.5,M.teal,0,.35,.63);
+    add(new THREE.SphereGeometry(.15,10,7),M.wood,0,1,.63);
+    C(.05,.23,.13,M.cream,0,1.08,.63);
+    for(const x of [-.085,.085])C(.06,.06,.43,M.dark,x,.01,.63);
+  }
   const animateGarden=garden(scene,{at,add,B,C,M,rand});
   const animateFestival=festival(scene,{at,B,C,hip,add,M,rand});
   bins.forEach((list, mat) => { const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = m.receiveShadow = true; scene.add(m); });
@@ -202,18 +224,22 @@ export default function buildCity(scene, mesh, box) {
   const R = 17, radius = 1.35, straight = 2*(R-radius);
   const segment = straight + Math.PI*radius/2;
   let previous, elapsed = 0;
-  return function drive(t) {
+  return function drive(t,env) {
+    M.road.roughness=env.wet ? .21 : .93;
+    M.road.color.set(env.wet?0x677989:0xffffff);
+    glow.emissiveIntensity=env.night?2.1:env.dusk?1.1:.18;
     // RAF timestamps are milliseconds. Discard long gaps when resuming a tab.
     elapsed += Math.min(120, Math.max(0,t-(previous ?? t)));
     previous=t;
     animateGarden(t);animateFestival(t);
-    cars.forEach(c => {
+    cars.forEach((c,i) => {
+      c.g.visible=i<Math.ceil(3*env.density);if(!c.g.visible)return;
       const p = ((c.offset/136 + elapsed/77000)%1)*4*segment;
       const a = Math.floor(p/segment)*Math.PI/2, q = p%segment;
       const bend = Math.max(0,q-straight)/radius;
       const x = radius-R + Math.min(straight,q) + radius*Math.sin(bend);
       const z = R-radius + radius*Math.cos(bend);
-      c.g.position.set(x*Math.cos(a)+z*Math.sin(a), -1, z*Math.cos(a)-x*Math.sin(a));
+      c.g.position.set(x*Math.cos(a)+z*Math.sin(a)-.48*Math.sin(a+bend), -.97, z*Math.cos(a)-x*Math.sin(a)-.48*Math.cos(a+bend));
       c.g.rotation.y = a+bend;
     });
   };

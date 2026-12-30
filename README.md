@@ -1,10 +1,21 @@
-# Juragan Kota 3D · V10
+# Juragan Kota 3D · V11
 
 Game dagang properti 3D, 2-8 pemain beda perangkat, plus penonton.
 
-## Memasang pembaruan V10
+## Memasang pembaruan V11
 
-Ekstrak isi ZIP pembaruan di direktori sumber V9 yang berisi index.html. Timpa file bernama sama dan pertahankan seluruh file lainnya, termasuk assets/. Jangan gabungkan ruangan V9 dan V10. Mulai ulang sesi dan muat ulang halaman di seluruh perangkat.
+Ekstrak isi ZIP pembaruan di direktori sumber V10 yang berisi index.html. Timpa file bernama sama dan pertahankan seluruh file lainnya, termasuk assets/. Jangan gabungkan ruangan V10 dan V11. Mulai ulang sesi dan muat ulang halaman di seluruh perangkat.
+
+## Living Indonesian City
+
+- Glosarium dapat dibuka melalui Pengaturan sejak lobi, tombol Glosarium saat bermain, tombol kartu di rincian lahan, atau ketukan pada permukaan petak provinsi. Geser untuk mengatur kamera bebas. Pencarian mencakup provinsi, wilayah, lokasi dan budaya. Tautan bacaan membuka situs eksternal. Semua profil tetap tersedia tanpa permintaan data tambahan.
+- Angka kartu berasal dari aturan permainan. Tabel dasar belum memperhitungkan peristiwa, kepemilikan dan diskon. Bagian atas kartu saat bermain mengikuti harga pasar, posisi pemain dan status lahan. Sektor adalah klasifikasi fiktif. Contoh budaya tidak menyatakan kekhasan eksklusif suatu provinsi.
+- Waktu keputusan terus berjalan saat membaca. Pergantian fase atau giliran menutup glosarium. Saat duel dan keputusan khusus berlangsung, selesaikan dahulu interaksi itu.
+- Jelajahi papan → Pengaturan → Papan kosong untuk mencoba lima tahap properti tanpa membuat ruang. Contoh visual tidak mengubah ekonomi dan dibersihkan saat kembali ke lobi. Landmark adalah interpretasi miniatur berdasarkan kawasan, dengan beberapa model dipakai bersama.
+- Keramaian mengikuti pasar, mudik, krisis dan pariwisata. Lampion festival, spanduk pemilu, cahaya senja dan refleksi lingkungan pada aspal basah hanya mengubah tampilan. Tidak ada perubahan mekanik ekonomi V10.
+- Pengaturan grafis adaptif aktif secara bawaan. Setelah dua interval lambat sekitar 3,5 detik per interval, kualitas turun satu tingkat. Jika Hemat masih berat, skala render menjadi 78%. Kualitas dapat kembali naik setelah lima interval lancar, sebatas preset pilihan pemain. Tidak ada penilaian performa selama lobi. Nonaktifkan Adaptif bila menginginkan kualitas tetap.
+- Enam tekstur warna dan normal 1024 piksel di assets/ mengganti versi 512 piksel menggunakan sumber asli Wood Table 001, Asphalt 01 dan Clay Plaster yang tercantum di ASSETS.md. Pada perangkat penunjuk kasar, gambar diperkecil ke 512 setelah diunduh. Model, material dan data posisi dipakai bersama antarobjek.
+- Uji dengan node tools/test-v6.mjs. Pengujian kartu memakai DOM dan sinar pilihan simulasi. Untuk verifikasi visual, bandingkan semua tingkat di tur, coba ketukan serta geseran, kemudian periksa perubahan lampu dan preset pada perangkat target.
 
 ## The Definitive Gameplay Update
 
@@ -43,7 +54,7 @@ Petak ke-26 dari Mulai menjadi Alun-Alun Nusantara. Pilih satu dari tujuh kegiat
 - Penawar dapat menarik tawaran. Penerima langsung dapat menolak atau merevisi hingga tiga revisi total. Waktu 30 detik per revisi. Tawaran terbuka dimenangkan penerima valid pertama, atau berubah menjadi tawaran langsung saat ditawar balik.
 - Bebas sewa berlaku sekali di tanah pemberi. Bagi hasil memberi 25% dari sewa berbayar berikut yang diterima pemberi. Janji kedaluwarsa setelah empat ronde. Jika ada beberapa janji sejenis, yang tertua diselesaikan dulu.
 - Investasi berdua mengunci 100 atau 200 per pemain selama dua ronde, lalu mengembalikan 75%, 110% atau 150% dengan peluang sama. Modal mitra yang bertahan dikembalikan bila pasangannya gugur. Panel riwayat menampilkan perjanjian aktif dan 16 catatan terakhir.
-- Jalankan `node tools/test-v6.mjs` dengan Node 24 untuk regresi aturan V6 dan pengujian V7 hingga V10.
+- Jalankan `node tools/test-v6.mjs` dengan Node 24 untuk regresi aturan V6 dan pengujian V7 hingga V11.
 
 ## Deploy
 1. Unggah semua berkas dan direktori ke root repo, termasuk **assets/**, **collection.js** dan **index.html**. Nama file peka huruf besar/kecil. Aset GLB, HDR dan WebP dilayani sebagai file statis.
@@ -71,7 +82,7 @@ Pajak
 Penghasilan 8% kas, properti 3% nilai aset setelah gadai, kendaraan Rp75.000. Pajak progresif berlaku atas kekayaan bersih di atas Rp1 juta sebesar 5% dan di atas Rp3 juta sebesar 10% per lapisan.
 
 Pemain aktif terakhir menang lebih awal. Uji aturan dengan Node 24 melalui `node tools/test-v6.mjs`.
-Tempo Santai, Normal atau Cepat dapat dipilih di Pengaturan dan disimpan per perangkat. Tempo lokal mengatur presentasi pribadi, kecuali lemparan dan perjalanan pion bersama. Waktu keputusan bersama tetap sama untuk semua pemain. Gunakan V10 di semua perangkat.
+Tempo Santai, Normal atau Cepat dapat dipilih di Pengaturan dan disimpan per perangkat. Tempo lokal mengatur presentasi pribadi, kecuali lemparan dan perjalanan pion bersama. Waktu keputusan bersama tetap sama untuk semua pemain. Gunakan V11 di semua perangkat.
 Host menyediakan 45 detik untuk pilihan kartu atau tawaran duel dengan cadangan waktu perjalanan. Persiapan pemilik 18 detik. Mini-game berlangsung maksimal 20 detik. Hasil duel sekitar 6,5 detik. Pemain yang terputus bisa muat ulang dan gabung dengan kode yang sama.
 
 Sambungan lewat broker publik broker.emqx.io (tanpa jaminan layanan). Harga provinsi dalam ribuan menggunakan indeks internal 180 + (nilai UMP di data game − 2300) / 20, dibulatkan.

@@ -113,14 +113,49 @@ function exhibit(mask){
  }
  return done(.34);
 }
+function transit(type){
+ const {box,rod,orb,done,add:wheel}=atelier();
+ const bike=type==="ojek",bus=type==="bus";
+ const color=bike?0x128858:bus?0x266b91:0xcf6733;
+ for(const x of [-1,1])for(const z of bike?[0]:[-.34,.34]){
+   wheel(new T.CylinderGeometry(.21,.21,.14,14),dark,x*(bike ? .47 : .76),.21,z,0,Math.PI/2);
+   addWheel(x*(bike ? .47 : .76),z);
+ }
+ function addWheel(x,z){
+   const pos=z||.01;
+   for(const k of [-1,1])box(0x99968c,x,.21,pos+k*.08,.13,.13,.02);
+ }
+ if(bike){
+   box(color,0,.52,0,.94,.2,.34);
+   orb(color,-.05,.857,0,.19,.275,.17);
+   orb(dark,.06,1.18,0,.173,.185,.165);
+   box(0x85cad1,.196,1.18,0,.06,.11,.246);
+   for(const z of [-.14,.14]){rod(dark,0,.46,z,.068,.48,.17);rod(color,.17,.89,z,.059,.46,.91)}
+   box(dark,-.42,.725,0,.31,.36,.36);
+ }else{
+   box(color,0,.52,0,2.29,.46,.86);
+   box(white,0,.54,0,2.31,.066,.875);
+   box(0x27444e,0,1.02,0,2.19,.55,.823);
+   if(bus)for(let j=-3;j<=3;j++)box(color,j*.353,1.02,0,.043,.56,.85);
+   else box(0xdab988,-.41,1.04,0,1.5,.84,.88);
+   box(color,0,1.328,0,2.26,.092,.89);
+   for(const sign of [-1,1])box(white,1.15,.5,.278*sign,.03,.145,.146);
+ }
+ return done(.27);
+}
 export function life(scene){
  function place(o,x,y,z,angle=0){o.position.set(x,y,z);o.rotation.y=angle;scene.add(o);return o}
  place(exhibit(false),-5.7,0,-3.36,.55); place(exhibit(true),5.9,0,-3.46,-.42);
  const boat=place(pinisi(),0,.16,-2.91,-.17);boat.scale.setScalar(.84);
- const fleet=[vehicle(false),vehicle(true)];fleet.forEach(v=>scene.add(v));
+ const fleet=[vehicle(false),vehicle(true),transit("ojek"),transit("bus"),transit("box")];
+ const slots=[0,5,2,7,4,9,1,6,3,8].map((slot,i)=>{
+   const root=new T.Group();scene.add(root);
+   const models=fleet.map(m=>m.clone());root.add(...models);root.scale.setScalar(.76);
+   return {root,models,slot};
+ });
  const path=new T.CatmullRomCurve3([[0,17],[14,17],[16.8,16.8],[17,14],[17,0],[17,-14],[16.8,-16.8],[14,-17],[0,-17],[-14,-17],[-16.8,-16.8],[-17,-14],[-17,0],[-17,14],[-16.8,16.8],[-14,17]].map(([x,z])=>new T.Vector3(x,-.94,z)),true,'catmullrom',.14);
  const walkers=[];
- for(let i=0;i<16;i++){
+ for(let i=0;i<40;i++){
    const g=new T.Group(),{orb,rod,done}=atelier(),c=[red,0x4b8b8b,0xc58639,0x263649,white][i%5];
    orb(c,0,.69,0,.139,.235,.107);rod(0xb87650,0,.928,0,.058,.13);
    orb(0xb87650,0,1.03,.015,.098,.119,.097);orb(dark,0,1.086,-.003,.104,.08,.104);
@@ -141,22 +176,35 @@ export function life(scene){
    g.children.forEach((mesh,j)=>{
      const key=j===0?'body'+i%5:j<3?'leg':'arm'+i%5;
      if(!batches.has(key)){
-       const batch=new T.InstancedMesh(mesh.geometry,mesh.material,32);
+       const batch=new T.InstancedMesh(mesh.geometry,mesh.material,80);
        batch.frustumCulled=false;batch.castShadow=true;batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
        batches.set(key,batch);scene.add(batch);
      }else{mesh.geometry.dispose();mesh.material.dispose()}
      mesh.userData.batch=batches.get(key);
    });
  });
- return (t,cam,low)=>{
-   const s=t*.001;
+ let elapsed=0,prev;
+ return (t,cam,low,env)=>{
+   elapsed+=Math.max(0,Math.min(100,t-(prev??t)));prev=t;
+   const s=elapsed*.001;
+   const max=low?8:scene.userData.high?40:20;
+   const capacity=Math.round(max*env.density);
    boat.rotation.z=.036*Math.sin(s*1.35);boat.position.y=.16+.034*Math.cos(1.75*s);
-   fleet.forEach((v,i)=>{const u=(.152+i*.605+s*.013)%1;v.position.copy(path.getPointAt(u));const d=path.getTangentAt(u);v.rotation.y=Math.atan2(-d.z,d.x)});
+   slots.forEach(({root,models,slot},i)=>{
+     root.visible=i<Math.ceil(env.density*(low?3:scene.userData.high?10:7));
+     if(!root.visible)return;
+     const type=i===0&&env.tour?3:i===1&&env.freight?4:i===2&&env.mudik?3:[0,1,2,3,4,2,1,0,2,1][i];
+     models.forEach((m,j)=>m.visible=j===type);
+     const u=(slot*.1+s/86)%1;
+     const d=path.getTangentAt(u);root.position.copy(path.getPointAt(u));
+     root.position.x-=d.z*.49;root.position.z+=d.x*.49;
+     root.rotation.y=Math.atan2(-d.z,d.x);
+   });
    batches.forEach(b=>b.count=0);
    walkers.forEach(({g,limbs},i)=>{
-     const a=(i%4)*Math.PI/2,p=s*.088+i*2.33,q=14*Math.sin(p),d=Math.cos(p)>0?1:-1,z=18.87+(i%2)*.16;
+     const a=(i%4)*Math.PI/2,p=s*.088+i*2.33,q=14*Math.sin(p),d=Math.cos(p)>0?1:-1,z=18.77+(Math.floor(i/4)%3)*.19;
      g.position.set(q*Math.cos(a)+z*Math.sin(a),-.88,z*Math.cos(a)-q*Math.sin(a));
-     g.visible=(!low||i<8)&&g.position.distanceToSquared(cam.position)<(low?1800:4700);
+     g.visible=i<capacity&&g.position.distanceToSquared(cam.position)<(low?1800:4700);
      if(!g.visible)return;
      g.rotation.y=a+Math.PI*.5*d;
      const stride=Math.sin(q*5.2)*.52;

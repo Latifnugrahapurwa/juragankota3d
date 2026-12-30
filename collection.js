@@ -22,6 +22,10 @@ export async function loadCollection(){
    jobs.push(async()=>{
      const t=await textures.loadAsync(source(key+'.webp'));
      if(!/-[nr]$/.test(key))t.colorSpace=T.SRGBColorSpace;
+     if(t.image.width>512&&matchMedia("(pointer: coarse)").matches){
+       const smaller=document.createElement("canvas");smaller.width=smaller.height=512;
+       smaller.getContext("2d").drawImage(t.image,0,0,512,512);t.image=smaller;
+     }
      t.flipY=false;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;atlas[key]=t;
    });
  }

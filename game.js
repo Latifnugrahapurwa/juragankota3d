@@ -1,3 +1,6 @@
+import {atlas} from "./atlas.js";
+import {districts} from "./districts.js";
+import {condition,boulevard} from "./street.js";
 import {dashboard,room,chart} from "./definitive.js";
 import {sound} from "./ambience.js";
 import { ballotBox, sealVote } from "./ballot.js";
@@ -1111,7 +1114,7 @@ $("host").onclick = async () => {
     setReady(true);
     return;
   }
-  const peer = new Peer("juragankota10-" + code);
+  const peer = new Peer("juragankota11-" + code);
   peer.on("error", (e) => {
     $("msg").textContent =
       "Gagal: " + e.type + ". Muat ulang untuk mencoba lagi.";
@@ -1192,7 +1195,7 @@ function join(watch) {
     setReady(true);
   });
   peer.on("open", () => {
-    hostConn = peer.connect("juragankota10-" + code, { reliable: true });
+    hostConn = peer.connect("juragankota11-" + code, { reliable: true });
     const ping=()=>hostConn.send({type:"ping10",t:Date.now()});
     let probe;
     hostConn.on("open", () =>{
@@ -1444,6 +1447,7 @@ const board = buildBoard(scene, { TILES, xz, COLORS, icons: PROV_ICON });
 const animateCity = buildCity(scene, mesh, box);
 const updateCollection = furnish(scene);
 const animatePeople = life(scene);
+const street= boulevard(THREE,scene);
 const paint = createGraphics(renderer, scene, camera);
 setPeriod(0);
 portrait(renderer, scene.environment);
@@ -1454,8 +1458,11 @@ const draw3d = (t, active) => {
   }
   const dt = reduced ? 0 : t;
   updateCollection(dt, camera);
-  animatePeople(dt, camera, scene.userData.low);
-  animateCity(dt);
+  const env=condition(painted,hour);
+  street(env,scene.userData.low);
+  town.draw(hour,scene.userData.low);
+  animatePeople(dt,camera,scene.userData.low,env);
+  animateCity(dt,env);
   board(dt, active);
   economyFx.tick(dt);
   paint(dt, active);
@@ -1548,6 +1555,7 @@ const spot = (pos, p) => {
     z + 0.1 + Math.floor(p / 4) * 0.5,
   );
 };
+const town=districts(scene,TILES,xz,houses,marks);
 function syncScene(s) {
   if(s.market)board.prices(i=>eco.quote(s,i));
   s.players.forEach((pl, p) => {
@@ -1561,52 +1569,8 @@ function syncScene(s) {
     tokens[p].visible = !pl.out;
     tokens[p].position.copy(spot(pl.pos, p));
   });
-  TILES.forEach((t, i) => {
-    const o = s.owner[i],
-      [x, z] = xz(i);
-    if (marks[i]) {
-      scene.remove(marks[i]);
-      delete marks[i];
-    }
-    if (o === undefined) {
-      if (houses[i]) {
-        scene.remove(houses[i]);
-        delete houses[i];
-      }
-      return;
-    }
-    marks[i] = mesh(
-      box(1.7, 0.09, 0.17),
-      s.pledge[i] ? "#555555" : PC[o],
-      x,
-      0.24,
-      z + 0.86,
-    );
-    const lv = s.level[i] || 0;
-    if (houses[i]?.userData.lv === lv) return;
-    if (houses[i]) scene.remove(houses[i]);
-    const g = (houses[i] = new THREE.Group());
-    g.userData.lv = lv;
-    scene.add(g);
-    for (let h = 0; h < lv; h++) {
-      mesh(
-        box(0.4, 0.4, 0.4),
-        "#2a9d5c",
-        x - 0.66 + h * 0.44,
-        0.4,
-        z - 0.65,
-        g,
-      );
-      mesh(
-        new THREE.ConeGeometry(0.34, 0.3, 4),
-        "#d7263d",
-        x - 0.66 + h * 0.44,
-        0.75,
-        z - 0.65,
-        g,
-      ).rotation.y = H / 2;
-    }
-  });
+  town.sync(s,PC);
+  guide11.sync(s);
 }
 
 // ---------- Animasi & kamera sinematik ----------
@@ -1780,7 +1744,19 @@ function setTourView(top) {
     ),
   );
 }
+function previewLots(lv){
+  const owner={},level={};
+  if(lv>=0)TILES.forEach((t,i)=>{
+    if(t.type==="city"){owner[i]=t.group%PC.length;level[i]=lv}
+  });
+  town.sync({owner,level,pledge:{}},PC);
+}
+$("model11").onchange=()=>{
+  if(document.body.classList.contains("explore"))previewLots(+$("model11").value);
+  $("menu").open=false;
+};
 $("preview").onclick = () => {
+  $("model11").hidden=false;
   document.body.classList.replace("home", "explore");
   $("lobby").hidden = true;
   $("tour").hidden = false;
@@ -1801,6 +1777,7 @@ $("preview").onclick = () => {
 $("above").onclick = () => setTourView(true);
 $("reset").onclick = () => setTourView(false);
 $("back").onclick = () => {
+  $("model11").hidden=true;$("model11").value="-1";previewLots(-1);
   flight = null;
   sample.visible = false;
   document.body.classList.replace("explore", "home");
@@ -1873,11 +1850,13 @@ const anim = createAnim({
   xz,
   houses,
   marks,
+  invalidate:town.invalidate,
   PC,
   setFocus: (v) => {
     focus = v;
   },
 });
+const guide11=atlas({T:TILES,xz,regions,stages,eco,rp,canvas:renderer.domElement,camera,THREE,me:()=>me,select:i=>anim.select(i)});
 let prevState = null;
 let queue = Promise.resolve(),
   lastEv = 0,
@@ -2088,6 +2067,7 @@ function info(s, tile) {
     add("Lewati tanpa lelang",()=>send({type:"end"}));
     add("Lelang mulai "+rp(Math.round(eco.quote(s,i)*.55)),()=>send({type:"auction"}));
   }
+  add("Kartu provinsi · fakta & tarif",()=>guide11.open(i));
   chart(el,history);
   const detail=document.createElement("small");
   detail.textContent="Indeks "+t.sector+" • "+(s.market?.index?.[["Pangan","Industri","Wisata","Tambang"].indexOf(t.sector)]??100)+" · "+(s.news?.title||"Pasar normal");
@@ -2205,6 +2185,7 @@ function ui(s, diff) {
       : s.phase === "over"
         ? "Permainan selesai"
         : `<i style="background:${turn.color}"></i>${me === s.turn ? "Giliranmu!" : `Giliran ${turn.name}`} · Putaran ${Math.floor(s.tc / s.players.length) + 1}`;
+  $("quick11").hidden=s.phase==="lobby"||!!(s.ask||s.duel||s.election||s.auction||s.rescue||s.deal);
   dashboard(s,me,TILES,send,isHost?"Host · jeda bersama":rtt?"Bolak-balik "+rtt+" ms":"Mengukur jaringan…");
   if (!q) cardTitle = "";
   if (s.phase === "lobby") {

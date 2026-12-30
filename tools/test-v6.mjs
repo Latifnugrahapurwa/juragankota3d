@@ -713,3 +713,62 @@ console.log("V10 rules OK");
   }
 }
 console.log("V10 clock OK");
+
+// V11: use the real board coordinates and live economic rules with a minimal DOM.
+{
+  const {places,nearest,atlas}=await import("../atlas.js");
+  const {condition}=await import("../street.js");
+  const {rp}=await import("../money.js");
+  const {TILES:T,S,eco}=start(4);
+  const xz=new Function("SIDE",game.slice(game.indexOf("const xz ="),game.indexOf("await Promise.race",game.indexOf("const xz =")))+";return xz;")(13);
+  assert.deepEqual(Object.keys(places).sort(),T.filter(t=>t.type==="city").map(t=>t.name).sort());
+  assert.equal(nearest(0,0,T,xz),-1);
+  class Element{
+    children=[];value="";classList={contains:()=>false};
+    append(node){this.children.push(node)}
+    replaceChildren(){this.children=[]}
+    setAttribute(){}
+    scrollIntoView(){}
+    querySelector(){return null}
+    showModal(){this.open=true}
+    close(){this.open=false}
+    addEventListener(type,fn){this[type]=fn}
+    getBoundingClientRect(){return {left:0,top:0,width:480,height:480}}
+    text(){return [this.textContent,...this.children.map(n=>n.text())].join(" ")}
+  }
+  const ui={};
+  globalThis.document={body:new Element(),getElementById:id=>ui[id]??=new Element(),createElement:()=>new Element(),querySelector:()=>null};
+  const canvas=new Element();
+  let point,selected;
+  class Ray{ray={intersectPlane:()=>point};setFromCamera(){}}
+  const guide=atlas({T,xz,regions:imports.regions,stages:imports.stages,eco,rp,canvas,me:()=>0,select:i=>selected=i,THREE:{Raycaster:Ray,Plane:Element,Vector2:Element,Vector3:Element}});
+  ui.book11.onclick();assert.equal(ui.list11.children.length,38);ui.close11.onclick();
+  guide.sync(S);
+  for(const [i,t] of T.entries()){
+    const [x,z]=xz(i);
+    assert.equal(nearest(x,z,T,xz),t.type==="city"?i:-1);
+    if(t.type!=="city")continue;
+    point={x,z};selected=null;
+    const e={clientX:44,clientY:66,pointerId:3,button:0,isPrimary:true};
+    canvas.pointerdown(e);canvas.pointerup(e);
+    assert.equal(selected,i);
+    const text=ui.province11.text();
+    for(const v of [...places[t.name],t.name,rp(eco.quote(S,i)),rp(eco.rent(S,i))])assert.ok(text.includes(v),t.name);
+    assert.ok(!/NaN|undefined/.test(text));
+    ui.close11.onclick();
+    canvas.pointerdown(e);canvas.pointermove({...e,clientX:70});canvas.pointerup(e);
+    assert.equal(ui.atlas11.open,false);
+  }
+  ui.quick11.onclick();
+  ui.search11.value="borobudur";ui.search11.oninput();
+  assert.equal(ui.list11.children.length,1);assert.ok(ui.province11.text().includes("Jawa Tengah"));
+  guide.open(1);
+  const live=structuredClone(S);live.market.prices=118;live.owner[1]=1;live.pledge[1]=73;
+  guide.sync(live);assert.ok(ui.province11.text().includes(rp(73)));assert.ok(ui.province11.text().includes(rp(eco.quote(live,1))));
+  guide.sync({...live,phase:"duel",duel:{}});assert.equal(ui.atlas11.open,false);
+  assert.ok(condition({news:{id:"krisis"}},0).density<condition({news:{id:"mudik"}},0).density);
+  assert.ok(condition({news:{id:"banjir"}},2).wet);
+  assert.ok(condition({news:{id:"turis"}},2).tour);
+  delete globalThis.document;
+  console.log("V11 atlas 38/38, gestures, price updates and city triggers OK");
+}

@@ -387,3 +387,63 @@ dialog.fair::backdrop{background:#041819a8}
 #status time{font-variant-numeric:tabular-nums}
 @media(max-width:780px){#status{top:84px}#status time{font-size:14px}.bar button:not(.main){min-height:44px}}
 @media(max-height:490px) and (orientation:landscape){#status{top:4px}}
+
+/* Folio XI */
+#quick11{position:fixed;right:14px;top:74px;z-index:4;background:#0a312d;color:#ffe2a3;border-color:#eebd68a6;min-height:44px}
+#atlas11{margin:auto;width:min(900px,96vw);height:min(755px,94dvh);max-height:96dvh;max-width:98vw;border-radius:20px;border:1px solid #dbad62;background:linear-gradient(135deg,#19493e,#061f23);color:#fff6dd;box-shadow:0 24px 85px #020e13a6;padding:20px}
+#atlas11[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:12px}
+#atlas11::backdrop{background:#031410b8}
+#atlas11 header,.filters11{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#atlas11 small{color:#f7d498;font-weight:700;letter-spacing:.08em}
+#atlas11 h2{font:700 28px Georgia,serif}
+#atlas11 button,#atlas11 select,#atlas11 input{min-height:44px;font-size:14px}
+#atlas11 input{min-width:0;flex:1}
+#atlas11 footer{font-size:12px;color:#d6dfd8}
+.spread11{display:grid;grid-template-columns:minmax(170px,27%) 1fr;min-height:0;gap:14px}
+.spread11 aside{display:flex;flex-direction:column;min-height:0;gap:8px;min-width:0}
+#list11,#province11{overflow:auto;overscroll-behavior:contain;scrollbar-color:#ae925a #122f29;scrollbar-width:thin}
+#list11 button{width:100%;background:none;border:0;border-radius:0;border-bottom:1px solid #ffffff1f;justify-content:start;text-align:left}
+#list11 button:hover,#list11 button[aria-pressed=true]{border-radius:9px;background:#ffdc91;color:#0d3930}
+#province11{color:#26372e;border:2px solid #dab574;border-radius:13px;background:radial-gradient(ellipse at top left,#fffdf3,#f2e5c9);padding:22px;min-width:0;line-height:1.55}
+#province11 small{color:#755123}
+#province11 h2{font-size:34px;margin:5px 0}
+#province11 p{margin:8px 0 12px}
+#province11 h3{margin:18px 0 8px;border-top:1px solid #62441733;padding-top:10px}
+#province11 section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#province11 section div{background:#b77f2814;padding:9px;border-radius:8px}
+#province11 strong{display:block;color:#125145;font-size:16px}
+#province11 table{width:100%;font-size:13px;border-collapse:collapse;text-align:right}
+#province11 td,#province11 th{padding:6px 3px;border-bottom:1px solid #67411230}
+#province11 tr.current{background:#1c80541c;font-weight:800}
+#province11 tr>:first-child{text-align:left}
+#province11 button{background:#12463d;margin:2px 4px 2px 0}
+#province11 a{color:#135647;text-decoration:underline}
+@media(max-width:1119px){#quick11{left:12px;top:auto;bottom:20px;right:auto}#hud{bottom:62px}#actions:not(.lobby10){bottom:196px}}
+@media(max-width:700px){
+ #atlas11{padding:10px;gap:7px}
+ #atlas11 header h2{font-size:21px}
+ #atlas11 header small{font-size:10px}
+ .spread11{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);gap:8px}
+ #list11{display:flex;flex-shrink:0}
+ #list11 button{flex:0 0 auto;white-space:nowrap;width:auto}
+ .spread11 aside{gap:3px}
+ #province11{padding:12px}
+ #province11 section{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #province11 table{font-size:clamp(10px,3vw,13px)}
+ #province11 td,#province11 th{padding:6px 1px}
+ #quick11{top:6px;left:6px;bottom:auto;padding:6px 10px;min-height:36px}
+ body:has(#quick11:not([hidden])) #title{display:none}
+ #hud{bottom:8px}#actions:not(.lobby10){bottom:178px}
+}
+@media(max-height:500px){
+ #atlas11{padding:9px}
+ #atlas11[open]{gap:5px}
+ #atlas11 header small,#atlas11 footer{display:none}
+ #atlas11 header h2{font-size:20px}
+ #quick11{display:none}#hud{bottom:6px}
+}
+
+#province11 a{display:inline-block;margin:5px 15px 5px 0}
+#model11{width:100%;min-width:0}
+@media(min-width:701px) and (max-width:1119px){#quick11{bottom:9px}#hud{max-width:98vw}}
+@media(max-width:700px){#menu summary{min-height:38px}#atlas11 input{font-size:16px}}

@@ -15,7 +15,7 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
     g.rotateX(-Math.PI / 2);
     return add(g, mat, 0, y0 + bevel, 0);
   };
-  const walnut = surface('timber'); walnut.roughness = .38; walnut.normalScale.set(.35, .35); walnut.map.repeat.set(.12, .12); walnut.normalMap.repeat.set(.12, .12); walnut.roughnessMap.repeat.set(.12, .12);
+  const walnut = surface('timber',0xb55a3c); walnut.roughness = .38; walnut.normalScale.set(.35, .35); walnut.map.repeat.set(.12, .12); walnut.normalMap.repeat.set(.12, .12); walnut.roughnessMap.repeat.set(.12, .12);
   const gold = new THREE.MeshStandardMaterial({ color: '#e0b552', metalness: .55, roughness: .3 });
   add(new THREE.BoxGeometry(29, .5, 29), walnut, 0, -.75);      // alas
   ring(31.4, 28.2, -1.05, .42, .2, walnut);                     // bingkai tebal
@@ -24,6 +24,18 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
   const felt = surface('hide',0x317f70,.86,5); add(new THREE.BoxGeometry(23.9, .2, 23.9), felt, 0, -.1);
   ring(24.2, 23.7, -.1, .12, .04, gold);                        // lis dalam
 
+  // Tatahan kawung, satu geometri bersama untuk empat sisi bingkai.
+  const ornament=new THREE.TorusGeometry(.142,.016,5,16);
+  ornament.scale(.67,1,1);ornament.rotateX(-Math.PI/2);
+  const brassLeaves=new THREE.InstancedMesh(ornament,gold,4*29*4);
+  const stamp=new THREE.Object3D();
+  let instance=0;
+  for(let side=0;side<4;side++)for(let i=-14;i<=14;i++)for(let j=0;j<4;j++){
+    const a=side*Math.PI/2,b=a+(j+.5)*Math.PI/2;
+    stamp.position.set(i*Math.cos(a)+14.98*Math.sin(a)+.16*Math.sin(b),.423,14.98*Math.cos(a)-i*Math.sin(a)+.16*Math.cos(b));
+    stamp.rotation.y=b;stamp.updateMatrix();brassLeaves.setMatrixAt(instance++,stamp.matrix);
+  }
+  scene.add(brassLeaves);
   // bayangan lembut di tepi kain (pengganti ambient occlusion)
   const ao = document.createElement('canvas'); ao.width = ao.height = 256;
   const a = ao.getContext('2d'); a.shadowColor = '#000c'; a.shadowBlur = 22; a.lineWidth = 30; a.strokeStyle = '#000'; a.strokeRect(-15, -15, 286, 286);

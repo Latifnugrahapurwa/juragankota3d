@@ -1,7 +1,7 @@
 // Animasi presentasi saja: membaca perubahan state, tidak pernah mengubahnya.
 import * as THREE from 'three';
 
-export default function createAnim({ scene, tween, xz, houses, marks, PC, setFocus }) {
+export default function createAnim({ scene, tween, xz, houses, marks, invalidate, PC, setFocus }) {
   const bit = new THREE.BoxGeometry(.14, .14, .14), hoop = new THREE.TorusGeometry(1, .07, 8, 48);
   const basic = (color, extra) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, ...extra });
   const tilePos = i => { const [x, z] = xz(+i); return new THREE.Vector3(x, .35, z); };
@@ -36,16 +36,20 @@ export default function createAnim({ scene, tween, xz, houses, marks, PC, setFoc
   }
   async function bought(i, owner) {
     const pos = tilePos(i), mark = marks[i];
-    if (mark) tween(700, k => { mark.scale.x = Math.max(.01, k); });
+    if (mark) tween(700, k => { mark.scale.x = Math.max(.01, k);invalidate(); });
     await Promise.all([deed(pos, PC[owner]), wave(pos, PC[owner]), burst(pos, PC[owner])]);
   }
   async function built(i) {
     const g = houses[i];
-    if (g) await tween(1250, k => {
-      const fall = Math.min(1, k / .7), squash = k > .7 ? Math.sin((k - .7) / .3 * Math.PI) * .25 : 0;
-      g.position.y = 4 * (1 - fall * fall); g.scale.y = 1 - squash;
-    });
-    await Promise.all([wave(tilePos(i), '#fff3c4', 1.8), burst(tilePos(i), '#c9a77a', 18, 1)]);
+    if(g){
+      g.userData.building=true;
+      await tween(2200,k=>{
+        g.scale.y=.01+.99*(k*k*(3-2*k));
+        invalidate();
+      });
+      g.userData.building=false;g.scale.y=1;invalidate();
+    }
+    wave(tilePos(i), "#fff3c4", 1.8);burst(tilePos(i), "#c9a77a", 18, 1);
   }
   async function changes(prev, s) {
     const sold = Object.keys(s.owner).filter(i => s.owner[i] !== prev.owner[i]);

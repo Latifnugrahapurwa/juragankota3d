@@ -96,12 +96,17 @@ export function createGraphics(renderer, scene, camera) {
   try{const saved=presets.indexOf(localStorage.getItem('jk-gfx'));if(saved>=0)level=saved}catch{}
   const button=document.querySelector('#gfx');
   const sun=scene.children.find(l=>l.isDirectionalLight);
+  let adaptive=true,step=0,frames=0,elapsed=0,previous=0,slow=0,fast=0;
+  try{adaptive=localStorage.getItem("jk-adaptive11")!=="off"}catch{}
+  const option=document.querySelector("#adapt11");
   const apply=()=>{
-    const high=level===2;scene.userData.low=level===0;
+    const effective=Math.max(0,level-step);
+    option.textContent="Adaptif · "+(adaptive?"aktif":"mati");
+    const high=effective===2;scene.userData.high=high;scene.userData.low=effective===0;
     water.material.transparent=high;water.material.opacity=high ? .49:1;water.material.needsUpdate=true;
     mirror.visible=high;search.forEach(b=>b.visible=false);
-    renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.2,1.5][level]));
-    const resolution=[768,1536,2048][level];
+    renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.2,1.5][effective])*(step>level ? .78 : 1));
+    const resolution=[768,1536,2048][effective];
     if(sun.shadow.mapSize.x!==resolution){
       sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(resolution,resolution);
     }
@@ -110,11 +115,25 @@ export function createGraphics(renderer, scene, camera) {
     } else if(composer){
       composer.passes.forEach(p=>p.dispose?.());composer.dispose();composer=null;
     }
-    button.textContent='Grafis: '+['Hemat','Seimbang','Tinggi'][level];
+    button.textContent='Grafis: '+['Hemat','Seimbang','Tinggi'][effective]+(step?' ↓':'');
   };
-  button.onclick=()=>{level=(level+1)%3;try{localStorage.setItem('jk-gfx',presets[level])}catch{}apply()};
+  function reset(){step=slow=fast=frames=elapsed=0}
+  option.onclick=()=>{adaptive=!adaptive;reset();try{localStorage.setItem("jk-adaptive11",adaptive?"on":"off")}catch{}apply()};
+  button.onclick=()=>{reset();level=(level+1)%3;try{localStorage.setItem('jk-gfx',presets[level])}catch{}apply()};
   addEventListener('resize',apply);apply();
   return(t,active)=>{
+    const now=performance.now(),delta=now-previous;previous=now;
+    if(adaptive&&!document.hidden&&!document.body.classList.contains("home")&&delta>0&&delta<350){
+      elapsed+=delta;frames++;
+      if(elapsed>=3500){
+        const fps=frames*1000/elapsed;
+        slow=fps<27?slow+1:0;fast=fps>51?fast+1:0;
+        if((slow>=2&&step<=level)||(fast>=5&&step>0)){
+          step+=slow>=2?1:-1;slow=fast=0;apply();
+        }
+        frames=elapsed=0;
+      }
+    }
     normals.offset.set(t*.000036,t*.000015);
     spot.visible=!!active;
     if(active)spot.position.set(active.x,active.y+7,active.z);
