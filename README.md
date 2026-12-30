@@ -1,10 +1,20 @@
-# Juragan Kota 3D · V11
+# Juragan Kota 3D · V11.5
 
 Game dagang properti 3D, 2-8 pemain beda perangkat, plus penonton.
 
-## Memasang pembaruan V11
+## Memasang pembaruan V11.5
 
-Ekstrak isi ZIP pembaruan di direktori sumber V10 yang berisi index.html. Timpa file bernama sama dan pertahankan seluruh file lainnya, termasuk assets/. Jangan gabungkan ruangan V10 dan V11. Mulai ulang sesi dan muat ulang halaman di seluruh perangkat.
+Ekstrak isi ZIP pembaruan di direktori sumber V11 yang berisi index.html. Timpa file bernama sama dan pertahankan seluruh file lainnya, termasuk assets/. Jangan gabungkan ruangan V11 dan V11.5. Mulai ulang sesi dan muat ulang halaman di seluruh perangkat.
+
+## Tongkrongan Update
+
+*Simulasi Kaya Raya dengan Risiko Kehilangan Teman*
+
+Host memilih Formal, Santai, Tongkrongan atau Chaos di lobi. Humor dan narasi tidak mengubah harga, peluang dadu maupun aturan kartu.
+
+Buka **Nongkrong** untuk mengirim emoji dan pesan cepat, menanggapi Kabar Kota atau melihat hubungan antarpemain. Host membatasi reaksi menjadi satu tiap 2,4 detik. Kabar Kota menyimpan 32 kabar terbaru dalam sesi. Bisukan pemain secara lokal jika perlu.
+
+Setelah laga, buka Peringkat untuk mengunduh kartu PNG 9:16, 1:1 atau 16:9. Periksa nama dan statistik sebelum membagikannya sendiri.
 
 ## Living Indonesian City
 

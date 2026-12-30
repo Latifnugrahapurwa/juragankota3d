@@ -1,6 +1,6 @@
 import { job, activity } from "./market.js";
 // Host owns offers and commitments. Arithmetic is in thousands of rupiah.
-export function contracts(S, T, finish, broadcast, schedule) {
+export function contracts(S, T, finish, broadcast, schedule,social) {
   const P = (i) => S.players[i],
     valid = (i) => Number.isInteger(i) && P(i) && !P(i).out && !P(i).away;
   const available = (i, side) =>
@@ -47,6 +47,8 @@ export function contracts(S, T, finish, broadcast, schedule) {
   function close(text) {
     const d = S.deal;
     if (!d) return;
+    if(text==="Tawaran ditarik.")P(d.from).stats.cancel=(P(d.from).stats.cancel||0)+1;
+    if(text==="Tawaran ditolak.")social?.publish("failed",d.from,"Tawaran "+P(d.from).name+" ditolak.");
     S.deal = null;
     S.phase = d.resume;
     record(text);
@@ -62,6 +64,8 @@ export function contracts(S, T, finish, broadcast, schedule) {
       if (a.op === "accept") {
         if (!eligible(old, i)) return;
         const j = old.from;
+        social?.link("trade",i,j);if(old.fund)social?.link("invest",i,j);
+        social?.publish("trade",j,P(j).name+" dan "+P(i).name+" sepakat berdagang.");
         for(const id of [j,i]) P(id).stats.trades++;
         const swap = (x, y, v) => {
           for (const t of v.tiles) {

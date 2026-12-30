@@ -37,6 +37,9 @@ function chirp(freq,seconds,volume,delay=0,ratio=.45){
   o.connect(g).connect(master);o.start(t);o.stop(t+seconds+.02);
 }
 export function sound(event){
+  if(event==="pop")chirp(390,.12,.105,0,2.1);
+  if(event==="wow")chirp(600,.45,.12,0,.22);
+  if(event==="cricket")for(let j=0;j<4;j++)chirp(3650,.06,.054,j*.11,1.035);
   if(event==="shake")for(let i=0;i<10;i++)chirp(300+Math.random()*450,.095,.19,i*.077);
   if(event==="coin")chirp(2160,.34,.09,0,.97);
   if(event==="turn")chirp(560,.31,.12,0,1.5);

@@ -1,3 +1,5 @@
+import {tones} from "./tongkrongan.js";
+import {shareResults} from "./hangout.js";
 import {rp} from "./money.js";
 import {job, professions, round, policies} from "./market.js";
 const $=id=>document.getElementById(id);
@@ -58,7 +60,7 @@ function panel(title){
 const mode=n=>({12:"Kilat",20:"Reguler",35:"Maraton",0:"Klasik"})[n]||"Kustom";
 export function room(root,s,host,me,send){
   root.classList.add("lobby10");
-  add(root,"b",mode(s.limit)+(s.limit?" · "+s.limit+" ronde":" · tanpa batas")+" / Duel "+s.format+(s.unique?" / Profesi unik":""));
+  add(root,"b",mode(s.limit)+(s.limit?" · "+s.limit+" ronde":" · tanpa batas")+" / "+tones[s.tone]+" / Duel "+s.format+(s.unique?" / Profesi unik":""));
   function select(label,items,value,change){
     const row=add(root,"label",label+" ");
     const box=add(row,"select","");
@@ -72,6 +74,7 @@ export function room(root,s,host,me,send){
       const n=Number(prompt("Jumlah ronde (5–100)",s.limit||20));
       if(Number.isInteger(n)&&n>=5&&n<=100)set({limit:n});else set({limit:s.limit});
     });
+    select("Bahasa",tones.map((t,i)=>[i,t]),s.tone,tone=>set({tone:+tone}));
     select("Duel",["Draft","Acak","Bebas"].map(v=>[v,v]),s.format,v=>set({format:v}));
     add(root,"button",s.unique?"Izinkan profesi sama":"Wajibkan profesi unik",()=>set({unique:!s.unique}));
   }
@@ -85,7 +88,7 @@ setInterval(()=>{
   clock.textContent=n+" dtk";
   clock.classList.toggle("warn10",n<=5);
 },160);
-function podium(s,T){
+function podium(s,T,me){
   panel(s.log);
   const rows=s.ranking.map(i=>s.players[i]);
   add(dialog,"p","Kekayaan bersih • "+mode(s.limit)+" · "+s.market.round+" ronde");
@@ -104,6 +107,7 @@ function podium(s,T){
     const max=Math.max(...rows.map(value));
     if(max>0)add(dialog,"p",title+" • "+rows.filter(p=>value(p)===max).map(p=>p.name).join(", "));
   }
+  shareResults(dialog,s,me);
   for(const entry of s.market.history)add(dialog,"small",typeof entry==="string"?entry:"R"+entry.round+" · "+entry.text);
 }
 export function dashboard(s,me,T,send,latency){
@@ -113,8 +117,8 @@ export function dashboard(s,me,T,send,latency){
   $("actions").classList.toggle("lobby10",s.phase==="lobby");
   if(s.phase==="lobby")return;
   if(s.phase==="over"&&s.ranking){
-    if(!ended){ended=true;podium(s,T)}
-    add($("actions"),"button","Peringkat",()=>podium(s,T));return;
+    if(!ended){ended=true;podium(s,T,me)}
+    add($("actions"),"button","Peringkat",()=>podium(s,T,me));return;
   }
   const bar=$("status");
   if(s.limit)add(bar,"span","/ "+s.limit);

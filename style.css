@@ -447,3 +447,42 @@ dialog.fair::backdrop{background:#041819a8}
 #model11{width:100%;min-width:0}
 @media(min-width:701px) and (max-width:1119px){#quick11{bottom:9px}#hud{max-width:98vw}}
 @media(max-width:700px){#menu summary{min-height:38px}#atlas11 input{font-size:16px}}
+
+/* Tongkrongan • XI.5 */
+#lobby{padding:18px 23px 22px;gap:7px;scrollbar-width:thin}
+#lobby header{display:grid;justify-items:center}
+#hero115{width:100%;height:clamp(95px,19vh,182px);object-fit:cover;object-position:center 38%;border-radius:14px;border:1px solid #ffda9177}
+#lobby h1{line-height:0;margin:5px 0}
+#lobby h1 img{width:min(270px,70vw);display:block}
+#lobby header p{font:italic 15px/1.3 Georgia,serif;color:#fff6e5;max-width:265px}
+#title img{display:block}
+#club115{margin:auto;width:min(458px,95vw);max-height:88dvh;border:1px solid #eac77888;background:linear-gradient(155deg,#10453c,#101827 70%);color:#fff6e5;border-radius:20px;padding:17px;box-shadow:0 30px 90px #001814aa}
+#club115[open]{display:flex;flex-direction:column;gap:9px}
+#club115::backdrop{background:#04151288}
+#club115 header,#socialTabs{display:flex;align-items:center;justify-content:space-between;gap:3px}
+#club115 header b,#social115 small,#wait115{color:#eac778;letter-spacing:.08em;font-size:12px}
+#socialTabs button{flex:1;padding:6px 2px;font-size:13px;min-height:44px}
+#club115 [aria-pressed=true]{background:#eac778;color:#0b2926}
+#social115{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#social115 article{border-radius:14px;padding:14px;background:#ffffff09;border:1px solid #eac7782b;margin-bottom:10px}
+#social115 h3{font-size:16px;margin:7px 0}
+#social115 p{color:#cfe3dc;margin-block:6px}
+#social115 button{margin:3px;padding:6px 9px;font-size:14px;min-height:44px}
+#club115 footer{font-size:12px;color:#cfe3dc}
+.wheel115{width:min(269px,79vw);aspect-ratio:1;margin:0 auto;position:relative;background:radial-gradient(circle,#eac7781c,transparent 68%)}
+.wheel115:before{content:"";position:absolute;inset:34%;background:url(assets/juragan.svg) center/contain no-repeat}
+#social115 .wheel115 button{position:absolute;translate:-50% -50%;background:#123833;border-color:#edce8059;border-radius:50%;font-size:22px;width:46px;height:46px;margin:0}
+#open115{position:fixed;right:14px;top:127px;z-index:4;background:#102927;border-color:#65e6ab99;color:#a3f7cb;min-height:44px}
+#headline115,.bubble115{position:fixed;z-index:10;pointer-events:none;left:50%;translate:-50% -100%;background:#102927f5;color:#fff6e5;border:1px solid #eac778a6;border-radius:15px;box-shadow:0 9px 20px #0003;padding:10px 15px;font-weight:700;text-align:center}
+#headline115{bottom:23%;translate:-50% 0;max-width:min(90vw,500px);width:max-content}
+#headline115.pop115{font-size:18px;background:#352561;border-color:#a78bfa;animation:drama115 .4s ease-out}
+.bubble115{max-width:220px;font-size:16px;animation:drama115 .23s ease-out}
+.bubble115:after{content:"";position:absolute;left:48%;top:100%;border:8px solid transparent;border-top-color:#eac778}
+@keyframes drama115{from{scale:.78;opacity:0;rotate:-4deg}to{scale:1;opacity:1}}
+.status115{color:#65e6ab}
+#detail10 button{margin-right:6px}
+@media(min-width:1120px){#chat{top:184px}#info:not([hidden])~#open115{right:375px}}
+@media(max-width:1119px){#open115{top:auto;bottom:9px;right:12px}}
+@media(max-width:700px){#open115{bottom:auto;right:6px;top:86px;font-size:12px;padding:4px 7px;min-height:36px}#status{max-width:62vw}#headline115{bottom:33%;font-size:12px}#chat{top:135px}#socialTabs button{font-size:12px}#lobby{padding:12px 18px}}
+@media(max-height:740px){#hero115{height:82px}#lobby h1 img{width:200px}#lobby{gap:4px}}
+@media(max-height:490px){#open115{top:56px;left:6px;right:auto;bottom:auto}#headline115{bottom:26%}}

@@ -5,6 +5,7 @@ const game = readFileSync(new URL("../game.js", import.meta.url), "utf8");
 const imports = Object.assign(
   {},
   await import("../market.js"),
+  await import("../tongkrongan.js"),
   await import("../arena.js"),
   await import("../contracts.js"),
   await import("../expansion.js"),
@@ -21,7 +22,7 @@ const run = new Function(
     game.indexOf("const PROV ="),
     game.indexOf("// ---------- Jaringan"),
   ) +
-    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn}",
+    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social}",
 );
 function start(n = 2) {
   timers.length = 0;
@@ -771,4 +772,27 @@ console.log("V10 clock OK");
   assert.ok(condition({news:{id:"turis"}},2).tour);
   delete globalThis.document;
   console.log("V11 atlas 38/38, gestures, price updates and city triggers OK");
+}
+
+{
+ const {S,social,act,view,land}=start(3);
+ S.players[0].pos=1;land(0);act(0,{type:"buy"});
+ assert.equal(S.kabar[0].kind,"buy");
+ const row=S.kabar[0], id=row.id;
+ assert.ok(social.react(1,{kind:"emoji",v:0},3000));
+ assert.equal(social.react(1,{kind:"quick",v:1},3001),undefined);
+ assert.ok(social.react(1,{kind:"vote",id,v:1},6000));
+ assert.equal(row.votes[1],1);
+ social.react(1,{kind:"vote",id,v:1},9000);
+ assert.equal(row.votes[1],undefined);
+ assert.equal(view(1).players[0].stats,undefined);
+ for(let n=0;n<3;n++)social.link("duel",n%2,1-n%2);
+ assert.equal(S.pairs["duel-0-1"].active,true);
+ S.tone=0;
+ assert.equal(social.react(1,{kind:"quick",v:0},12000),undefined);
+ assert.equal(imports.flavor(0,0,0),"");
+ for(let n=0;n<40;n++)social.publish("buy",0,"test");
+ assert.equal(S.kabar.length,32);
+ assert.equal(social.react(1,{kind:"vote",id,v:1},15000),undefined);
+ console.log("V11.5 social OK");
 }

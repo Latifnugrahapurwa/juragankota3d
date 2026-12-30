@@ -248,7 +248,7 @@ export function side(c, s) {
   });
 }
 let lastMsg = 0;
-export function chat(list = [], send) {
+export function chat(list = [], send,muted=new Set()) {
   const box = document.getElementById("chat"),
     log = document.getElementById("chatlog"),
     form = document.getElementById("chatform");
@@ -263,10 +263,11 @@ export function chat(list = [], send) {
   list
     .filter((m) => m.n > lastMsg)
     .forEach((m) => {
-      lastMsg = m.n;
+      lastMsg = m.n;if(muted.has(m.seat))return;
       const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
       const row = document.createElement("p"),
         name = document.createElement("b");
+      row.dataset.seat=m.seat;
       name.textContent = m.name + ": ";
       row.append(name, m.text);
       log.append(row);
