@@ -71,8 +71,22 @@ function foliage(name){
  };
  return m;
 }
+// Motif elips kawung pada kain, tetap menggunakan normal dan roughness tenun.
+function silk(color){
+ const m=surface("weave",color,.59);
+ m.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`#include <map_fragment>
+    vec2 cell=fract(vMapUv*6.)-.5;
+    vec2 petal=abs(cell)-.22;
+    float motif=length(vec2((petal.x+petal.y)*2.45,(petal.x-petal.y)*6.));
+    float line=1.-smoothstep(.04,.14,abs(motif-.88));
+    float fade=1.-smoothstep(.08,.27,length(fwidth(vMapUv*6.)));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.63,.24),line*fade*.64);`);
+ };
+ return m;
+}
 export function atelier(root,color,skin){
- const palette={skin:new T.MeshStandardMaterial({color:skin,roughness:.5}),hair:surface('leather',0x382520,.48),leather:surface('leather',0x684431,.35),brass:materials.brass.clone(),silk:surface('weave',color,.55)};
+ const palette={skin:new T.MeshStandardMaterial({color:skin,roughness:.58}),hair:surface('leather',0x382520,.48),leather:surface('leather',0x684431,.35),brass:materials.brass.clone(),silk:silk(color)};
  models.nusantara.getObjectByName('atelier').traverse(part=>{
   if(!part.isMesh)return;
   const m=new T.Mesh(part.geometry,palette[part.material.name]);
@@ -120,11 +134,14 @@ export function furnish(scene){
  return (time,camera)=>{
    breeze.value=time*.001;
    const low=scene.userData.low;
+   const weather=scene.userData.weather;
+   materials.glass.emissiveIntensity=(weather?.night?1.18:weather?.dusk?.56:.025)*(weather?.crisis?.27:1);
+   materials.paving.roughness=weather?.wet?.35:.84;
    for(const b of batches){
      const ids=[];
      for(let i=0;i<b.points.length;i++){
        const d=b.points[i].pos.distanceToSquared(camera.position);
-       if(b.house&&((d<(low?75:265))!==(b.level==='nusantara')))continue;
+       if(b.house&&((d<scene.userData.profile.lod)!==(b.level==='nusantara')))continue;
        if(b.level==='shrub'&&((low&&d>400)||(i%3!==0&&d>800)))continue;
        if(b.level==='fern'&&d>676&&i%(low?4:2))continue;
        ids.push(i);

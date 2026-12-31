@@ -1,6 +1,23 @@
-# Juragan Kota 3D · V12.5.2 Motion Pictures
+# Juragan Kota 3D · V12.5.3 City of Dreams
 
-Ekstrak isi ZIP di folder V12.5.1 yang berisi index.html. Timpa file bernama sama dan pertahankan aset lama termasuk assets/bangkit.mp3. Deploy ulang dan muat ulang semua perangkat. Buat ruangan baru karena jadwal lemparan berubah dan kanal MQTT kini memakai jk3d-v1252.
+Ekstrak ZIP ke folder V12.5.2 yang memuat index.html. Timpa file bernama sama dan pertahankan semua aset lama. Deploy ulang lalu muat ulang halaman pada setiap perangkat. Protokol multiplayer dan aturan ekonomi tetap sama.
+
+## Menikmati kota
+
+Mulai dari Pengaturan → Grafis → Balanced dengan mode adaptif aktif. Coba suasana malam dan Cuaca visual → Hujan untuk melihat pantulan lampu di jalan. Pilih Ikuti permainan untuk kembali ke cuaca otomatis. Pilihan cuaca disimpan di perangkat masing-masing dan tidak mengubah peristiwa permainan.
+
+| Profil | Batas rasio piksel | Sisi peta bayangan | Kendaraan utama | Pejalan kaki | Partikel hujan |
+|---|---:|---:|---:|---:|---:|
+| Performance | 1 | 768 | 4 | 8 | 120 |
+| Balanced | 1,25 | 1536 | 8 | 22 | 420 |
+| High | 1,5 | 2048 | 12 | 32 | 850 |
+| Ultra | 1,85 | 3072 | 12 | 40 | 1500 |
+
+Angka menunjukkan batas atas. Ada hingga tiga angkot tambahan di jalur berlawanan. Aktivitas kota merespons pembangunan, krisis dan festival. Pantulan jalan menggunakan efek cahaya lokal. High dan Ultra juga merender pantulan planar di air. Mode adaptif menurunkan kualitas saat laju gambar rendah berkepanjangan dan memulihkannya bertahap.
+
+## Pemeriksaan V12.5.3
+
+Jalankan `node tools/test-city1253.mjs` untuk simulasi satu putaran lalu lintas, penyeberangan, perubahan aktivitas dan kapasitas objek. Uji ini memakai objek tiruan. Untuk uji visual, bandingkan keempat profil pada sudut kamera yang sama, termasuk saat hujan malam dan saat kembali dari tab lain. FPS, shader WebGL dan tampilan perangkat fisik perlu diperiksa di browser.
 
 ## Kamera
 

@@ -49,6 +49,9 @@ export function figure(_,unused,root,id,color){
  const arm=[-1,1].map(s=>pivot(body,s*.167,.26,.02)),legs=pivot(detail,0,.23,0);
  const expression=pivot(head,0,.223,.245),brows=[-1,1].map(s=>pivot(head,.098*s,.277,.242));
  const mouth=pivot(head,0,.12,.254),phone=pivot(arm[1],0,-.211,.10),cash=pivot(arm[0],0,-.194,.1);
+ // Variasi siluet tetap memakai rig dan aksesoris bersama.
+ head.scale.set(.96+.025*(id%4),.975+.015*(id%5),1);
+ body.scale.set(.94+.028*(id%5),.98+.018*(id%4),1);
  const groups=new Map();
  let node=detail;
  function build(geo,c,x,y,z,rx=0,ry=0,rz=0){
@@ -96,6 +99,16 @@ export function figure(_,unused,root,id,color){
    o(ink,s*.095,0,.02,.014,.017,.006);
    o("#ffffff",s*.095-.006,.008,.026,.005);
    node=brows[s<0?0:1];o(hair,0,0,0,.063,.01,.013);
+ }
+ node=body;
+ // Lis dan motif silang di tepi kain.
+ for(const side of [-1,1]){
+   box(cream,side*.069,.256,.119,.028,.093,.017,-side*.46);
+   for(let n=0;n<4;n++){
+     const x=side*(.045+n*.034),z=.158-.038*n*n/9;
+     box(id%2?cream:gold,x,.061,z,.021,.021,.009,Math.PI/4);
+     box(ink,x,.061,z+.006,.009,.009,.005,Math.PI/4);
+   }
  }
  node=mouth;
  build(new T.TorusGeometry(.064,.007,6,20,1.45),"#823927",0,.034,0,0,0,-2.296);
@@ -207,9 +220,10 @@ export function figure(_,unused,root,id,color){
  build(new T.SphereGeometry(1,12,6).scale(.27,.15,.254),id===10?"#00744e":hair,0,1.01,0);
  for(const s of [-1,1])build(new T.SphereGeometry(.029,6,5),ink,.094*s,.825,.256);
  build(new T.CylinderGeometry(.274,.274,.04,12),gold,0,1,0);
- const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.43,metalness:.1});
+ const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.045});
+ const polish=new T.MeshStandardMaterial({vertexColors:true,roughness:.18,metalness:.12});
  for(const [part,bin] of groups){
-   const g=mergeGeometries(bin),m=new T.Mesh(g,mat);m.castShadow=m.receiveShadow=true;part.add(m);
+   const g=mergeGeometries(bin),m=new T.Mesh(g,part===expression?polish:mat);m.castShadow=m.receiveShadow=true;part.add(m);
    bin.forEach(a=>a.dispose());
  }
  root.scale.setScalar(1.1);far.visible=false;

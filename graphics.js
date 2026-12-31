@@ -1,3 +1,4 @@
+import {profiles} from "./traffic.js";
 import { environment } from './collection.js';
 // Tekstur PBR, pantulan planar, bloom, cahaya volumetrik, dan color grading.
 import * as THREE from 'three';
@@ -91,7 +92,7 @@ export function createGraphics(renderer, scene, camera) {
     chain.addPass(new RenderPass(scene,camera));chain.addPass(new UnrealBloomPass(size,.14,.26,1.42));
     chain.addPass(new OutputPass());chain.addPass(new ShaderPass(Grade));return chain;
   }
-  const presets=['low','balanced','high'];
+  const presets=['low','balanced','high','ultra'];
   let level=matchMedia('(pointer: coarse)').matches?0:1;
   try{const saved=presets.indexOf(localStorage.getItem('jk-gfx'));if(saved>=0)level=saved}catch{}
   const button=document.querySelector('#gfx');
@@ -102,11 +103,14 @@ export function createGraphics(renderer, scene, camera) {
   const apply=()=>{
     const effective=Math.max(0,level-step);
     option.textContent="Adaptif · "+(adaptive?"aktif":"mati");
-    const high=effective===2;scene.userData.high=high;scene.userData.low=effective===0;
+    const profile=profiles[effective],high=effective>=2;
+    scene.userData.profile=profile;scene.userData.tier=effective;
+    mirror.getRenderTarget().setSize(effective===3?768:384,effective===3?768:384);
+    scene.userData.high=high;scene.userData.low=effective===0;
     water.material.transparent=high;water.material.opacity=high ? .49:1;water.material.needsUpdate=true;
     mirror.visible=high;search.forEach(b=>b.visible=false);
-    renderer.setPixelRatio(Math.min(devicePixelRatio,[1,1.2,1.5][effective])*(step>level ? .78 : 1));
-    const resolution=[768,1536,2048][effective];
+    renderer.setPixelRatio(Math.min(devicePixelRatio,profile.ratio)*(step>level ? .78 : 1));
+    const resolution=profile.shadow;
     if(sun.shadow.mapSize.x!==resolution){
       sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(resolution,resolution);
     }
@@ -115,11 +119,11 @@ export function createGraphics(renderer, scene, camera) {
     } else if(composer){
       composer.passes.forEach(p=>p.dispose?.());composer.dispose();composer=null;
     }
-    button.textContent='Grafis: '+['Hemat','Seimbang','Tinggi'][effective]+(step?' ↓':'');
+    button.textContent='Grafis: '+profile.name+(step?' ↓':'');
   };
   function reset(){step=slow=fast=frames=elapsed=0}
   option.onclick=()=>{adaptive=!adaptive;reset();try{localStorage.setItem("jk-adaptive11",adaptive?"on":"off")}catch{}apply()};
-  button.onclick=()=>{reset();level=(level+1)%3;try{localStorage.setItem('jk-gfx',presets[level])}catch{}apply()};
+  button.onclick=()=>{reset();level=(level+1)%4;try{localStorage.setItem('jk-gfx',presets[level])}catch{}apply()};
   addEventListener('resize',apply);apply();
   return(t,active)=>{
     const now=performance.now(),delta=now-previous;previous=now;
@@ -134,6 +138,10 @@ export function createGraphics(renderer, scene, camera) {
         frames=elapsed=0;
       }
     }
+    search.forEach((b,i)=>{
+      b.visible=scene.userData.tier>=2&&scene.userData.celebrate;
+      if(b.visible)b.rotation.z=(i?1:-1)*(.28+.16*Math.sin(t*.001));
+    });
     normals.offset.set(t*.000036,t*.000015);
     spot.visible=!!active;
     if(active)spot.position.set(active.x,active.y+7,active.z);

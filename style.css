@@ -693,3 +693,4 @@ dialog.fair::backdrop{background:#041819a8}
 #mix1252 input{width:100%;padding:0;accent-color:#edc87a;min-height:36px}
 #menu:has(#lens1252) > div{width:min(268px,91vw);max-height:calc(100dvh - 100px)}
 #scene124 small+small{padding-top:5px;color:#9fdfca}
+#menu #weather1253{display:block;width:100%;margin-top:5px}

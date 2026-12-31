@@ -1,3 +1,4 @@
+import {roadAt} from "./traffic.js";
 import {place,surface} from './collection.js';
 import { garden } from './surfaces.js';
 import { festival } from './festival.js';
@@ -123,6 +124,14 @@ export default function buildCity(scene, mesh, box) {
   for (let i=0;i<4;i++) {
     at(0,0,i*Math.PI/2);
     B(36,.06,2,M.road,0,-1.02,17);
+    for(let k=-3;k<=3;k++)B(1.65,.012,.135,M.plain,0,-.95,17+k*.247);
+    B(.08,.012,.9,M.plain,-1.42,-.95,17.5);
+    B(.08,.012,.9,M.plain,1.42,-.95,16.5);
+    for(const x of [-1.25,1.25]){
+      B(.06,1.85,.06,M.dark,x,-.95,18.14);
+      B(.25,.68,.18,M.dark,x,.4,18.14);
+    }
+    B(.044,2.8,.044,M.gold,8.4,-.9,18.32);
     for(const z of [15.9,18.1]) B(36.3,.04,.06,M.gold,0,-.97,z);
     for(let j=-15;j<=15;j+=1.5) B(.64,.012,.04,M.plain,j,-.955,17);
   }
@@ -221,26 +230,18 @@ export default function buildCity(scene, mesh, box) {
     grouped.forEach((parts,m)=>mesh(mergeGeometries(parts),m,0,0,0,g));
     scene.add(g); return { g, offset: [0,42,83][i] };
   });
-  const R = 17, radius = 1.35, straight = 2*(R-radius);
-  const segment = straight + Math.PI*radius/2;
-  let previous, elapsed = 0;
   return function drive(t,env) {
     M.road.roughness=env.wet ? .21 : .93;
     M.road.color.set(env.wet?0x677989:0xffffff);
     glow.emissiveIntensity=env.night?2.1:env.dusk?1.1:.18;
-    // RAF timestamps are milliseconds. Discard long gaps when resuming a tab.
-    elapsed += Math.min(120, Math.max(0,t-(previous ?? t)));
-    previous=t;
+    M.road.envMapIntensity=env.wet?1.45:.48;
+    M.road.normalScale.setScalar(env.wet?.25:.65);
     animateGarden(t);animateFestival(t);
     cars.forEach((c,i) => {
       c.g.visible=i<Math.ceil(3*env.density);if(!c.g.visible)return;
-      const p = ((c.offset/136 + elapsed/77000)%1)*4*segment;
-      const a = Math.floor(p/segment)*Math.PI/2, q = p%segment;
-      const bend = Math.max(0,q-straight)/radius;
-      const x = radius-R + Math.min(straight,q) + radius*Math.sin(bend);
-      const z = R-radius + radius*Math.cos(bend);
-      c.g.position.set(x*Math.cos(a)+z*Math.sin(a)-.48*Math.sin(a+bend), -.97, z*Math.cos(a)-x*Math.sin(a)-.48*Math.cos(a+bend));
-      c.g.rotation.y = a+bend;
+      const {x,z,yaw}=roadAt(env.junction,i,true);
+      c.g.position.set(x,-.97,z);c.g.rotation.y=yaw;
+      env.vehicles.push({x,z,yaw,length:.77});
     });
   };
 }

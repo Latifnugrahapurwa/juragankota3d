@@ -1,3 +1,4 @@
+import {cityClock,dreams} from "./dreams.js";
 import {rollTime,cameraIntent,blockedView} from "./motion.js";
 import {soundscape} from "./ambience.js";
 import {cleanHUD} from "./clean.js";
@@ -1731,6 +1732,9 @@ const animateCity = buildCity(scene, mesh, box);
 const updateCollection = furnish(scene);
 const animatePeople = life(scene);
 const street= boulevard(THREE,scene);
+const world1253=dreams(scene,xz),advanceCity=cityClock(),weather1253=$("weather1253");
+try{weather1253.value=localStorage.getItem("jk-rain1253")||"auto"}catch{}
+weather1253.onchange=()=>{try{localStorage.setItem("jk-rain1253",weather1253.value)}catch{}};
 const paint = createGraphics(renderer, scene, camera);
 setPeriod(0);
 portrait(renderer, scene.environment);
@@ -1740,15 +1744,25 @@ const draw3d = (t, active) => {
     setPeriod((hour + 1) % 4);
   }
   const dt = reduced ? 0 : t;
-  updateCollection(dt, camera);
   const env=condition(painted,hour);
+  if(weather1253.value==="dry"||weather1253.value==="rain")env.wet=weather1253.value==="rain";
+  advanceCity(dt,painted,env);
+  scene.userData.weather=env;
+  const lightFactor=env.wet?.69:1;
+  sun.intensity=periods[hour][3]*lightFactor;
+  sky.intensity=periods[hour][7]*(env.wet?.86:1);
+  scene.backgroundIntensity=env.wet?.78:1.15;
+  scene.fog.near=env.wet?50:110;scene.fog.far=env.wet?148:260;
+  scene.fog.color.set(env.night?0x182339:env.wet?0x91a6ae:0x174343);
+  updateCollection(dt,camera);
   soundscape(painted,env,hostNow());
   street(env,scene.userData.low);
-  town.draw(hour,scene.userData.low,shot?.dim??1);
+  town.draw(hour,scene.userData.low,(shot?.dim??1)*(env.crisis?.42:1));
   tokens.forEach((g,i)=>tickActor(g,t,camera.position.distanceToSquared(g.position),scene.userData.low,reduced,i===painted?.turn,g.userData.struggling));
   if(sample.visible)tickActor(sample,t,0,false,reduced,true,false);
   animatePeople(dt,camera,scene.userData.low,env);
   animateCity(dt,env);
+  world1253(env,tokens,houses);
   board(dt, active);
   economyFx.tick(dt);
   paint(dt, active);

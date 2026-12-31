@@ -4,7 +4,9 @@ import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js"
 import {surface} from "./collection.js";
 
 // Miniatur terinspirasi arsitektur kawasan, bukan replika bangunan tertentu.
-const style=name=>name==="DKI Jakarta"?"metro":name==="Sumatera Barat"?"gadang":
+const style=name=>name==="DKI Jakarta"?"metro":name==="Aceh"?"krong":
+ /Sumatera Utara/.test(name)?"bolon":/Maluku/.test(name)?"baileo":
+ /Sulawesi Utara/.test(name)?"walewangko":name==="Sumatera Barat"?"gadang":
  name==="Sulawesi Selatan"?"tongkonan":name==="Bali"?"meru":
  /Papua Pegunungan|Papua Tengah/.test(name)?"honai":
  /Kalimantan/.test(name)?"panjang":/Jawa|Yogyakarta|Banten/.test(name)?"joglo":
@@ -18,7 +20,12 @@ function model(kind){
    g.rotateX(rx);g.rotateZ(rz);g.translate(x,y,z);
    if(color===null){glass.push(g);return}
    const data=new Float32Array(g.attributes.position.count*3),c=new T.Color(color);
-   for(let j=0;j<data.length;j+=3)c.toArray(data,j);
+   for(let j=0;j<data.length;j+=3){
+     // Oklusi statis untuk alas dan sisi bawah ornamen.
+     const n=j/3,h=g.attributes.position.getY(n);
+     const ao=(.72+.28*Math.min(1,Math.max(0,h*6)))*(g.attributes.normal.getY(n)<-.5?.68:1);
+     data[j]=c.r*ao;data[j+1]=c.g*ao;data[j+2]=c.b*ao;
+   }
    g.setAttribute("color",new T.BufferAttribute(data,3));solid.push(g);
  }
  const b=(color,x,y,z,w,h,d,rz,rx)=>add(new T.BoxGeometry(w,h,d),color,x,y,z,rz,rx);
@@ -73,7 +80,18 @@ function model(kind){
      b(red,0,.358,.25,1.36,.04,.18,0,.17);
    }else{
      for(let i=-2;i<=2;i++)for(const z of [-.175,.175])b(teak,i*.26,.19,z,.047,.34,.046);
-     facade(.31,1.19,5);
+     if(kind==="baileo"){
+       for(let j=-3;j<=3;j++)for(const side of [-1,1])b(teak,j*.182,.476,.185*side,.037,.31,.04);
+       b(teak,0,.324,0,1.36,.06,.5);
+     }else facade(.31,1.19,5);
+     for(let n=-5;n<=5;n++){
+       b(n%2?red:brass,n*.111,.286,.245,.054,.054,.022,Math.PI/4);
+       b(teak,n*.111,.286,.262,.021,.021,.008,Math.PI/4);
+     }
+     if(kind==="walewangko")for(const side of [-1,1]){
+       b(teak,side*.42,.165,.268,.47,.045,.114,side*.61);
+       b(brass,side*.42,.245,.297,.47,.018,.014,side*.61);
+     }
      for(let n=0;n<4;n++)b(teak,0,.09+n*.056,.283-n*.04,.28,.06,.095);
      if(kind==="gadang"||kind==="tongkonan"){
        const rise=kind==="gadang"?.45:.28;
@@ -82,6 +100,17 @@ function model(kind){
          for(const side of [-1,1])b(kind==="gadang"?slate:red,i*.098,y+.128,.15*side,.113/Math.cos(r),.052,.43,r,side*.75);
          b(brass,i*.098,y+.28,0,.115/Math.cos(r),.036,.065,r);
        }
+     }else if(kind==="krong"||kind==="bolon"||kind==="baileo"||kind==="walewangko"){
+       const rise=kind==="bolon"?.48:kind==="krong"?.36:.26;
+       for(let n=-8;n<=8;n++){
+         const u=n/8,curve=kind==="bolon"?.23*u*u:0;
+         for(const sign of [-1,1]){
+           b(kind==="baileo"?teak:kind==="bolon"?slate:red,n*.084,.64+rise/2+curve,.176*sign,.093,.045,Math.hypot(.35,rise),0,sign*Math.atan2(rise,.35));
+           if(n%2===0)b(brass,n*.084,.64+curve,.34*sign,.035,.072,.025);
+         }
+         b(brass,n*.084,.65+rise+curve,0,.09,.041,.05);
+       }
+       if(kind==="krong")for(const side of [-1,1])b(teak,side*.58,.77,0,.09,.34,.28);
      }else if(kind==="meru"){
        for(let i=0;i<4;i++)hip(.63+i*.21,1.36-i*.24,.22,slate,.18);
        b(brass,0,1.5,0,.06,.22,.06);
@@ -99,12 +128,23 @@ function model(kind){
 }
 export function districts(scene,TILES,xz,houses,marks){
  const stone=surface("plaster",0xffffff,.72);stone.vertexColors=true;
- const windowMat=new T.MeshStandardMaterial({color:0x234353,metalness:.36,roughness:.18,emissive:0xffb45b});
+ const windowMat=new T.MeshPhysicalMaterial({color:0x234353,metalness:.38,roughness:.14,clearcoat:.78,clearcoatRoughness:.13,emissive:0xffb45b});
+ const timber=surface("timber",0xffffff,.62);timber.vertexColors=true;
+ // Variasi lampu per jendela mengikuti koordinat fasad dan instans.
+ windowMat.onBeforeCompile=shader=>{
+   shader.vertexShader="varying vec3 vWindow;\n"+shader.vertexShader.replace("#include <begin_vertex>",
+   "#include <begin_vertex>\n vWindow=(instanceMatrix*vec4(position,1.0)).xyz;");
+   shader.fragmentShader="varying vec3 vWindow;\n"+shader.fragmentShader.replace("#include <emissivemap_fragment>",
+   `#include <emissivemap_fragment>
+    vec2 cell=floor(vWindow.xy*vec2(4.,3.2)+vec2(0.5,0.0));
+    float lit=fract(sin(dot(cell,vec2(12.9898,78.233))+floor(vWindow.z)*3.)*43758.5453);
+    totalEmissiveRadiance*=mix(vec3(.035),mix(vec3(.71,.86,1.),vec3(1.,.78,.42),lit),smoothstep(.24,.36,lit));`);
+ };
  const metal=new T.MeshStandardMaterial({metalness:.49,roughness:.31});
  const batches=new Set(),dummy=new T.Object3D();
  function batch(key,geometry,material){
    const mesh=new T.InstancedMesh(geometry,material,38);
-   mesh.frustumCulled=false;mesh.count=0;mesh.castShadow=material===stone;mesh.receiveShadow=true;
+   mesh.frustumCulled=false;mesh.count=0;mesh.castShadow=material!==windowMat;mesh.receiveShadow=true;
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh);return mesh;
  }
  const plates=batch("tag",new RoundedBoxGeometry(1.73,.1,.15,2,.035),metal);
@@ -112,7 +152,8 @@ export function districts(scene,TILES,xz,houses,marks){
  const repos=new Map();
  function load(key){
    if(!repos.has(key)){
-     const meshes=model(key).map((g,j)=>g&&batch(key,g,j?windowMat:stone)).filter(Boolean);
+     const wall=["ruko","hotel","metro","lot","frame"].includes(key)?stone:timber;
+     const meshes=model(key).map((g,j)=>g&&batch(key,g,j?windowMat:wall)).filter(Boolean);
      repos.set(key,meshes);for(const m of meshes)batches.add(m);
    }
    return repos.get(key);
