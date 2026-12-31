@@ -246,11 +246,17 @@ const move = (i, n) => {
   p.pos = (p.pos + n + N) % N;
 };
 const CHOICE_MS = 45000;
-function ask(who, opts) {
+function ask(who, opts, onLeave) {
+  if(P(who)?.out) {
+    if(onLeave)onLeave();
+    else say("Pemain sudah keluar. Aksi dibatalkan.");
+    return;
+  }
   asked = true;
   const n = ++S.n;
   const wait=CHOICE_MS+(S.grace||0)+Math.max(0,(S.landing||0)-Date.now())+(!S.ask?.stored?2200:0);
   pending = opts.map((o) => o[1]);
+  pending.onLeave = onLeave;
   S.ask = {
     ...S.ask,
     until: Date.now() + wait,
@@ -272,6 +278,7 @@ const pickFoe = (f) => {
     foes(a).map((b) => [
       P(b).name,
       () => {
+        if(P(b).out)return say("Sasaran sudah keluar. Aksi dibatalkan.");
         if(S.ask.deck===1&&["Perang harga","Rebut pelanggan","Biaya izin","Inspeksi mendadak","Sengketa merek","Audit toko","Lisensi dagang","Denda monopoli","Sengketa royalti","Sengketa lahan","Sabotase","Gosip berhantu","Tukar jalur","Calo tanah","Pinjam nama","Demo warga","Copet pasar","Surat kaleng","Penggusuran","Endorse paksa","Salah alamat","Penagih utang","Tutup akses","Bagi rata"].includes(S.ask.title)){if(!trust.legacy(a,b)){say("Aliansi aktif. Putuskan perjanjian dahulu.");return}social.link("attack",a,b);chaos.add(8,a)}
         if (
           (P(b).guard || P(b).ref) &&
@@ -401,13 +408,14 @@ function playCard(i, a) {
   S.log = "";
   present(1, p.hand.splice(a.slot, 1)[0], true);
 }
-function choose(o) {
+function choose(o, departed = false) {
   if (!Number.isInteger(o)) return;
-  const f = pending?.[o];
+  const f = departed ? (pending?.onLeave || (()=>{})) : pending?.[o];
   if (!f) return;
   pending = null;
   asked = false;
-  say(
+  if(departed) say(P(S.ask.who).name + " keluar. Pilihan dilewati.");
+  else say(
     P(S.ask.who).name +
       " memilih " +
       (S.ask.labels[o].startsWith("Ganti ")
@@ -456,6 +464,15 @@ function settle() {
     S.phase === "over"
   )
     return;
+  if (S.rescue && (P(S.rescue.who).out || P(S.rescue.who).money >= 0)) {
+    const recovered=P(S.rescue.who);
+    if(!S.rescue.restarted&&!recovered.out&&recovered.money>=0){
+      recovered.stats.saved=(recovered.stats.saved||0)+1;
+      social.publish("save",S.rescue.who,recovered.name+" lolos dari kebangkrutan.","PLOT ARMOR");
+    }
+    S.phase = S.rescue.resume;
+    S.rescue = null;
+  }
   const who = S.players.findIndex((p) => !p.out && p.money < 0);
   if (who >= 0) {
     if (S.rescue?.who === who) return;
@@ -483,16 +500,7 @@ function settle() {
     }, recovery);
     return;
   }
-  if (S.rescue) {
-    const recovered=P(S.rescue.who);
-    if(!S.rescue.restarted&&!recovered.out&&recovered.money>=0){
-      recovered.stats.saved=(recovered.stats.saved||0)+1;
-      social.publish("save",S.rescue.who,recovered.name+" lolos dari kebangkrutan.","PLOT ARMOR");
-    }
-    S.phase = S.rescue.resume;
-    S.rescue = null;
-  }
-  if (P(S.turn).out || P(S.turn).away || !foes(S.turn).length) nextTurn();
+  if (P(S.turn).out || (P(S.turn).away && foes(S.turn).some(i=>!P(i).away)) || !foes(S.turn).length) nextTurn();
 }
 function auction(i, seller = -1) {
   const a = (S.auction = {
@@ -674,6 +682,7 @@ function nextTurn() {
     return finish10();
   }
   if (P(S.turn)) P(S.turn).immune = 0;
+  const hasOnline = alive.some(p => !p.away);
   for (let k = 0; k < 24; k++) {
     S.turn = (S.turn + 1) % S.players.length;
     S.tc++;trust.tick();revival.tick();
@@ -688,7 +697,7 @@ function nextTurn() {
       snapshot();
     }
     const p = P(S.turn);
-    if (p.out || p.away) continue;
+    if (p.out || (p.away && hasOnline)) continue;
     if (p.skip) {
       p.skip = 0;
       p.immune = 1;
@@ -949,12 +958,16 @@ function leave(seat) {
     exchange.close("Tawaran dibatalkan.");
   if (S.auction || S.rescue) {
     bankrupt(seat);
+    if (S.auction && S.players.filter(x=>!x.out).length < 2) S.auction=null;
     if (S.auction?.seller === seat) closeAuction();
     else settle();
     return;
   }
   if (S.duel?.stage === "result" && [S.duel.a, S.duel.b].includes(seat)) {
     fair.finish(S.duel);
+  }
+  if (S.ask && S.players.filter(x=>!x.out).length===2) {
+    S.ask=null; pending=null; asked=false; S.back=null; S.phase="act";
   }
   if (theirTurn || S.duel?.a === seat || S.duel?.b === seat) {
     if (S.duel || theirTurn) {
@@ -964,7 +977,11 @@ function leave(seat) {
       S.back = null;
       S.phase = "act";
     }
-  } else if (S.ask?.who === seat) choose(0);
+  } else if (S.ask?.who === seat) {
+    bankrupt(seat);
+    choose(0,true);
+    return;
+  }
   S.log = `${p.name} meninggalkan permainan.`;
   bankrupt(seat);
   settle();
@@ -986,7 +1003,7 @@ function addChat(name, text, seat=-1) {
   ].slice(-100);
 }
 const view = (seat) => ({
-  ...S, civic123:revival.view(seat),party:party.view(seat),trustMine:trust.view(seat),recent:undefined, sealed12:chaos.mine(seat),
+  ...S, civic123:revival.view(seat),party:party.view(seat),trustMine:trust.view(seat),recent:undefined,before:undefined, sealed12:chaos.mine(seat),
   election: business.view(seat),
   duel:
     S.duel?.stage === "play"
@@ -1069,6 +1086,7 @@ function watchTurn(){
   setTimeout(expire,clock.until-Date.now()-reserve);
 }
 function act(who, a) {
+  if (a.type === "chat") return addChat(P(who)?.name || "Penonton", a.text,who);
   if(a.type==="back125"&&P(who)){
     const p=P(who);
     if(p.misses>=2&&S.clock&&S.turn===who)S.clock.until=Math.max(S.clock.until,Date.now()+15000);
@@ -1119,7 +1137,6 @@ function act(who, a) {
   if (a.type === "play") return playCard(who, a);
   if (a.type === "duel") return fair.act(who, a);
   if (a.type === "reroll") return reroll(who, a.yes);
-  if (a.type === "chat") return addChat(P(who)?.name || "Penonton", a.text,who);
   if (a.type === "start") {
     if(S.players.some(p=>p.away)){S.log="Menunggu pemain tersambung kembali.";return}
     if (who === 0 && S.phase === "lobby" && S.players.length > 1) {
@@ -2338,7 +2355,7 @@ function receive(state) {
       syncScene(s);
       const diff = s.players.map((p) => s.resync125?0:p.d || 0);
       const paid = diff.map((v, i) =>
-        i === s.ev?.p && s.ev.n !== paidEv ? v - (s.ev.salary || 0) : v,
+        !first && !s.resync125 && i === s.ev?.p && s.ev.n !== paidEv ? v - (s.ev.salary || 0) : v,
       );
       const urgent=s.resync125||timed||s.party||s.trust?.window;
       if(s.resync125)director.clear();
@@ -2604,14 +2621,16 @@ function ui(s, diff) {
   if (s.phase === "lobby") {
     if(s.players.some(p=>p.away))add("div","Menunggu pemain tersambung kembali (maks. 15 detik).");
     add("div", `Bagikan kode ${code}. ${s.players.length}/8 pemain.`);
+    if (isHost && s.players.length > 1 && !s.players.some(p=>p.away)) {
+      btn("Mulai permainan", { type: "start" });
+      el.lastElementChild.classList.add("startRoom");
+    }
     room(el,s,isHost,me,send);
     if (isHost)
       btn(s.professions === false ? "Profesi nonaktif" : "Profesi aktif", {
         type: "professions",
         on: s.professions === false,
       });
-    if (isHost && s.players.length > 1)
-      btn("Mulai permainan", { type: "start" });
     return;
   }
   if (s.log) add("div", s.log);

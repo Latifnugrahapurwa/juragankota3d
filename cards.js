@@ -38,13 +38,18 @@ export default function decks(h) {
     });
   const risk = (label, win, lose) => [label, () => (even() ? win() : lose())];
   const queue = (list, f, done) =>
-    list.length ? f(list[0], () => queue(list.slice(1), f, done)) : done?.();
+    !list.length ? done?.() : P(list[0]).out ? queue(list.slice(1), f, done)
+      : f(list[0], () => queue(list.slice(1), f, done));
   const empty = (i) => owned(i).filter((t) => !S.level[t] && !S.pledge[t]);
   const chooseTile = (who, list, f) =>
     list.length
       ? ask(who, [
           ["Batal", () => {}],
-          ...list.map((t) => [TILES[t].name, () => f(t)]),
+          ...list.map((t) => {
+            const owner=S.owner[t];
+            return [TILES[t].name, () => owner===S.owner[t] ? f(t)
+              : say("Pemilik lahan berubah. Aksi dibatalkan.")];
+          }),
         ])
       : say("Tidak ada lahan yang memenuhi syarat.");
 
@@ -168,7 +173,7 @@ export default function decks(h) {
                   next();
                 },
               ],
-            ]),
+            ], next),
           ),
         ),
     ],
@@ -418,8 +423,9 @@ export default function decks(h) {
                         next();
                       },
                     ],
-                  ]),
+                  ], next),
                 () => {
+                  if (P(b).out || S.owner[t]!==b) return say("Sengketa batal karena pemilik lahan berubah.");
                   if (!score) {
                     score = Number(!!P(a).law) - Number(!!P(b).law);
                     P(a).law = P(b).law = 0;
@@ -667,11 +673,12 @@ export default function decks(h) {
       (i) =>
         ok(() =>
           chooseTile(i, empty(i), (t) => {
-            let best = 0,
-              win;
+            const offers=[];
+            const highest=()=>offers.find(({win,best})=>!P(win).out && P(win).money>=best);
             queue(
               foes(i),
               (b, next) => {
+                const best=highest()?.best || 0;
                 const bids = [1, 1.5, 2]
                   .map((k) => Math.round(TILES[t].price * k))
                   .filter((x) => x > best && x <= P(b).money);
@@ -680,15 +687,16 @@ export default function decks(h) {
                   ...bids.map((x) => [
                     `Tawar ${x}`,
                     () => {
-                      best = x;
-                      win = b;
+                      offers.unshift({win:b,best:x});
                       next();
                     },
                   ]),
-                ]);
+                ], next);
               },
               () => {
-                if (win !== undefined) {
+                const offer=highest();
+                if (offer && S.owner[t]===i && empty(i).includes(t)) {
+                  const {win,best}=offer;
                   pay(win, i, best);
                   S.owner[t] = win;
                   S.lots[t]={price:best,tc:S.tc,unlock:S.tc+S.players.length};
@@ -766,7 +774,8 @@ export default function decks(h) {
                 empty(b).filter((t) => P(a).money >= TILES[t].price),
                 (t) => {
                   pay(a, b, TILES[t].price);
-                  delete S.owner[t];delete S.lots[t];delete S.promo[t];
+                  for(const map of [S.owner,S.lots,S.promo,S.level,S.pledge,S.paid,S.half,S.noBuild,S.share])
+                    delete map[t];
                 },
               ),
             ),
@@ -861,6 +870,6 @@ export default function decks(h) {
       ],
     ],
   ];
-  expand(h, nasib, siasat);
+  expand(h, nasib, siasat, chooseTile);
   return [nasib, siasat];
 }

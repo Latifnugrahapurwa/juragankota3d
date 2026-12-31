@@ -694,3 +694,27 @@ dialog.fair::backdrop{background:#041819a8}
 #menu:has(#lens1252) > div{width:min(268px,91vw);max-height:calc(100dvh - 100px)}
 #scene124 small+small{padding-top:5px;color:#9fdfca}
 #menu #weather1253{display:block;width:100%;margin-top:5px}
+
+/* Lobi memakai ruang tersendiri untuk daftar pemain, obrolan dan pengaturan. */
+#actions.lobby10 .startRoom{background:var(--gold);color:#102b27;font-weight:800}
+body:has(#actions.lobby10) #players{max-height:min(27dvh,210px)}
+@media(max-width:1119px){
+ body:has(#actions.lobby10) #players{left:auto;right:6px;top:6px;width:42vw;max-height:27dvh}
+ body:has(#actions.lobby10) #chat{left:6px;right:auto;width:53vw;top:clamp(110px,16dvh,138px)}
+ body:has(#actions.lobby10) #chatlog{max-height:max(38px,28dvh - 184px)}
+ #actions.lobby10{bottom:8px;max-height:min(68dvh,100dvh - 210px)}
+}
+@media(max-height:540px) and (max-width:1119px){
+ body:has(#actions.lobby10) #players{width:36vw;max-height:calc(100dvh - 114px)}
+ body:has(#actions.lobby10) #chat{width:36vw;left:auto;right:6px;top:auto;bottom:6px;display:flex;flex-direction:column-reverse}
+ body:has(#actions.lobby10) #chatlog{max-height:46px}
+ #actions.lobby10{left:6px;translate:none;width:60vw;max-height:calc(100dvh - 122px);padding:8px}
+}
+
+@media(min-width:701px) and (max-width:1119px) and (min-height:541px){
+ body:has(#actions.lobby10) #status{left:26vw;translate:none;max-width:30vw}
+ body:has(#actions.lobby10) #chat{top:95px}
+}
+@media(max-width:1119px) and (max-height:540px){
+ body:has(#actions.lobby10) #status{top:74px;left:6px;translate:none;max-width:54vw}
+}

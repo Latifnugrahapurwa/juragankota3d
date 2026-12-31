@@ -14,7 +14,7 @@ export function pool() {
   const r = Math.random();
   return buckets[r < 0.55 ? 0 : r < 0.85 ? 1 : r < 0.97 ? 2 : 3];
 }
-export function expand(h, n, s) {
+export function expand(h, n, s, tile) {
   const { S, TILES, owned, foes, ask, die, pay, pickFoe, say, until } = h;
   const p = (i) => S.players[i],
     income = (i, v) => pay(-1, i, v),
@@ -40,13 +40,6 @@ export function expand(h, n, s) {
   const all = (i, f) => [i, ...foes(i)].forEach(f);
   const sector = (i, k) =>
     active(i).filter((t) => TILES[t].sector === k).length;
-  const tile = (i, list, f) =>
-    list.length
-      ? ask(i, [
-          ["Batal", () => {}],
-          ...list.map((t) => [TILES[t].name, () => f(t)]),
-        ])
-      : say("Tidak ada aset yang memenuhi syarat.");
   const hit = (name, desc, f) => event(name, desc, () => pickFoe(f));
   const shield = (name, key, text) =>
     event(name, text, (i) => {
