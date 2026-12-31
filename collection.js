@@ -2,6 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
+export const detailMaps=new Map();
 const atlas={},models={},materials={},sets={},leaves=[];
 let breeze={value:0};
 export let environment;
@@ -55,8 +56,14 @@ export async function loadCollection(){
 }
 export function surface(name,color=0xffffff,roughness=.84,scale=1){
  const tex=k=>{
-   const map=atlas[k];if(!map||scale===1)return map;
-   const t=map.clone();t.repeat.set(scale,scale);return t;
+   const map=atlas[k];if(!map)return;
+   const t=scale===1?map:map.clone();
+   if(scale!==1)t.repeat.set(scale,scale);
+   if(["tile","slate","timber","tile-n","slate-n"].includes(k)){
+     if(!detailMaps.has(k))detailMaps.set(k,new Map());
+     detailMaps.get(k).set(t,map.image);
+   }
+   return t;
  };
  const packed=tex(name+'-r');
  return new T.MeshStandardMaterial({map:tex(name),normalMap:tex(name+'-n')||null,roughnessMap:packed||null,normalScale:new T.Vector2(.65,.65),color,roughness});

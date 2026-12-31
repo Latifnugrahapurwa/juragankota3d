@@ -19,3 +19,18 @@ Aset Poly Haven dilisensikan [CC0](https://polyhaven.com/license). Model tumbuha
 - [Painted Wooden Bench](https://polyhaven.com/a/painted_wooden_bench) — Kirill Sannikov
 - [Leather White](https://polyhaven.com/a/leather_white) — Rob Tuytel
 - [Pretoria Gardens](https://polyhaven.com/a/pretoria_gardens) — Dimitrios Savva, Jarod Guest
+
+## V12.5.4 · Koleksi assets/hd
+
+Sumber dari [Poly Haven](https://polyhaven.com/license), CC0. Model diimpor dari glTF, disederhanakan di Blender 4.3 dan diekspor sebagai GLB dengan UV. Tekstur WebP dipasang oleh detail-pack.js saat permainan berjalan.
+
+- [Potted Plant 01](https://polyhaven.com/a/potted_plant_01) — Rico Cilliers. Pot dan dedaunan menggunakan material terpisah dengan mask pada daun.
+- [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01) — Kless Gyzen. Dua varian batu.
+- [Wooden Crate 01](https://polyhaven.com/a/wooden_crate_01) — James Ray Cock.
+- [Wicker Basket 01](https://polyhaven.com/a/wicker_basket_01) — Kuutti Siitonen.
+- [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) — Josh Dean. Kaca dan bohlam memakai material emisi di dalam game.
+- [Clay Roof Tiles](https://polyhaven.com/a/clay_roof_tiles) — Amal Kumar.
+- [Grey Roof Tiles](https://polyhaven.com/a/grey_roof_tiles) — Rob Tuytel.
+- [Wood Table 001](https://polyhaven.com/a/wood_table_001) — Dimitrios Savva dan Rico Cilliers.
+
+Sufiks -n menandakan normal map OpenGL. Untuk model, -r memuat roughness di kanal hijau. Lampu juga memakai kanal biru untuk metalness. Warna dasar memakai sRGB, sedangkan peta data dibaca linear.

@@ -18,6 +18,7 @@ export function boulevard(T,scene){
  const light=new T.MeshStandardMaterial({color:0xffe1a0,emissive:0xffb351});
  const poles=add(new T.CylinderGeometry(.03,.052,1.9,8),pole,20);
  const lamps=add(new T.SphereGeometry(.126,10,7),light,20);
+ scene.userData.streetFixtures={poles,lamps};
  const lampions=add(new T.SphereGeometry(.18,12,8),new T.MeshStandardMaterial({color:0xe84420,emissive:0xea501a,emissiveIntensity:.85}),48);
  const c=document.createElement("canvas");c.width=256;c.height=128;
  const ctx=c.getContext("2d");ctx.fillStyle="#f6eed9";ctx.fillRect(0,0,256,128);

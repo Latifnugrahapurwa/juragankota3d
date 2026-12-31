@@ -1,6 +1,25 @@
-# Juragan Kota 3D · V12.5.3 City of Dreams
+# Juragan Kota 3D · V12.5.4
 
-Ekstrak ZIP ke folder V12.5.2 yang memuat index.html. Timpa file bernama sama dan pertahankan semua aset lama. Deploy ulang lalu muat ulang halaman pada setiap perangkat. Protokol multiplayer dan aturan ekonomi tetap sama.
+Ekstrak ZIP ke folder V12.5.3 yang memuat index.html. Timpa file bernama sama dan sertakan seluruh folder assets/hd. Pertahankan semua aset versi sebelumnya. Deploy ulang dan muat ulang halaman. Tidak ada perubahan aturan, protokol, atau dependensi aplikasi.
+
+## Kualitas aset
+
+Mulai dari Balanced dengan Adaptif aktif. Buka pratinjau dan dekatkan kamera ke bangku serta tepian kolam untuk melihat tanaman pot dan batu berlumut. Di luar papan, cari peti dan keranjang di samping gerobak bakso. Coba High saat senja untuk melihat lampu jalan baru. Tekstur kayu 2K paling mudah diperiksa dari dekat di Ultra.
+
+| Profil efektif | Unduhan tambahan maksimal tanpa cache | Detail yang ditambahkan |
+|---|---:|---|
+| Performance | 0 MB | Memakai aset dasar |
+| Balanced | 1,29 MB | Tanaman pot, batu, peti dan keranjang dengan material PBR |
+| High | 1,97 MB | Semua detail Balanced, lampu jalan, bayangan objek terpilih dan normal map atap 1K |
+| Ultra | 3,66 MB | Semua detail High serta warna dasar 2K untuk genteng, atap batu dan kayu |
+
+Ukuran di atas adalah total file tambahan per profil dalam MB desimal. Memori GPU setelah dekode lebih besar. Tiga peta warna 2K RGBA dengan mipmap dapat menambah sekitar 64 MiB sebelum memperhitungkan penggantian tekstur lama.
+
+Model dimuat bertahap setelah scene dasar siap. Jika salah satu aset opsional gagal, bagian lain tetap dimuat. Muat ulang halaman untuk mencoba lagi. Saat profil turun, model yang tidak diperlukan disembunyikan, tekstur bangunan kembali ke ukuran dasar yang sesuai dan sumber daya opsional yang tidak dipakai dilepas setelah 12 detik. Aset dari halaman yang sama tidak memerlukan permintaan langsung ke Poly Haven.
+
+## Pemeriksaan aset
+
+Jalankan `node tools/test-assets1254.mjs` untuk memeriksa struktur GLB, batas segitiga, koordinat UV, dimensi WebP dan ukuran paket. Jalankan `node tools/test-city1253.mjs` untuk simulasi lalu lintas. Pengukuran FPS perlu dilakukan pada perangkat target.
 
 ## Menikmati kota
 

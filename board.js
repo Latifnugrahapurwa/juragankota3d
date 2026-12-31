@@ -15,7 +15,7 @@ export default function buildBoard(scene, { TILES, xz, COLORS, icons }) {
     g.rotateX(-Math.PI / 2);
     return add(g, mat, 0, y0 + bevel, 0);
   };
-  const walnut = surface('timber',0xb55a3c); walnut.roughness = .38; walnut.normalScale.set(.35, .35); walnut.map.repeat.set(.12, .12); walnut.normalMap.repeat.set(.12, .12); walnut.roughnessMap.repeat.set(.12, .12);
+  const walnut = surface('timber',0xb55a3c,.38,.12); walnut.roughness = .38; walnut.normalScale.set(.35, .35); walnut.map.repeat.set(.12, .12); walnut.normalMap.repeat.set(.12, .12); walnut.roughnessMap.repeat.set(.12, .12);
   const gold = new THREE.MeshStandardMaterial({ color: '#e0b552', metalness: .55, roughness: .3 });
   add(new THREE.BoxGeometry(29, .5, 29), walnut, 0, -.75);      // alas
   ring(31.4, 28.2, -1.05, .42, .2, walnut);                     // bingkai tebal
