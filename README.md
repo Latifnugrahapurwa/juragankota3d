@@ -1,6 +1,40 @@
-# Juragan Kota 3D · V12.5.5
+# Juragan Kota 3D · V12.5.6
 
-Ekstrak isi ZIP ke folder V12.5.4 yang memuat index.html. Gabungkan folder assets dan tools, timpa file bernama sama dan pertahankan aset lama, termasuk assets/hd. Pastikan assets/studio/kota.glb tersedia saat deploy. Muat ulang halaman setelah deploy. Tidak ada perubahan dependensi, aturan, atau protokol permainan.
+Ekstrak ZIP ke direktori V12.5.5 yang memuat index.html. Gabungkan folder assets dan tools tanpa menghapus assets/studio atau assets/hd. Timpa berkas bernama sama. Pastikan assets/focus/close.glb ikut terunggah, lalu deploy ulang. Tidak ada dependensi baru atau perubahan aturan dan protokol.
+
+## Memeriksa pembaruan
+
+Gunakan Balanced dan Adaptif. Buka pratinjau lalu pilih Tur budaya → Pion saya untuk melihat wajah, busana dan proporsi tubuh. Pilih Simpang kota untuk melihat kendaraan mendekat, berhenti dan melaju lagi. Persimpangan bisa kosong selama beberapa detik di antara rombongan. Kamera ini tidak mengubah alur permainan.
+
+Sebanyak 18 karakter berbagi satu dasar anatomi wajah, dengan variasi skala, warna kulit, rambut dan aksesori. Ekspresi memakai deformasi kelopak serta sudut mulut. Pion tetap berbentuk figur koleksi. Kendaraan memakai permukaan melengkung, pernis, kaca, komponen roda terpisah dan pencahayaan lingkungan. Ojek mempertahankan siluet versi sebelumnya dengan material baru dan roda berputar.
+
+## Profil dan biaya tambahan
+
+Paket lokal 1.055.788 byte memuat 10 bagian model dan memakai ulang material serta pencahayaan V12.5.5. Unduhan dimulai setelah aset studio siap. Jika paket tambahan gagal, studio tetap memakai model V12.5.5. Model yang sudah diunduh disimpan selama sesi agar perpindahan profil tidak mengunduh ulang.
+
+| Profil | Jarak kendaraan detail tinggi | Jarak model studio maksimum |
+|---|---:|---:|
+| Performance | Nonaktif | Nonaktif |
+| Balanced | 14 | 44 |
+| High | 23 | 54 |
+| Ultra | 34 | 66 |
+
+Batas memakai satuan koordinat 3D dari kamera. Kendaraan jauh memakai model ringan. Detail wajah mengikuti visibilitas rig pion dan potret lobi. Performance tidak mengunduh paket ini ketika halaman dibuka pada profil tersebut.
+
+## Pengujian
+
+Jalankan `node tools/test-focus1256.mjs` untuk memeriksa GLB, warna wajah, komponen kendaraan, anggaran geometri dan waktu berhenti. Jalankan juga `node tools/test-v124.mjs` dan `node tools/test-city1253.mjs`.
+
+Perbandingan lokal di Chromium dengan SwiftShader, kanvas 820 × 560 dan sudut kamera yang sama. Penghitung renderer mencakup seluruh objek yang terlihat dalam masing-masing adegan uji. Batas kendaraan memakai Ultra.
+
+| Adegan | Panggilan render V12.5.5 → V12.5.6 | Segitiga V12.5.5 → V12.5.6 |
+|---|---:|---:|
+| Tiga pion | 51 → 41 | 67.896 → 64.848 |
+| Enam kendaraan | 7 → 7 | 11.328 → 13.472 |
+
+Angka tersebut tidak mengukur FPS, biaya shader, atau waktu render seluruh papan. Uji pada GPU target dibutuhkan untuk menilai kelancaran.
+
+## Catatan V12.5.5
 
 ## Model dan material baru
 

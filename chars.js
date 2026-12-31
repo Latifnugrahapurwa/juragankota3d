@@ -84,11 +84,18 @@ export function figure(_,unused,root,id,color){
  loop(gold,.31,.126,.013);
  for(const s of [-1,1]){
    node=arm[s<0?0:1];
-   o(color,s*.025,-.061,.012,.073,.126,.077,s*.24);
-   o(skin,s*.026,-.154,.057,.048,.088,.052);
-   o(gold,s*.025,-.189,.077,.053,.013,.055);
-   o(skin,s*.019,-.217,.088,.057,.057,.054);
-   o(skin,-s*.026,-.204,.106,.023,.032,.023);
+   // Jari dan lipatan lengan digabung ke mesh lengan yang sudah mengikuti pose.
+   const oval=(tone,x,y,z,w,h,d,tilt=0)=>build(new T.SphereGeometry(1,10,7).scale(w,h,d),tone,x,y,z,0,0,tilt);
+   oval(color,s*.022,-.046,.014,.078,.115,.079,s*.21);
+   oval(skin,s*.027,-.149,.057,.041,.077,.044);
+   oval(color,s*.029,-.095,.041,.063,.046,.061);
+   oval(gold,s*.029,-.119,.045,.059,.01,.06);
+   oval(gold,s*.023,-.186,.076,.039,.011,.042);
+   oval(skin,s*.021,-.21,.086,.037,.037,.043);
+   for(let finger=0;finger<4;finger++){
+     oval(skin,s*(.021-.003*finger),-.235+.004*Math.abs(finger-1),.058+.017*finger,.018,.023,.011,-s*.39);
+   }
+   oval(skin,-s*.005,-.209,.111,.016,.024,.016,-s*.52);
    node=head;
    o(skin,s*.248,.224,0,.046,.057,.04);
    o(hair,s*.233,.316,.04,.023,.081,.06);
@@ -235,7 +242,7 @@ export function poseActor(root,k,t,power=1){
  const {body,head,arm,legs,expression,brows,mouth,cash,phone,id}=root.userData.actor;
  const beat=Math.sin(t*cast[id][4]*7)*power, breath=Math.sin(t*2.4+id)*power;
  const sad=[2,4,7].includes(k);
- body.position.y=.27+.007*breath+(k===1?.075*Math.abs(beat):k===7?-.077:0);
+ body.position.y=.27+(root.userData.actor.lift||0)+.007*breath+(k===1?.075*Math.abs(beat):k===7?-.077:0);
  body.rotation.x=k===7?.27:k===3?-.13+.13*beat:k===8?.13:0;
  legs.rotation.x=k===7?-1.2:0;
  head.rotation.set(k===6?.36:sad?.18:k===3?-.22:k===5?.21:0,k===4?.22*beat:k===6?.29:.11*breath,k===2?.14*beat:.033*breath);
@@ -290,8 +297,8 @@ export function tickActor(root,t,d2,low,still,active,struggling){
  joints.forEach((v,j)=>{const [x,y,z]=prev[j];v.set(x+(v.x-x)*blend,y+(v.y-y)*blend,z+(v.z-z)*blend)});
  a.body.position.y=height+(a.body.position.y-height)*blend;
 }
-let finishPortrait=null;
-export function portraitFinish(fn){finishPortrait=fn;refresh()}
+let finishPortrait=null,portraitVersion=0;
+export function portraitFinish(fn){finishPortrait=fn;portraitVersion++;refresh()}
 export let snapshot=()=>null;
 export function portrait(renderer,env){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(29,260/240,.1,12),target=new T.WebGLRenderTarget(260,240,{colorSpace:T.SRGBColorSpace});
@@ -301,9 +308,9 @@ export function portrait(renderer,env){
  cam.position.set(.84,1.19,3.01);cam.lookAt(0,.74,0);
  const cache=new Map();
  snapshot=(shape,color,k,ctx)=>{
-   const key=shape+":"+color+":"+k+":"+!!finishPortrait;
+   const key=shape+":"+color+":"+k+":"+portraitVersion;
    if(cache.has(key)){ctx.putImageData(cache.get(key),0,0);return}
-   const g=new T.Group();figure(T,null,g,shape,color);finishPortrait?.(g);poseActor(g,k,1,0);scene.add(g);
+   const g=new T.Group();figure(T,null,g,shape,color);poseActor(g,k,1,0);finishPortrait?.(g);scene.add(g);
    const prior=renderer.getRenderTarget(),alpha=renderer.getClearAlpha();renderer.setClearAlpha(0);
    renderer.setRenderTarget(target);renderer.render(scene,cam);renderer.readRenderTargetPixels(target,0,0,260,240,buf);
    renderer.setRenderTarget(prior);renderer.setClearAlpha(alpha);

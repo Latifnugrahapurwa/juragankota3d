@@ -44,3 +44,9 @@ Sumber material [Poly Haven CC0](https://polyhaven.com/license) dikonversi dari 
 - [Marble 01](https://polyhaven.com/a/marble_01) oleh Rob Tuytel untuk Monas dan candi.
 - [Quatrefoil Jacquard Fabric](https://polyhaven.com/a/quatrefoil_jacquard_fabric) oleh colormass dan Rico Cilliers untuk pakaian. Nama file songket merujuk pada penggunaan visual dalam game. Tekstur sumber adalah jacquard.
 - [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) oleh Rob Tuytel untuk kendaraan.
+
+## V12.5.6 · assets/focus/close.glb
+
+Geometri wajah diturunkan dari kelompok body pada [MakeHuman HM08 base.obj](https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj). Header berkas sumber mencatat pelepasan aset ke CC0 pada September 2020 oleh Data Collection AB, Joel Palmius dan Jonas Hauquier. Hanya bagian kepala dan leher yang digunakan. Mesh dipotong, disesuaikan dengan rig, diberi warna vertex dan disederhanakan di Blender. Kelopak mata dan mulut dianimasikan dalam focus.js.
+
+Model mata, alis, celana dan sepatu dibuat untuk pion. Kendaraan dikembangkan dari model asli Juragan Kota V12.5.5 dengan permukaan bodi dan bagian roda yang dapat dianimasikan. Material memakai kembali tekstur V12.5.5 dan HDR lingkungan dari proyek. Tidak ada tekstur foto wajah atau pemindaian manusia individual.
