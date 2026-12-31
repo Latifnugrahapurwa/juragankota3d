@@ -1,3 +1,4 @@
+import { studio } from "./studio.js";
 import { detailPack } from "./detail-pack.js";
 import {cityClock,dreams} from "./dreams.js";
 import {rollTime,cameraIntent,blockedView} from "./motion.js";
@@ -1737,7 +1738,7 @@ const world1253=dreams(scene,xz),advanceCity=cityClock(),weather1253=$("weather1
 try{weather1253.value=localStorage.getItem("jk-rain1253")||"auto"}catch{}
 weather1253.onchange=()=>{try{localStorage.setItem("jk-rain1253",weather1253.value)}catch{}};
 const paint = createGraphics(renderer, scene, camera);
-const updateDetails=detailPack(scene,camera);
+const updateDetails=detailPack(scene,camera),updateStudio=studio(scene,camera);
 setPeriod(0);
 portrait(renderer, scene.environment);
 const draw3d = (t, active) => {
@@ -1764,6 +1765,7 @@ const draw3d = (t, active) => {
   if(sample.visible)tickActor(sample,t,0,false,reduced,true,false);
   animatePeople(dt,camera,scene.userData.low,env);
   animateCity(dt,env);
+  updateStudio(env,tokens,sample);
   world1253(env,tokens,houses);
   updateDetails(env);
   board(dt, active);

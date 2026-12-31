@@ -36,14 +36,16 @@ export default function buildCity(scene, mesh, box) {
     tile:surface('tile'),dark:surface('slate',0x534339),brick:surface('plaster',0xaf493b)
   });
   // ---------- pembuat bentuk ----------
+  const landmarksBase=new Map();
   const bins = new Map(), base = new THREE.Object3D();
+  let target=bins;
   let origin = new THREE.Matrix4();
   const at = (x, z, ry = 0, s = 1, y = 0) => { base.position.set(x, y, z); base.rotation.set(0, ry, 0); base.scale.setScalar(s); base.updateMatrix(); origin = base.matrix.clone(); };
   const add = (geo, mat, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
     const g = geo.index ? geo.toNonIndexed() : geo.clone();
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz));
     g.applyMatrix4(m.premultiply(origin));
-    (bins.get(mat) || bins.set(mat, []).get(mat)).push(g);
+    (target.get(mat) || target.set(mat, []).get(mat)).push(g);
   };
   const B = (w, h, d, m, x = 0, y = 0, z = 0) => add(new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z);
   const C = (rt, rb, h, m, x = 0, y = 0, z = 0, n = 20, ry = 0) => add(new THREE.CylinderGeometry(rt, rb, h, n), m, x, y + h / 2, z, ry);
@@ -136,10 +138,11 @@ export default function buildCity(scene, mesh, box) {
     for(let j=-15;j<=15;j+=1.5) B(.64,.012,.04,M.plain,j,-.955,17);
   }
   // di dalam papan: alun-alun, Monas, dan 7 rumah adat / tempat ibadah
-  at(0, 0); B(9.8, .07, 9.8, M.stone); B(2.6, .5, 2.6, M.plain, 0, .05); hip(1.8, 1.8, .6, 1.4, M.plain, .55); C(.2, .42, 4.6, M.plain, 0, 1.15, 0, 4, Math.PI / 4); B(.9, .3, .9, M.plain, 0, 5.75); C(.1, .25, .3, M.gold, 0, 6.05);
+  at(0, 0); B(9.8, .07, 9.8, M.stone); target=landmarksBase; B(2.6, .5, 2.6, M.plain, 0, .05); hip(1.8, 1.8, .6, 1.4, M.plain, .55); C(.2, .42, 4.6, M.plain, 0, 1.15, 0, 4, Math.PI / 4); B(.9, .3, .9, M.plain, 0, 5.75); C(.1, .25, .3, M.gold, 0, 6.05);target=bins;
   [[-7, -7], [7, -7], [-7, 0], [7, 0], [0, -8.4], [-3.8, -8.4], [3.8, -8.4]].forEach(([x, z], i) => { at(x, z, Math.atan2(-x, -z), .85); B(3.95,.1,3.65,M.stone,0,-.015);
     if(i<2){place(i?'joglo':'gadang',x,.091,z,Math.atan2(-x,-z),.98);return}
-    landmarks[i]();
+    if(i===6)target=landmarksBase;
+    landmarks[i]();target=bins;
     for(let j=0;j<4;j++) B(1,.045,.24,M.cream,0,.092,1.64+j*.28);
     if(i===0 || i===1 || i===2) {
       for(const sign of [-1,1]){
@@ -205,6 +208,8 @@ export default function buildCity(scene, mesh, box) {
   }
   const animateGarden=garden(scene,{at,add,B,C,M,rand});
   const animateFestival=festival(scene,{at,B,C,hip,add,M,rand});
+  const original=new THREE.Group();original.name="landmarksBase";scene.add(original);
+  landmarksBase.forEach((list,mat)=>mesh(mergeGeometries(list),mat,0,0,0,original));
   bins.forEach((list, mat) => { const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = m.receiveShadow = true; scene.add(m); });
 
   const glow = new THREE.MeshStandardMaterial({ color: '#fff1c4', emissive: '#ffd27a', emissiveIntensity: 2 });
@@ -228,7 +233,7 @@ export default function buildCity(scene, mesh, box) {
       grouped.get(piece.material).push(piece.geometry);g.remove(piece);
     }
     grouped.forEach((parts,m)=>mesh(mergeGeometries(parts),m,0,0,0,g));
-    scene.add(g); return { g, offset: [0,42,83][i] };
+    g.name="fleet1255-"+(12+i);scene.add(g); return { g, offset: [0,42,83][i] };
   });
   return function drive(t,env) {
     M.road.roughness=env.wet ? .21 : .93;
@@ -241,7 +246,7 @@ export default function buildCity(scene, mesh, box) {
       c.g.visible=i<Math.ceil(3*env.density);if(!c.g.visible)return;
       const {x,z,yaw}=roadAt(env.junction,i,true);
       c.g.position.set(x,-.97,z);c.g.rotation.y=yaw;
-      env.vehicles.push({x,z,yaw,length:.77});
+      env.vehicles.push({x,z,yaw,length:.77,slot:12+i,model:5});
     });
   };
 }

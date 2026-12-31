@@ -1,6 +1,33 @@
-# Juragan Kota 3D · V12.5.4
+# Juragan Kota 3D · V12.5.5
 
-Ekstrak ZIP ke folder V12.5.3 yang memuat index.html. Timpa file bernama sama dan sertakan seluruh folder assets/hd. Pertahankan semua aset versi sebelumnya. Deploy ulang dan muat ulang halaman. Tidak ada perubahan aturan, protokol, atau dependensi aplikasi.
+Ekstrak isi ZIP ke folder V12.5.4 yang memuat index.html. Gabungkan folder assets dan tools, timpa file bernama sama dan pertahankan aset lama, termasuk assets/hd. Pastikan assets/studio/kota.glb tersedia saat deploy. Muat ulang halaman setelah deploy. Tidak ada perubahan dependensi, aturan, atau protokol permainan.
+
+## Model dan material baru
+
+Buka pratinjau dengan profil Balanced dan Adaptif aktif. Dekatkan kamera ke Monas untuk melihat teras marmer, dek observasi, kaca dan puncak emas. Periksa juga candi serta detail kayu dan kuningan pada Rumah Gadang, Joglo dan deretan pertokoan. Rumah memakai rangka asli dengan lapisan fasad tambahan saat kamera cukup dekat.
+
+Semua 18 karakter menggunakan model wajah dan busana miniatur bersama. Bentuk kepala, pakaian bertekstur jacquard, dan sulaman mengikuti gerak tubuh. Pilihan warna, ID, aksesori dan ekspresi tetap dipertahankan. Wajah tetap bergaya pion koleksi.
+
+Sedan, SUV, ojek, bus, mobil boks dan angkot mengikuti lintasan dan waktu berhenti versi sebelumnya. Kaca, karet, cat dan pelek memakai respons cahaya berbeda. Cahaya rem, lampu depan dan strobo mengikuti tinggi model yang aktif.
+
+## Beban grafis
+
+Paket studio berisi 1 GLB dan 9 WebP lokal dengan ukuran total 1.749.168 byte di luar aset V12.5.4. Jumlah segitiga untuk satu salinan setiap bagian adalah 25.164. Jumlah yang dirender berubah mengikuti jarak kamera dan jumlah instans. Ukuran unduhan berbeda dari pemakaian memori GPU.
+
+| Profil efektif | Paket studio | Jarak maksimum model kendaraan dalam satuan papan |
+|---|---|---:|
+| Performance | Model dasar | 0 |
+| Balanced | Aktif | 44 |
+| High | Aktif | 54 |
+| Ultra | Aktif | 66 |
+
+Jika dimulai dalam Performance, paket studio tidak diunduh sampai profil naik. Profil lain memuat paket di latar belakang. Semua kendaraan sejenis berbagi satu InstancedMesh. Saat profil turun ke Performance, model dasar kembali aktif. Paket yang sudah dimuat tetap disimpan dalam sesi agar perubahan profil berulang tidak memerlukan unduhan ulang. Bila pemuatan gagal, versi dasar tetap tersedia. Muat ulang untuk mencoba lagi.
+
+## Pengujian
+
+Jalankan `node tools/test-studio1255.mjs`, `node tools/test-city1253.mjs` dan `node tools/test-v124.mjs` dari folder proyek. Untuk pemeriksaan visual, pindah dari Balanced ke Performance dan kembali. Pastikan Monas, karakter, dan mobil hanya terlihat satu kali. Periksa warna pemain di lobi dan lihat lampu rem di persimpangan pada malam hari.
+
+## Referensi profil V12.5.4
 
 ## Kualitas aset
 

@@ -34,3 +34,13 @@ Sumber dari [Poly Haven](https://polyhaven.com/license), CC0. Model diimpor dari
 - [Wood Table 001](https://polyhaven.com/a/wood_table_001) — Dimitrios Savva dan Rico Cilliers.
 
 Sufiks -n menandakan normal map OpenGL. Untuk model, -r memuat roughness di kanal hijau. Lampu juga memakai kanal biru untuk metalness. Warna dasar memakai sRGB, sedangkan peta data dibaca linear.
+
+## V12.5.5 · assets/studio
+
+kota.glb dibuat khusus di Blender 4.3 untuk Juragan Kota. Isinya adalah Monas, candi, tiga kelompok ornamen fasad, dua komponen pion dan enam kendaraan. Karakter dibuat mengikuti koordinat rig Juragan Kota. Geometri kantor dan rumah di luar detail fasad yang disebutkan tetap memakai model sebelumnya.
+
+Sumber material [Poly Haven CC0](https://polyhaven.com/license) dikonversi dari peta 1K menjadi WebP lokal. Berkas warna dan normal berukuran 512 × 512, sedangkan tekstur ARM berukuran 256 × 256. Kanal hijau ARM menyimpan roughness. Warna dasar logam dan kain disesuaikan untuk menerima warna model dan pilihan pemain.
+
+- [Marble 01](https://polyhaven.com/a/marble_01) oleh Rob Tuytel untuk Monas dan candi.
+- [Quatrefoil Jacquard Fabric](https://polyhaven.com/a/quatrefoil_jacquard_fabric) oleh colormass dan Rico Cilliers untuk pakaian. Nama file songket merujuk pada penggunaan visual dalam game. Tekstur sumber adalah jacquard.
+- [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) oleh Rob Tuytel untuk kendaraan.

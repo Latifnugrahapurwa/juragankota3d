@@ -150,7 +150,7 @@ export function life(scene){
  const boat=place(pinisi(),0,.16,-2.91,-.17);boat.scale.setScalar(.84);
  const fleet=[vehicle(false),vehicle(true),transit("ojek"),transit("bus"),transit("box")];
  const slots=[0,2,1,3,4,6,5,7,8,10,9,11].map((slot,i)=>{
-   const root=new T.Group();scene.add(root);
+   const root=new T.Group();root.name='fleet1255-'+i;scene.add(root);
    const models=fleet.map(m=>m.clone());root.add(...models);root.scale.setScalar(.76);
    return {root,models,slot};
  });
@@ -197,7 +197,7 @@ export function life(scene){
      models.forEach((m,j)=>m.visible=j===type);
      const {x,z,yaw}=roadAt(env.junction,slot);
      root.position.set(x,-.94,z);root.rotation.y=yaw;
-     env.vehicles.push({x,z,yaw,length:[.55,.55,.39,.88,.88][type],emergency:env.emergency&&i===0});
+     env.vehicles.push({x,z,yaw,slot:i,model:type,length:[.55,.55,.39,.88,.88][type],emergency:env.emergency&&i===0});
    });
    batches.forEach(b=>b.count=0);
    walkers.forEach(({g,limbs},i)=>{

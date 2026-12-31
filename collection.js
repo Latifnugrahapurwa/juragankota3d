@@ -132,6 +132,7 @@ export function furnish(scene){
        if(!part.isMesh)return;
        const key=house?part.material.name:name==='tree'?['bark','leaves','bark'][index++]:name;
        const m=new T.InstancedMesh(part.geometry,materials[key],points.length);
+       if(level==="nusantara"&&!instances.length)m.name="facade1255-"+name;
        m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;
        m.receiveShadow=true;m.castShadow=!['shrub','fern'].includes(name);scene.add(m);instances.push(m);
      });

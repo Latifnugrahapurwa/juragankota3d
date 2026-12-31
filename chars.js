@@ -290,6 +290,8 @@ export function tickActor(root,t,d2,low,still,active,struggling){
  joints.forEach((v,j)=>{const [x,y,z]=prev[j];v.set(x+(v.x-x)*blend,y+(v.y-y)*blend,z+(v.z-z)*blend)});
  a.body.position.y=height+(a.body.position.y-height)*blend;
 }
+let finishPortrait=null;
+export function portraitFinish(fn){finishPortrait=fn;refresh()}
 export let snapshot=()=>null;
 export function portrait(renderer,env){
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(29,260/240,.1,12),target=new T.WebGLRenderTarget(260,240,{colorSpace:T.SRGBColorSpace});
@@ -299,9 +301,9 @@ export function portrait(renderer,env){
  cam.position.set(.84,1.19,3.01);cam.lookAt(0,.74,0);
  const cache=new Map();
  snapshot=(shape,color,k,ctx)=>{
-   const key=shape+":"+color+":"+k;
+   const key=shape+":"+color+":"+k+":"+!!finishPortrait;
    if(cache.has(key)){ctx.putImageData(cache.get(key),0,0);return}
-   const g=new T.Group();figure(T,null,g,shape,color);poseActor(g,k,1,0);scene.add(g);
+   const g=new T.Group();figure(T,null,g,shape,color);finishPortrait?.(g);poseActor(g,k,1,0);scene.add(g);
    const prior=renderer.getRenderTarget(),alpha=renderer.getClearAlpha();renderer.setClearAlpha(0);
    renderer.setRenderTarget(target);renderer.render(scene,cam);renderer.readRenderTargetPixels(target,0,0,260,240,buf);
    renderer.setRenderTarget(prior);renderer.setClearAlpha(alpha);

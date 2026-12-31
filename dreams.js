@@ -104,12 +104,15 @@ export function dreams(scene,xz){
      stamp(shadows,x,-.942,z,l*2.9,1,1.14,a);
      for(const side of [-1,1]){
        const tint=side<0?(j.brake?0xff2414:0x811208):night?0xfff2b6:0xcac8af;
-       for(const lane of [-.19,.19])stamp(signals,x+side*l*c+lane*d,-.55,z-side*l*d+lane*c,.067,.053,.064,0,tint);
+       const bike=v.lanes&&v.model===2;
+       const offset=bike?(side>0?.271:.27):l;
+       const height=!v.lanes?-.55:bike?(side>0?-.59:-.755):-.743;
+       for(const lane of v.lanes||[-.19,.19])stamp(signals,x+side*offset*c+lane*d,height,z-side*offset*d+lane*c,v.lanes?.014:.067,v.lanes?.021:.053,v.lanes?.043:.064,a,tint);
        if(tier&&(env.wet||night)){
          stamp(reflections,x+side*(l+.45)*c,-.937,z-side*(l+.45)*d,side>0?1.92:1.2,1,.76,a,tint);
        }
      }
-     if(v.emergency)stamp(signals,x,-.94+1.09,z,.24,.095,.1,a,Math.sin(s*10)>0?0xff3018:0x348aff);
+     if(v.emergency)stamp(signals,x,v.lanes?-.121:.15,z,.24,.095,.1,a,Math.sin(s*10)>0?0xff3018:0x348aff);
    }
    for(const g of players)if(g.visible)stamp(shadows,g.position.x,.216,g.position.z,.99,1,.91);
    for(const key in houses){
