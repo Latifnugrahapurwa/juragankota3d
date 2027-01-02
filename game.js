@@ -1,3 +1,4 @@
+import {tableUI,organizeRoom} from "./table.js";
 import { studio } from "./studio.js";
 import { detailPack } from "./detail-pack.js";
 import {cityClock,dreams} from "./dreams.js";
@@ -1058,13 +1059,32 @@ function ability(i){
   }
   p.cool=r+5;S.log=p.name+" memakai kemampuan profesi.";
 }
+function requestBreak(){
+  if(["lobby","over"].includes(S.phase))return;
+  if(S.breakState){
+    const held=S.breakState;
+    delete S.breakState;
+    if(held.tc===S.tc && held.phase===S.phase && held.turn===S.turn)
+      S.remaining122=held.ms;
+  }else S.breakWanted=!S.breakWanted;
+}
 function watchTurn(){
+  if(S.phase==="over"){delete S.breakState;delete S.breakWanted}
+  if(S.breakState){S.clock=null;return}
   const eligible=!S.party&&!S.trust?.window&&["act","roll"].includes(S.phase)&&!S.duel&&!S.ask&&!S.deal&&!S.election&&!S.auction&&!S.rescue;
   if(!eligible){S.clock=null;return}
   const key=S.tc+"-"+S.phase;
+  if(S.breakWanted && !(S.landing>Date.now()) && !(S.chaos?.until>Date.now())){
+    const c=S.clock?.key===key?S.clock:null;
+    if(!c || c.until>Date.now()){
+      S.breakState={tc:S.tc,phase:S.phase,turn:S.turn,
+        ms:c?Math.max(1,c.until-Math.max(c.start,Date.now())):S.remaining122};
+      delete S.breakWanted;S.clock=null;return;
+    }
+  }
   if(S.clock?.key===key)return;
   const actor=P(S.turn),auto=actor.misses>=2;
-  const duration=auto?6000:S.remaining122||S.rules12.seconds*1000||(S.phase==="roll"?30000:25000);
+  const duration=S.remaining122||(auto?6000:0)||S.rules12.seconds*1000||(S.phase==="roll"?30000:25000);
   delete S.remaining122;
   const start=Math.max(Date.now(),S.landing||0,S.chaos?.until||0)+(S.grace||0);
   const reserve=S.sync125&&!auto?2100:0;
@@ -1087,6 +1107,7 @@ function watchTurn(){
 }
 function act(who, a) {
   if (a.type === "chat") return addChat(P(who)?.name || "Penonton", a.text,who);
+  if(S.breakState)return;
   if(a.type==="back125"&&P(who)){
     const p=P(who);
     if(p.misses>=2&&S.clock&&S.turn===who)S.clock.until=Math.max(S.clock.until,Date.now()+15000);
@@ -1240,15 +1261,41 @@ const addPlayer = (name, l = {}) => {
 picker();
 let serial=0,actionNo=0,painted,remoteSeq=0,offset=0,rtt=0;
 const hostNow=()=>Date.now()+(isHost?0:offset);
+let previousNote="",noteTurn=-1,editionSeen=0;
+function recordActivity(){
+  if(S.phase==="lobby")return;
+  const feed=S.activity??=[];
+  const append=(kind,text)=>feed.push({kind,text:text.slice(0,320),tc:S.tc,turn:S.turn});
+  if(noteTurn!==S.tc && S.phase!=="over")append("Giliran",P(S.turn).name);
+  const log=(S.log||"").trim();
+  if(log && log!==previousNote){
+    const text=(log.startsWith(previousNote)?log.slice(previousNote.length):log).trim();
+    if(text){
+      const category=S.phase==="over"?"Hasil":/membeli|membangun/i.test(text)?"Properti":
+        S.auction||/lelang/i.test(text)?"Lelang":S.duel?"Duel":S.ask?"Kartu":/sewa/i.test(text)?"Sewa":"Aktivitas";
+      append(category,text);
+    }
+  }
+  for(const row of [...(S.kabar||[])].reverse()){
+    if(row.id<=editionSeen)continue;
+    editionSeen=row.id;
+    if(row.text&&!log.includes(row.text))append("Kabar kota",row.text);
+  }
+  previousNote=log;noteTurn=S.tc;
+  if(feed.length>45)feed.splice(0,feed.length-45);
+}
 function broadcast() {
   S.serial=++serial;
   S.sync125=true;
   S.buffer125=bufferFor(S.players.filter(p=>!p.away&&!p.out).map(p=>p.net125));
   S.grace=Math.max(1100,S.buffer125*2+200); S.pace=speed;
+  if(!S.breakState){
   if(S.chaos?.pending&&!S.election){delete S.chaos.pending;chaos.fire()}
   if(!S.party)trust.sync();
   party.sync();watchTurn();
   if (!S.party && !S.election && !S.deal && !S.rescue && !S.auction) missions();
+  }else watchTurn();
+  recordActivity();
   S.players.forEach((p) => {
     p.d = p.money - (p.last ?? p.money);
     p.last = p.money;
@@ -1284,7 +1331,7 @@ function notice125(message,ms=1800){
   noticeUntil=Date.now()+ms;
 }
 function confirmReady(i,id){
-  if(i===S.turn&&readyClock(S.clock,id,Date.now(),S.buffer125))broadcast();
+  if(!S.breakState&&i===S.turn&&readyClock(S.clock,id,Date.now(),S.buffer125))broadcast();
 }
 function snapshot125(c){
   c.send({S:{...view(c.seat),resync125:true},me:c.seat,key:S.election?ballots9?.publicKey:undefined});
@@ -1300,6 +1347,7 @@ function send(a){
   return dispatch1251(a);
 }
 function dispatch1251(a){
+  if(painted?.breakState && !["leave","chat"].includes(a.type))return;
   if(offline125&&a.type!=="leave")return;
   if(!["chat","social"].includes(a.type))idleSince125=Date.now();
   if(a.type==="social")return isHost?relay(me,a):hostConn.send(a);
@@ -1335,7 +1383,8 @@ setInterval(()=>{
   if(first&&now-first.at>3000){
     pending125.clear();hostConn?.send({type:"sync125"});notice125("Menyelaraskan ulang…");
   }
-  if(clock&&painted.turn===me){
+  if(isHost&&S.breakWanted&&S.clock&&!(S.landing>now)&&!(S.chaos?.until>now)&&S.clock.until>now)broadcast();
+  if(clock&&painted.turn===me&&!painted.breakState){
     const left=clock.until-hostNow();
     $("hud").classList.toggle("waiting125",hostNow()<clock.start);
     if(idleClock125!==clock.id){idleSince125=now;idleClock125=clock.id}
@@ -1367,8 +1416,8 @@ $("host").onclick = async () => {
     return;
   }
   const peer = new Peer("juragankota115-" + code);
-  peer.on("offline",()=>{if(isHost){online125(false);notice125("Host terputus · menyambungkan ulang…")}});
-  peer.on("resumed",()=>{if(isHost){online125(true);notice125("Host tersambung kembali");broadcast()}});
+  peer.on("offline",()=>{if(isHost){if(S.clock&&!S.breakState){S.breakWanted=true;watchTurn()}online125(false);notice125("Host terputus · menyambungkan ulang…")}});
+  peer.on("resumed",()=>{if(isHost){for(const c of conns)c.seen=Date.now();online125(true);notice125("Host tersambung kembali");broadcast()}});
   peer.on("error", (e) => {
     $("msg").textContent =
       "Gagal: " + e.type + ". Muat ulang untuk mencoba lagi.";
@@ -1392,10 +1441,10 @@ $("host").onclick = async () => {
       if(a.type==="hello"){if(conns.includes(c))return}
       else{
         if(!conns.includes(c))return;
-        if(a.type==="social"){if(c.seat>=0)relay(c.seat,a);return}
+        if(a.type==="social"){if(!S.breakState&&c.seat>=0)relay(c.seat,a);return}
         if(a.type==="sync125"){snapshot125(c);return}
         if(a.type==="ready125"){confirmReady(c.seat,a.id);return}
-        const ok=allowAction(c,a,Date.now())&&canPlay(S,c.seat,a,Date.now());
+        const ok=(!S.breakState||["leave","chat"].includes(a.type))&&allowAction(c,a,Date.now())&&canPlay(S,c.seat,a,Date.now());
         c.send({ack125:a.seq,ok});
         if(!ok){snapshot125(c);return}
       }
@@ -1474,7 +1523,7 @@ function join(watch) {
   function connect(){
     if(stopped||session!==session125)return;
     const peer=new Peer();
-    let probe,conn,last=Date.now(),ended=false,fresh=true;
+    let probe,conn,last=Date.now(),lastPong=last,lastSync=0,ended=false,fresh=true;
     function stop(){
       ended=true;clearInterval(probe);peer.stop();
     }
@@ -1496,8 +1545,8 @@ function join(watch) {
       conn=hostConn=peer.connect("juragankota115-"+code);
       const ping=()=>conn.send({type:"ping10",t:Date.now(),rtt});
       conn.on("open",()=>{
-        ping();
-        probe=setInterval(()=>{if(Date.now()-last>12500)retry();else ping()},3000);
+        lastPong=last=Date.now();ping();
+        probe=setInterval(()=>{if(Date.now()-last>12500||Date.now()-lastPong>18000)retry();else ping()},3000);
         conn.send({type:"hello",name:$("name").value,watch,pid:roomPid,look:{...myLook(),job:selectedJob()}});
       });
       conn.on("close",retry);
@@ -1508,7 +1557,12 @@ function join(watch) {
         if(m.superseded){stopped=true;stop();online125(false);notice125("Kursi aktif di koneksi lain");return}
         if(m.ack125){pending125.delete(m.ack125);if(!m.ok)notice125("Aksi ganda, terlalu cepat, atau fase berubah");return}
         if(m.pulse){club.pulse(m.pulse);return}
-        if(m.pong10&&m.serial>remoteSeq&&!fresh)conn.send({type:"sync125"});
+        if(m.pong10!=null){
+          lastPong=Date.now();
+          if(m.serial>remoteSeq&&!fresh&&lastPong-lastSync>2500){
+            lastSync=lastPong;conn.send({type:"sync125"});
+          }
+        }
         if(m.pong10){
           const sample=Date.now()-m.pong10;
           if(sample>=0&&sample<10000){
@@ -2275,7 +2329,7 @@ function banner(t) {
 let latest125=0,epoch125=0,visualBusy125=false;
 let latestPhase125,shownPhase125;
 const skip125=()=>latestPhase125!==shownPhase125||offline125;
-const phase125=s=>[s.tc,s.phase,s.ev?.n,s.clock?.id,s.duel?.n,s.party?.n,s.ask?.n,
+const phase125=s=>[!!s.breakState,s.tc,s.phase,s.ev?.n,s.clock?.id,s.duel?.n,s.party?.n,s.ask?.n,
   s.deal?.n,s.election?.n,s.auction?.n,s.rescue?.who,s.trust?.window?.n].join("/");
 function receive(state) {
   const s = structuredClone(state);
@@ -2296,7 +2350,7 @@ function receive(state) {
       if(epoch!==epoch125||latest125!==s.serial)return;
       shownPhase125=phase125(s);
       if(release>performance.now())await new Promise(done=>setTimeout(done,release-performance.now()));
-      if(epoch!==epoch125||skip125()||s.serial!==latest125)return;
+      if(epoch!==epoch125||skip125())return;
       chat(s.chat,send,club.muted);
       if(first){
         let saved="smart";try{saved=localStorage.getItem("jk-lens1252")||saved}catch{}
@@ -2353,7 +2407,11 @@ function receive(state) {
       }
       if(skip125()||epoch!==epoch125)return;
       syncScene(s);
-      const diff = s.players.map((p) => s.resync125?0:p.d || 0);
+      const diff = s.players.map((p,i) => {
+        const old=prevState?.players[i]?.money;
+        if(s.resync125||first)return 0;
+        return old!=null&&p.money!=null&&prevState.phase!=="lobby"?p.money-old:p.d||0;
+      });
       const paid = diff.map((v, i) =>
         !first && !s.resync125 && i === s.ev?.p && s.ev.n !== paidEv ? v - (s.ev.salary || 0) : v,
       );
@@ -2524,6 +2582,11 @@ const hudCtx = {
 const economyPanel = marketUI(hudCtx, regions);
 const layout1251=cleanHUD(hudCtx);
 review1251=receipt(()=>({s:painted,i:me,offline:offline125}),dispatch1251,eco,TILES);
+const table=tableUI({T:TILES,eco,openTile:t=>hudCtx.showTile(t),pause(){
+  if(!isHost||offline125)return;
+  requestBreak();broadcast();
+  if(S.breakWanted)notice125("Jeda setelah aksi bersama selesai.",3200);
+},network:()=>({rtt,offline:offline125})});
 function ui(s, diff) {
   if (!isHost) S = s;
   const badge = (p) =>
@@ -2541,14 +2604,28 @@ function ui(s, diff) {
       .filter(([k]) => p[k])
       .map(([, v]) => v)
       .join(", ");
-  $("players").innerHTML =
-    `<small>Ruang ${code}</small>` +
-    s.players
-      .map(
-        (p, i) =>
-          `<div class="p${i === s.turn && s.phase !== "lobby" ? " turn" : ""}"><span class="av" style="background:${PC[i]}">${SHAPES[p.shape][1]}</span><span>${p.name}${i === me ? " (kamu)" : ""}<small>${[`${Object.values(s.owner).filter((o) => o === i).length} tanah`, SHAPES[p.shape][2], quality(p,i), p.misses>=2?"AFK · otomatis":"", job(s, i) ? professions[job(s, i)][0] : "", badge(p)].filter(Boolean).join(" · ")}</small></span><span><b>${p.out ? (p.citizen?"Warga":"gugur") : p.money == null ? "🔒" : rp(p.money)}</b>${diff[i] && p.money != null ? ` <em>${diff[i] > 0 ? "+" : ""}${rp(diff[i])}</em>` : ""}</span></div>`,
-      )
-      .join("");
+  const roster=$("players");
+  const node=(parent,tag,label)=>{
+    const child=document.createElement(tag);
+    child.textContent=label;parent.append(child);return child;
+  };
+  roster.replaceChildren();
+  node(roster,"small",s.phase==="lobby"?"TEMAN SATU MEJA":"PEMAIN  ·  PILIH UNTUK MELIHAT ASET");
+  s.players.forEach((p,i)=>{
+    const row=node(roster,"div","");
+    row.className="p"+(i===s.turn&&!["lobby","over"].includes(s.phase)?" turn":"");
+    const avatar=node(row,"span",SHAPES[p.shape][1]);avatar.className="av";avatar.style.background=PC[i];
+    const who=node(row,"span",p.name+(i===me?" · Kamu":""));
+    const jobName=job(s,i)?professions[job(s,i)][0]:"";
+    const land=Object.values(s.owner).filter(x=>x===i).length;
+    const status=p.away?"Terputus":p.misses>=2?"AFK":p.out?(p.citizen?"Warga":"Gugur"):"";
+    node(who,"small",[status,s.phase==="lobby"?quality(p,i):land+" tanah",jobName,badge(p)].filter(Boolean).join(" · "));
+    const value=node(row,"span","");
+    if(s.phase!=="lobby"){
+      node(value,"b",p.money==null?"Aset ›":rp(p.money));
+      if(diff[i]&&p.money!=null)node(value,"em",(diff[i]>0?"+":"")+rp(diff[i]));
+    }
+  });
   const el = $("actions"),
     card = $("card");
   el.innerHTML = "";
@@ -2617,6 +2694,7 @@ function ui(s, diff) {
   showParty(s,me,send,TILES,eco,hostNow,sound);
   showCitizen(s,me,send);
   layout1251(s);review1251.valid();
+  table(s,me,isHost,code);
   if (!q) cardTitle = "";
   if (s.phase === "lobby") {
     if(s.players.some(p=>p.away))add("div","Menunggu pemain tersambung kembali (maks. 15 detik).");
@@ -2631,6 +2709,7 @@ function ui(s, diff) {
         type: "professions",
         on: s.professions === false,
       });
+    organizeRoom(el,s,code,isHost);
     return;
   }
   if (s.log) add("div", s.log);

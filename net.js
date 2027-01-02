@@ -13,9 +13,16 @@ export default class Peer {
     else setTimeout(() => this.emit('open'), 0);
   }
   start(mine, willTopic, willMsg, extra) {
-    const c = this.mq = mqtt.connect(URL_BROKER, { keepalive: 30, connectTimeout: 10000, reconnectPeriod: this.isHost ? 2000 : 0, will: { topic: willTopic, payload: JSON.stringify(willMsg), qos: 1 } });
+    const c = this.mq = mqtt.connect(URL_BROKER, { keepalive: 15, connectTimeout: 10000, reconnectPeriod: this.isHost ? 2000 : 0, will: { topic: willTopic, payload: JSON.stringify(willMsg), qos: 1 } });
     let opened = false;
-    c.on('connect', () => c.subscribe(extra ? [mine, extra] : [mine], { qos: 1 }, () => { if (!opened) { opened = true; if (this.isHost) this.emit('open'); this.ready?.(); }else if(this.isHost)this.emit('resumed'); }));
+    c.on('connect', () => c.subscribe(extra ? [mine, extra] : [mine], { qos: 1 }, (err,grants) => {
+      if(err||grants?.some(g=>g.qos===128)){
+        this.emit('error',{type:'langganan ruang gagal'});
+        if(this.isHost&&!this.stopped)c.reconnect?.();
+        return;
+      }
+      if(this.stopped)return;
+      if (!opened) { opened = true; if (this.isHost) this.emit('open'); this.ready?.(); }else if(this.isHost)this.emit('resumed'); }));
     c.on('message', (_, buf) => { try { this.receive(JSON.parse(buf.toString())); } catch (e) { console.error(e); } });
     c.on('error', () => this.emit('error', { type: 'jaringan' }));
     c.on('close', () => { if (!this.isHost) this.drop();else this.emit('offline'); });
@@ -24,7 +31,7 @@ export default class Peer {
   }
   pub(topic, msg) { this.mq.publish(topic, JSON.stringify(msg), { qos: 1 }); }
   conn(send) { const ev = emitter(); return { on: ev.on, emit: ev.emit, send }; }
-  stop(){globalThis.removeEventListener?.("pagehide",this.hide);clearTimeout(this.timer);this.link=null;this.mq?.end(true)}
+  stop(){this.stopped=true;globalThis.removeEventListener?.("pagehide",this.hide);clearTimeout(this.timer);this.link=null;this.mq?.end(true)}
   drop() { const k = this.link; this.link = null; clearTimeout(this.timer); k?.emit('close'); }
   connect(hostId) {
     const base = 'jk3d-v1252/' + hostId, me = this.id;

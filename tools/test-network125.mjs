@@ -33,3 +33,13 @@ for(let i=0;i<8;i++){
 let resumed=0;host.on("resumed",()=>resumed++);host.mq.fire("connect");
 assert.equal(resumed,1);assert.equal(received.length,8);
 console.log("V12.5.0 mock MQTT 8 sessions, duplicate join/bye, ACK and host resubscribe OK");
+const failing=new Peer("subscription-test");
+let bad=0,opened=0;
+failing.on("error",()=>bad++);failing.on("open",()=>opened++);
+failing.mq.subscribe=(topics,q,cb)=>cb(null,[{qos:128}]);
+failing.mq.fire("connect");assert.equal(bad,1);assert.equal(opened,0);
+failing.mq.subscribe=(topics,q,cb)=>cb(new Error("lost subscription"));
+failing.mq.fire("connect");assert.equal(bad,2);assert.equal(opened,0);
+failing.mq.subscribe=(topics,q,cb)=>cb(null,[{qos:1}]);
+failing.mq.fire("connect");assert.equal(opened,1);
+console.log("Rejected subscriptions and recovery OK");

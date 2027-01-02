@@ -2,7 +2,7 @@ import {events12} from "./chaos.js";
 import {paths123} from "./revival.js";
 import {settings12} from "./panel12.js";
 import {toggles121,reputation,attacks,agreements} from "./trust.js";
-import {tones} from "./tongkrongan.js";
+import {tones,awards} from "./tongkrongan.js";
 import {shareResults} from "./hangout.js";
 import {rp} from "./money.js";
 import {job, professions, round, policies} from "./market.js";
@@ -79,7 +79,7 @@ export function chart(parent,arr){
 const dialog=add(document.body,"dialog","");
 dialog.id="detail10";
 function panel(title){
-  dialog.replaceChildren();
+  dialog.classList.remove("finale");dialog.replaceChildren();dialog.scrollTop=0;
   add(dialog,"button","Tutup",()=>dialog.close());
   add(dialog,"small","JURAGAN KOTA   /   X");
   add(dialog,"h2",title);
@@ -138,12 +138,32 @@ setInterval(()=>{
 },160);
 function podium(s,T,me){
   panel(s.log);
+  dialog.classList.add("finale");
+  const ranks=s.ranking,medals=awards(s);
+  const place=i=>1+ranks.findIndex(j=>{
+    const a=s.players[i],b=s.players[j];
+    return !!a.out===!!b.out&&a.stats.score===b.stats.score&&a.money===b.money;
+  });
+  const podiumBox=add(dialog,"section","");podiumBox.className="steps";
+  for(const i of ranks.slice(0,3)){
+    const p=s.players[i],n=place(i),step=add(podiumBox,"div","");
+    step.dataset.place=n;
+    add(step,"small",n===1?"♛ JUARA":"#"+n);
+    add(step,"strong",p.name);add(step,"span",rp(p.stats.score));
+  }
+  shareResults(dialog,s,me,me>=0?place(me):0);
+  add(dialog,"h3","Prestasi tiap pemain");
   const rows=s.ranking.map(i=>s.players[i]);
   add(dialog,"p","Kekayaan bersih • "+mode(s.limit)+" · "+s.market.round+" ronde");
   rows.forEach((p,i)=>{
     const box=add(dialog,"article","");
     const a=p.stats;
-    add(box,"h3",(p.out?"Gugur":i+1+".")+" "+p.name+" · "+rp(a.score));
+    add(box,"h3","#"+place(ranks[i])+"  "+p.name+(p.out?" · Gugur":"")+" · "+rp(a.score));
+    const tags=new Set([p.citizen?.title,p.badge122?.title,...medals[ranks[i]]]);
+    for(const [k,name] of [["duels","Jawara duel"],["lands","Raja properti"],["trades","Ahli negosiasi"],["rent","Sultan sewa"],["saved","Lolos krisis"]]){
+      if(a[k]>0 && rows.every(x=>(x.stats[k]||0)<=a[k]))tags.add(name);
+    }
+    for(const name of tags)if(name)add(box,"mark","✦ "+name);
     chart(box,a.path);
     if(p.revival)add(box,"p","Kembali ronde "+a.returned+" · "+paths123[p.revival.k][0]);
     if(p.citizen)add(box,"p",p.citizen.title+" · "+p.citizen.points+" poin hiburan");
@@ -168,7 +188,6 @@ function podium(s,T,me){
     add(dialog,"h3","Sorotan Alun-Alun");
     for(const text of s.partyLog)add(dialog,"p",text);
   }
-  shareResults(dialog,s,me);
   for(const entry of s.market.history)add(dialog,"small",typeof entry==="string"?entry:"R"+entry.round+" · "+entry.text);
 }
 export function dashboard(s,me,T,send,latency){

@@ -1345,7 +1345,7 @@ console.log("V12.3 all four paths, 5 aid actions, cooldown, elimination, citizen
     TINTS:["red","blue","green"],SHAPES:Array(18).fill(true),selectedJob:()=>0,
     setInterval(){},clearInterval(){},setTimeout:(fn,ms)=>later.push({fn,ms}),ballotBox:async()=>({}),speed:1,epoch125:0,director:null};
    return Function(...Object.keys(params),game.slice(game.indexOf("const PROV ="),game.indexOf("// ---------- Adegan 3D"))+
-    ';function receive(x){painted=structuredClone(x)};return {S,send,join,$,read:()=>({painted,me,code,offline125})}')(...Object.values(params));
+    ';function receive(x){painted=structuredClone(x)};return {S,send,join,$,requestBreak,broadcast,read:()=>({painted,me,code,offline125})}')(...Object.values(params));
  }
  const h=make(),c=make();
  await h.$("host").onclick();peers[0].emit("open");
@@ -1362,6 +1362,16 @@ console.log("V12.3 all four paths, 5 aid actions, cooldown, elimination, citizen
  assert.equal(c.read().painted.players[1].money,balance);
  assert.ok(c.read().painted.resync125);assert.ok(!c.read().offline125);
  old.server.emit("close");assert.ok(!h.S.players[1].away);
+ const prevId=h.S.clock.id;
+ peers[0].emit("offline");assert.ok(h.S.breakState);assert.equal(h.S.clock,null);
+ peers[0].emit("resumed");assert.ok(c.read().painted.breakState);
+ const locked=h.S.tc;
+ await fresh.client.send({type:"end",seq:98,turn10:locked,phase10:"roll"});
+ assert.equal(h.S.tc,locked);assert.ok(h.S.breakState);
+ h.requestBreak();h.broadcast();
+ assert.ok(!c.read().painted.breakState);assert.ok(c.read().painted.clock.id>prevId);
+ assert.equal(c.read().painted.players[0].money,null);
+ assert.equal(c.read().painted.activity.filter(x=>x.kind==="Giliran").length,1);
  const a={type:"chat",text:"Tes ulang",seq:100};
  await fresh.client.send(a);await fresh.client.send(a);
  assert.equal(h.S.chat.filter(x=>x.text===a.text).length,1);

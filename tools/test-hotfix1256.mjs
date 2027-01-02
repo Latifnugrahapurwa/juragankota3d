@@ -28,7 +28,7 @@ const run = new Function(
     game.indexOf("const PROV ="),
     game.indexOf("// ---------- Jaringan"),
   ) +
-    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social,chaos,trust,finish10,party,revival}",
+    ";return {S,TILES,eco,act,settle,move,land,closeAuction,bankrupt,missions,choose,draw,rent,duel,news,nextTurn,DECKS,present,view,exchange,endDuel,business,comp,leave,watchTurn,social,chaos,trust,finish10,party,revival,requestBreak}",
 );
 function start(n = 2, settings={}) {
   timers.length = 0;
@@ -102,5 +102,23 @@ check("no stale discount on repossessed land",()=>{
  g.present(1,g.DECKS[1].findIndex(c=>c[0]==="Perang harga"),true);
  g.choose(0);g.choose(0);assert.equal(s.ask.labels[1],g.TILES[1].name);
  g.leave(1);g.choose(1);assert.equal(s.half[1],undefined);
+});
+check("pause holds timer and rejects stale expiry",()=>{
+ const g=start(3),s=g.S;g.watchTurn();
+ const timer=timers.at(-1),before=s.clock;
+ before.start=Date.now()-6000;before.until=Date.now()+17800;
+ g.requestBreak();g.watchTurn();assert.ok(s.breakState);assert.equal(s.clock,null);
+ const ms=s.breakState.ms;assert.ok(ms>17500&&ms<=17800);
+ before.until=0;timer.fn();g.act(0,{type:"roll"});assert.equal(s.phase,"roll");assert.equal(s.tc,0);
+ g.act(1,{type:"chat",text:"sebentar"});assert.equal(s.chat.at(-1).text,"sebentar");
+ assert.equal(g.view(1).breakState.ms,ms);g.requestBreak();g.watchTurn();
+ assert.equal(s.clock.until-s.clock.start,ms);assert.notEqual(before.id,s.clock.id);
+});
+check("pending pause waits for joint decisions and supports cancellation",()=>{
+ for(const k of ["ask","auction","deal","party","duel","rescue","election"]){
+   const g=start(2),s=g.S;s[k]={};g.requestBreak();g.watchTurn();
+   assert.ok(!s.breakState&&s.breakWanted);g.requestBreak();assert.equal(s.breakWanted,false);
+   g.requestBreak();s[k]=null;g.watchTurn();assert.ok(s.breakState);
+ }
 });
 if(failed)process.exitCode=1;

@@ -7,12 +7,8 @@ function add(parent,tag,text,fn){
  if(fn)node.onclick=fn;parent.append(node);return node;
 }
 const brand="Simulasi Kaya Raya dengan Risiko Kehilangan Teman";
-export function shareResults(root,s,me){
+export function shareResults(root,s,me,place){
  const titles=awards(s);
- if(s.tone){
-   add(root,"h3",s.tone>1?"Roasting akhir laga":"Gelar tambahan");
-   for(const i of s.ranking)if(titles[i].length)add(root,"p",s.players[i].name+" • "+titles[i].join(" · "));
- }
  if(me<0)return;
  add(root,"h3","Unduh kartu hasilmu");
  add(root,"small","PNG berisi nama, kekayaan akhir dan statistikmu.");
@@ -23,26 +19,32 @@ export function shareResults(root,s,me){
       const img=new Image();img.src="assets/tongkrongan.webp";await img.decode();
       const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
       const c=canvas.getContext("2d"),portrait=h>w;
-      const visible=portrait?780:h*.4,k=Math.max(w/img.width,visible/img.height);
-      c.fillStyle="#082c29";c.fillRect(0,0,w,h);
-      c.save();c.beginPath();c.rect(0,0,w,visible);c.clip();c.drawImage(img,(w-img.width*k)/2,(visible-img.height*k)*.32,img.width*k,img.height*k);c.restore();
-      const gradient=c.createLinearGradient(0,visible*.52,0,visible+10);
-      gradient.addColorStop(0,"#082c2900");gradient.addColorStop(1,"#082c29");
-      c.fillStyle=gradient;c.fillRect(0,0,w,h);
-      const p=s.players[me],a=p.stats;
+      const p=s.players[me],a=p.stats,land=w>h;
+      const shade=c.createLinearGradient(0,0,w,h);
+      shade.addColorStop(0,"#18283e");shade.addColorStop(1,"#064f49");
+      c.fillStyle=shade;c.fillRect(0,0,w,h);
+      const iw=land?860:w,ih=land?h:portrait?820:350;
+      const k=Math.max(iw/img.width,ih/img.height);
+      c.save();c.beginPath();c.rect(0,0,iw,ih);c.clip();
+      c.drawImage(img,(iw-img.width*k)/2,(ih-img.height*k)*.38,img.width*k,img.height*k);c.restore();
+      const wash=c.createLinearGradient(0,ih*.44,0,ih);
+      wash.addColorStop(0,"#00121300");wash.addColorStop(1,"#062025cf");c.fillStyle=wash;c.fillRect(0,0,iw,ih);
+      c.strokeStyle="#ffda8e";c.lineWidth=4;c.strokeRect(25,25,w-50,h-50);
+      const x=land?iw+(w-iw)/2:w/2,top=land?0:ih,unit=(h-top)/1000;
       c.textAlign="center";
-      function line(t,y,size,color="#fff5df",font="sans-serif"){
-        c.fillStyle=color;c.font="bold "+size+"px "+font;c.fillText(t,w/2,y,w*.9);
+      function line(t,y,size,color="#fff8e9",font="sans-serif"){
+        c.fillStyle=color;c.font="bold "+size*Math.min(1,unit)+"px "+font;c.fillText(t,x,top+y*unit,910);
       }
-      const scale=portrait?1.55:1,base=portrait?805:420;
-      const title=p.citizen?.title||titles[me][0]||(!p.out&&s.ranking[0]===me?"Juragan Nusantara":"Juragan Kota");
-      line("JURAGAN KOTA   /   "+(p.out?"GUGUR":"#"+(s.ranking.indexOf(me)+1)),base,36,"#f9c66d");
-      line(p.name,base+105*scale,88,"#fff4db","Georgia");
-      line(title,base+177*scale,48,"#64e5b2");
-      line("Kekayaan bersih   "+rp(a.score),base+275*scale,50);
-      line(a.lands+" provinsi   •   "+a.duels+" duel menang   •   "+(a.lost||0)+" kalah",base+355*scale,37);
-      line("Pendapatan sewa   "+rp(a.rent),base+420*scale,38);
-      line(brand,h-85,32,"#ffcf87","Georgia");
+      c.fillStyle="#ffcf78";c.fillRect(55,55,435,84);c.font="bold 40px sans-serif";c.fillStyle="#112e31";c.fillText("JURAGAN KOTA",272,111);
+      const title=p.citizen?.title||p.badge122?.title||titles[me][0]||(place===1?"Juragan Nusantara":"Juragan Kota");
+      line((place===1?"★  JUARA":"PERINGKAT  #"+place)+"    /    "+s.market.round+" RONDE",130,44,"#ffda8e");
+      line(p.name,275,118,"#fff4db","Georgia");
+      line("✦  "+title+"  ✦",360,47,"#81efd3");
+      c.fillStyle="#ffffff15";c.fillRect(x-450,top+427*unit,900,210*unit);
+      line("KEKAYAAN BERSIH",497,34,"#ffda8e");line(rp(a.score),590,76);
+      line(a.lands+" provinsi    •    "+a.duels+" menang duel    •    "+a.trades+" transaksi",726,41);
+      line("Pendapatan sewa  "+rp(a.rent),798,40,"#81efd3");
+      line(brand,918,34,"#ffda8e","Georgia");
       const blob=await new Promise(done=>canvas.toBlob(done,"image/png"));
       const url=URL.createObjectURL(blob),link=document.createElement("a");
       link.download="Juragan-Kota-"+w+"x"+h+".png";link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000);

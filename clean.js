@@ -25,6 +25,10 @@ export function cleanHUD(c){
    if(players){
      section.append($("players").cloneNode(true));
      const roster=section.firstElementChild;roster.removeAttribute("id");roster.className="roster1251";
+     roster.querySelectorAll(".p").forEach((row,i)=>{
+       row.onclick=()=>{book.close();$("players").querySelectorAll(".p")[i]?.click()};
+       row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();row.click()}};
+     });
    }else{
      const p=s.players[me];
      item(section,"p","Kas "+rp(p.money)+" · Kekayaan "+rp(c.eco.wealth(s,me)));

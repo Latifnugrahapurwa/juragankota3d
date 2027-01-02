@@ -38,3 +38,13 @@ assert.equal(sources.length,9);
 for(const key of ["shake","turn","gavel","coin","step","deed","build","card","register","return","break","end"])sound(key);
 const count=sources.length;ids.sound10.onclick();sound("step");assert.equal(sources.length,count);
 console.log("V12.5.2 · 90 timings, priorities, camera targets, sightline, audio transitions and mute OK");
+ids.sound10.onclick();time+=4000;
+const prior=sources.length;
+sound("turn");sound("turn");sound("turn");assert.equal(sources.length-prior,1);
+time+=2500;soundscape({phase:"roll",breakState:{}},{},1);
+sound("gavel");assert.equal(sources.length-prior,1);
+time+=2500;soundscape({phase:"roll"},{},1);
+const resumed=sources.length;
+for(let i=0;i<10;i++){time+=250;soundscape({phase:"roll"},{},1)}
+assert.equal(sources.length,resumed);
+console.log("Audio · event deduplication, pause, resume and quiet intervals OK");
